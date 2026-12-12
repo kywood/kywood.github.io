@@ -1,0 +1,1248 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2347e6">
+<title>개발 상황판</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e1424);--zone:light-dark(#f2f4fa,#161e33);--ink:light-dark(#121a2e,#e6eaf5);--muted:light-dark(#5b6478,#98a2ba);
+  --line:light-dark(#e1e5ef,#263052);--brand:light-dark(#2347e6,#6d8cff);
+  --s-todo:light-dark(#2f5be8,#5a7cf5);--s-wait:light-dark(#e09b1a,#c98a12);--s-check:light-dark(#8a4fd8,#a27ae8);--s-done:light-dark(#1e9a5a,#2fae6b);
+  --t-wait:light-dark(#8a5a00,#e8b34a);--bad:light-dark(#c62a4b,#ff7a93)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard Variable",Pretendard,system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom);font-feature-settings:"tnum"}
+a{color:var(--brand)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:max(16px,4vw)}
+header{border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top);position:sticky;top:0;background:var(--bg);z-index:5}
+.bar{display:flex;align-items:center;gap:10px;min-height:60px;flex-wrap:wrap}
+.mark{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.01em;margin-right:auto;white-space:nowrap}
+.mark svg{flex:none}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{color:var(--muted);text-decoration:none;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;font-weight:600;border-radius:8px;white-space:nowrap}
+nav a:hover{color:var(--ink)}
+@media(max-width:640px){nav{order:9;flex-basis:100%;margin:-4px 0 6px}}
+nav a[aria-current=page]{color:var(--ink);background:var(--zone)}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.btn.quiet{border-color:transparent;background:none;color:var(--brand)}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+textarea{min-height:100px;resize:vertical}
+label{display:block;font-size:14px;color:var(--muted);margin:14px 0 4px}
+main{padding-block:28px 64px}
+.hidden{display:none!important}
+
+.finding{font-size:clamp(26px,3.6vw,38px);line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:0 0 6px;max-width:28ch}
+.sub{color:var(--muted);margin:0 0 28px;max-width:70ch}
+.flow{display:grid;gap:10px;margin-bottom:12px}
+.pipe{display:flex;gap:2px;height:56px}
+.pipe button{border:0;padding:0;cursor:pointer;min-width:6px;border-radius:0}
+.pipe button:first-child{border-radius:10px 0 0 10px}.pipe button:last-child{border-radius:0 10px 10px 0}
+.pipe button:hover{filter:brightness(1.08)}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stage{display:grid;gap:2px;text-align:left;background:none;border:0;border-top:4px solid;padding:10px 0 0;cursor:pointer}
+.stage b{font-size:clamp(28px,4vw,44px);line-height:1;font-weight:800;letter-spacing:-.02em}
+.stage span{font-weight:700}
+.stage small{color:var(--muted);font-size:13px;line-height:1.4}
+.stage:hover span{text-decoration:underline}
+.st-todo{border-color:var(--s-todo)}.st-wait{border-color:var(--s-wait)}.st-check{border-color:var(--s-check)}.st-done{border-color:var(--s-done)}
+.bg-todo{background:var(--s-todo)}.bg-wait{background:var(--s-wait)}.bg-check{background:var(--s-check)}.bg-done{background:var(--s-done)}
+@media(max-width:640px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}.pipe{height:40px}}
+
+section.block{margin-top:44px}
+h2{font-size:20px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
+.hint{color:var(--muted);font-size:14px;margin:0 0 14px}
+
+.decide{display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.decide .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:12px 16px;border-top:1px solid var(--line);align-items:center}
+.decide .row:first-child{border-top:0}
+.decide .row a{color:var(--ink);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.decide .row a:hover{text-decoration:underline}
+.decide .empty{padding:16px;color:var(--muted)}
+
+.projects{display:grid;gap:4px}
+.prow{display:grid;grid-template-columns:minmax(110px,200px) minmax(0,1fr) minmax(0,auto);gap:16px;align-items:center;padding:10px 8px;border-radius:10px;cursor:pointer;background:none;border:0;text-align:left;width:100%}
+.prow:hover{background:var(--zone)}
+.prow .nm{font-weight:700}
+.mini{display:flex;gap:2px;height:14px}
+.mini i{display:block;height:100%;min-width:3px}
+.mini i:first-child{border-radius:4px 0 0 4px}.mini i:last-child{border-radius:0 4px 4px 0}
+.nums{font-size:14px;color:var(--muted);white-space:nowrap}
+.nums b{color:var(--ink);font-weight:700}
+@media(max-width:640px){.prow{grid-template-columns:minmax(0,1fr) auto}.prow .mini{grid-column:1/-1;order:3}}
+
+.seg{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px}
+.seg button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;flex:none}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg .dot{width:10px;height:10px;border-radius:50%}
+.seg em{font-style:normal;color:var(--muted);font-weight:500}
+.seg button[aria-pressed=true] em{color:inherit;opacity:.75}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,200px) minmax(0,2fr);gap:8px;margin-bottom:12px}
+@media(max-width:640px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters input{grid-column:1/-1}}
+.bulk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--zone);margin-bottom:10px}
+.bulk span{margin-right:auto;font-size:14px}
+.list{border-top:1px solid var(--line)}
+.item{border-bottom:1px solid var(--line)}
+.ih{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:14px 4px;cursor:pointer;align-items:start;user-select:text;-webkit-user-select:text}
+.ih:hover{background:var(--zone)}
+.ih .ck{width:22px;height:22px;min-height:22px;margin:2px 0 0;padding:0;accent-color:var(--s-check)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap;margin-top:2px;min-width:74px}
+.pill i{width:8px;height:8px;border-radius:50%}
+.p-todo{color:var(--s-todo)}.p-wait{color:var(--t-wait)}.p-check{color:var(--s-check)}.p-done{color:var(--s-done)}.p-skip{color:var(--muted)}
+.ttl{font-weight:600;overflow-wrap:anywhere}
+.ih.done .ttl{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:6px 10px;flex-wrap:wrap;margin-top:4px;align-items:center}
+.chip{display:inline-block;font-size:12px;line-height:20px;padding:0 8px;border-radius:6px;background:var(--zone);color:var(--ink);white-space:nowrap}
+.chip.pr{background:none;border:1px solid var(--line)}
+.chip.need{background:var(--bad);color:#fff}
+.side{display:flex;align-items:center;gap:2px}
+.idle{font-size:13px;color:var(--muted);white-space:nowrap}
+.idle.old{color:var(--bad);font-weight:600}
+.icon{min-width:40px;min-height:40px;border:0;background:none;cursor:pointer;color:var(--muted);border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
+.icon:hover{background:var(--zone);color:var(--ink)}
+.detail{padding:4px 4px 18px 90px}
+.body{background:var(--zone);border-radius:12px;padding:12px 16px;overflow-x:auto;font-size:15px}
+.body img{max-width:100%}.body pre{overflow-x:auto}
+.cm{border-left:3px solid var(--line);padding:4px 12px;margin:10px 0;font-size:15px}
+.cm .who{font-size:13px;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.lbls{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.lbls button{min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:13px;cursor:pointer}
+.lbls button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{padding:36px 8px;color:var(--muted);text-align:center}
+.more{font-size:14px;color:var(--muted);margin-top:10px}
+@media(max-width:640px){.detail{padding-left:4px}.pill{min-width:0}}
+
+.ptop{max-width:320px;margin-bottom:20px}
+.graph{position:relative;border:1px solid var(--line);border-radius:14px;padding:8px 0;overflow:hidden}
+.graph svg{display:block;width:100%}
+.graph text{font-size:12px;fill:var(--muted)}
+.graph text.strong{fill:var(--ink);font-weight:700}
+.graph [data-i]{cursor:pointer}
+.graph .ln{stroke:var(--muted);opacity:.28;stroke-width:1}
+.graph .ln.on{stroke:var(--ink);opacity:1;stroke-width:2}
+.graph .tip{position:absolute;z-index:2;max-width:280px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;box-shadow:0 6px 20px rgba(8,12,28,.16)}
+.graph .tip b{display:block;font-weight:700;overflow-wrap:anywhere}
+.graph .tip span{color:var(--muted)}
+.glegend{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
+.glegend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.stack{border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.stack>header{position:static;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:12px 16px;background:var(--zone);border:0}
+.stack>header b{font-weight:800}
+.stack>header span{color:var(--muted);font-size:14px}
+.srow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;padding:10px 16px 10px 0;border-top:1px solid var(--line);align-items:center;text-decoration:none;color:var(--ink)}
+.srow:hover{background:var(--zone)}
+.srow .step{justify-self:center;width:26px;height:26px;border-radius:50%;background:var(--s-wait);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;position:relative}
+.srow .step.first{background:var(--brand)}
+.srow .t{font-weight:600;overflow-wrap:anywhere}
+.srow small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.srow .r{font-size:13px;color:var(--muted);white-space:nowrap;text-align:right}
+.stack .fold{display:block;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:12px 16px;text-align:left;color:var(--brand);font-weight:600;cursor:pointer}
+.stack .fold:hover{background:var(--zone)}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:16px;padding:10px 4px;border-top:1px solid var(--line);align-items:center;font-size:15px}
+.brow code{font:inherit;font-weight:600;overflow-wrap:anywhere}
+.brow .ab{font-size:13px;white-space:nowrap}
+.brow .ab b{color:var(--s-done)}.brow .ab i{font-style:normal;color:var(--bad)}
+.left{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:var(--zone);border-radius:12px;margin-top:12px}
+.left span{margin-right:auto}
+.day{font-size:13px;color:var(--muted);font-weight:700;margin:18px 0 4px}
+.ev{display:grid;grid-template-columns:48px 12px minmax(0,1fr);gap:10px;padding:6px 0;align-items:baseline;font-size:15px}
+.ev time{font-size:13px;color:var(--muted)}
+.ev i{width:10px;height:10px;border-radius:50%;align-self:center}
+.ev a{color:var(--ink);text-decoration:none}.ev a:hover{text-decoration:underline}
+.ev .k{color:var(--muted)}
+.ev .e-commit{background:var(--muted)}.ev .e-open{background:var(--s-todo)}.ev .e-pr{background:var(--s-wait)}.ev .e-merged,.ev .e-closed{background:var(--s-done)}
+.tl{list-style:none;margin:12px 0 0;padding:0 0 0 6px}
+.tl li{position:relative;padding:0 0 12px 22px;border-left:2px solid var(--line);font-size:14px}
+.tl li:last-child{border-left-color:transparent;padding-bottom:0}
+.tl li::before{content:"";position:absolute;left:-6px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.tl li.e-open::before{background:var(--s-todo)}.tl li.e-pr::before{background:var(--s-wait)}.tl li.e-merged::before,.tl li.e-closed::before{background:var(--s-done)}.tl li.now::before{background:var(--bg);border:2px solid var(--ink)}
+.tl time{color:var(--muted);margin-right:8px}
+.tl .gap{color:var(--bad);font-weight:600}
+.ltools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.ltools input{flex:1 1 220px;width:auto}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:28px 32px}
+.group h3{margin:0 0 6px;font-size:15px;color:var(--muted);font-weight:700}
+.link{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.fav{width:28px;height:28px;border-radius:8px;background:var(--zone);display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--muted)}
+.link a{font-weight:600;text-decoration:none;color:var(--ink);overflow-wrap:anywhere}
+.link a:hover{text-decoration:underline}
+.link small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.link .ops{display:flex}
+
+.tbl{border-collapse:collapse;width:100%;font-size:15px}
+.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:middle}
+.tbl th{font-size:13px;color:var(--muted);font-weight:600}
+.scroll{overflow-x:auto}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);padding:22px;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px)}
+dialog::backdrop{background:rgba(8,12,28,.5)}
+dialog h3{margin:0 0 6px;font-size:19px}
+dialog .actions{justify-content:flex-end;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;max-width:calc(100vw - 32px)}
+.setup{max-width:620px}
+.setup ol{padding-left:1.3em}.setup li{margin:6px 0}
+.note{font-size:14px;color:var(--muted)}
+.err{color:var(--bad)}
+.loading{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="mark"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="8" width="5" height="6" rx="1.5" fill="var(--s-todo)"/><rect x="6.5" y="8" width="5" height="6" fill="var(--s-wait)"/><rect x="12" y="8" width="4" height="6" fill="var(--s-check)"/><rect x="16.5" y="8" width="4.5" height="6" rx="1.5" fill="var(--s-done)"/></svg>개발 상황판</div>
+    <nav id="nav">
+      <a href="#home">흐름</a>
+      <a href="#todo">이슈</a>
+      <a href="#project">프로젝트</a>
+      <a href="#links">링크</a>
+      <a href="#settings">설정</a>
+    </nav>
+    <button class="icon" id="refresh" type="button" aria-label="새로 고침" title="새로 고침"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    <button class="btn pri sm" id="newIssue" type="button">새 이슈</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="v-setup" class="setup hidden">
+    <h2>GitHub에 연결해 주세요</h2>
+    <p>이 앱은 GitHub 이슈와 PR을 원본으로 써요. 여기서 닫거나 라벨을 붙이면 GitHub에 바로 반영돼요. 처음 한 번만 본인 토큰을 넣어 주세요. 토큰은 이 기기의 브라우저에만 저장되고 GitHub 말고 다른 곳으로는 보내지 않아요.</p>
+    <ol>
+      <li><a href="https://github.com/settings/tokens/new?scopes=repo&description=dev-hub" target="_blank" rel="noopener">GitHub 토큰 만들기</a>를 엽니다. repo 권한이 이미 체크돼 있어요.</li>
+      <li>만료 기간을 고르고 맨 아래 Generate token을 누릅니다.</li>
+      <li>나온 토큰(ghp_로 시작)을 아래에 붙여넣습니다.</li>
+    </ol>
+    <label for="tok">GitHub 토큰</label>
+    <input id="tok" type="password" autocomplete="off" placeholder="ghp_">
+    <div class="actions"><button class="btn pri" id="saveTok" type="button">연결하기</button></div>
+    <p class="note err" id="tokErr"></p>
+  </section>
+
+  <section id="v-home" class="hidden">
+    <h1 class="finding" id="finding">불러오는 중</h1>
+    <p class="sub" id="findSub"></p>
+    <div class="flow">
+      <div class="pipe" id="pipe"></div>
+      <div class="stages" id="stages"></div>
+    </div>
+
+    <section class="block">
+      <h2>내가 정해야 할 것</h2>
+      <p class="hint">needs-wood 라벨이 붙은 열린 이슈와 PR이에요. 각 프로젝트의 Claude가 결정이 필요할 때 붙여요.</p>
+      <div class="decide" id="decide"></div>
+    </section>
+
+    <section class="block">
+      <h2>프로젝트별 흐름</h2>
+      <p class="hint">막대는 단계별 개수예요. 줄을 누르면 그 프로젝트 이슈로 가요.</p>
+      <div class="projects" id="projects"></div>
+    </section>
+    <p class="note" id="stamp" style="margin-top:28px"></p>
+  </section>
+
+  <section id="v-todo" class="hidden">
+    <div class="seg" id="seg" role="group" aria-label="단계"></div>
+    <div class="filters">
+      <select id="f-repo" aria-label="프로젝트"></select>
+      <select id="f-sort" aria-label="정렬">
+        <option value="updated">최근 움직인 순</option>
+        <option value="oldest">오래 멈춘 순</option>
+        <option value="created">최근 만든 순</option>
+      </select>
+      <input id="f-q" type="search" placeholder="제목, 라벨, #번호 검색" aria-label="검색">
+    </div>
+    <div class="bulk hidden" id="bulk">
+      <span id="bulkTxt"></span>
+      <button class="btn sm" type="button" id="bulkAll">모두 선택</button>
+      <button class="btn sm pri" type="button" id="bulkClose">해결로 닫기</button>
+    </div>
+    <div class="list" id="list"></div>
+    <p class="more" id="count"></p>
+  </section>
+
+  <section id="v-project" class="hidden">
+    <div class="ptop"><select id="p-repo" aria-label="프로젝트"></select></div>
+    <h1 class="finding" id="p-finding"></h1>
+    <p class="sub" id="p-sub"></p>
+    <div id="p-body"></div>
+  </section>
+
+  <section id="v-links" class="hidden">
+    <div class="ltools">
+      <input id="l-q" type="search" placeholder="링크 검색" aria-label="링크 검색">
+      <button class="btn pri" id="addLink" type="button">링크 추가</button>
+    </div>
+    <p id="linksMsg" class="note"></p>
+    <div class="groups" id="groups"></div>
+  </section>
+
+  <section id="v-settings" class="hidden">
+    <h2>프로젝트 이름과 숨기기</h2>
+    <p class="hint">저장소마다 보기 좋은 이름을 붙이거나 안 보는 저장소를 숨겨요. 비공개 저장소 <b id="hubRepo">dev-hub</b>에 저장돼서 어느 기기에서나 같아요.</p>
+    <div class="scroll"><table class="tbl" id="repoTable"></table></div>
+    <div class="actions"><button class="btn pri" id="saveCfg" type="button">설정 저장</button></div>
+
+    <section class="block">
+      <h2>공통 라벨</h2>
+      <p class="hint">모든 프로젝트가 같은 라벨을 쓰면 여기서 골라 보기 쉬워요. 아래 버튼은 활성 저장소에 이 라벨을 만들어요. 이미 있는 라벨은 건드리지 않아요.</p>
+      <div class="scroll"><table class="tbl" id="labelTable"></table></div>
+      <div class="actions"><button class="btn" id="installLabels" type="button">활성 저장소에 라벨 만들기</button></div>
+      <p class="note" id="labelMsg"></p>
+    </section>
+
+    <section class="block">
+      <h2>연결</h2>
+      <p class="hint">토큰은 이 기기 브라우저에만 있어요.</p>
+      <button class="btn" id="logout" type="button">이 기기에서 연결 끊기</button>
+    </section>
+  </section>
+</main>
+
+<dialog id="dlg"></dialog>
+
+<script>
+{
+const API = 'https://api.github.com';
+const HUB = 'dev-hub';
+const FILE = 'hub.json';
+const STALE = 14;
+const LIMIT = 150;
+const LINK_DAYS = 120;
+const DONE_DAYS = 7;
+const LABELS = [
+  {name: 'needs-wood', color: 'c62a4b', description: 'wood의 결정이나 확인이 필요함'},
+  {name: 'type:bug', color: 'd73a4a', description: '버그'},
+  {name: 'type:feature', color: '2347e6', description: '새 기능'},
+  {name: 'type:chore', color: '8b949e', description: '정리, 빌드, 문서'},
+  {name: 'P0', color: 'b60205', description: '지금 바로'},
+  {name: 'P1', color: 'e09b1a', description: '이번 주'},
+  {name: 'P2', color: 'c5def5', description: '나중에'},
+  {name: 'blocked', color: '8a4fd8', description: '다른 일 때문에 멈춤'}
+];
+const STAGES = [
+  {id: 'todo', name: '할 일', desc: '아직 PR이 없는 이슈'},
+  {id: 'wait', name: '머지 대기', desc: 'PR이 올라와 머지를 기다리는 것'},
+  {id: 'check', name: '완료 확인', desc: 'PR은 머지됐는데 이슈가 열려 있음'},
+  {id: 'done', name: '해결', desc: `최근 ${DONE_DAYS}일 동안 닫힌 이슈와 머지된 PR`}
+];
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const safeUrl = (u) => /^https?:\/\//i.test(String(u || '')) ? String(u) : '';
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+
+let token = store.get('hub.token', '');
+let me = store.get('hub.me', null);
+let items = store.get('hub.items', []);
+let fetchedAt = store.get('hub.at', '');
+let hub = {links: [], aliases: {}, hidden: [], ...store.get('hub.cfg', {})};
+let hubSha = null;
+let hubState = 'unknown';
+let repos = [];
+let stage = 'todo';
+let prMeta = store.get('hub.prmeta', {});
+let curRepo = '';
+const flowCache = {};
+const picked = new Set();
+const labelCache = {};
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.append(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+async function gh(path, opt = {}) {
+  const r = await fetch(path.startsWith('http') ? path : API + path, {
+    method: opt.method || 'GET',
+    headers: {Authorization: 'Bearer ' + token, Accept: opt.accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opt.body ? {'Content-Type': 'application/json'} : {})},
+    body: opt.body ? JSON.stringify(opt.body) : undefined
+  });
+  if (r.status === 204) return null;
+  const j = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error((j && j.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+
+const b64enc = (s) => { const b = new TextEncoder().encode(s); let x = ''; for (const c of b) x += String.fromCharCode(c); return btoa(x); };
+const b64dec = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), (c) => c.charCodeAt(0)));
+
+// ---------- views ----------
+const VIEWS = ['home', 'todo', 'project', 'links', 'settings'];
+function show() {
+  const want = (location.hash || '#home').slice(1);
+  const setup = !token;
+  $('#nav').classList.toggle('hidden', setup);
+  $('#newIssue').classList.toggle('hidden', setup);
+  $('#refresh').classList.toggle('hidden', setup);
+  const v = setup ? 'setup' : (VIEWS.includes(want) ? want : 'home');
+  for (const x of [...VIEWS, 'setup']) $('#v-' + x).classList.toggle('hidden', x !== v);
+  for (const a of document.querySelectorAll('#nav a')) a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false');
+  if (v === 'settings') renderSettings();
+  if (v === 'project') renderProject();
+}
+window.addEventListener('hashchange', show);
+
+// ---------- data ----------
+const name = (repo) => hub.aliases[repo] || repo;
+const visible = () => items.filter((r) => !hub.hidden.includes(r.repo));
+const daysSince = (iso) => Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+const isDone = (r) => r.kind === 'merged' || r.kind === 'closed';
+const dayStr = (d) => new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
+
+async function search(q, pages = 10) {
+  const out = [];
+  for (let page = 1; page <= pages; page++) {
+    const j = await gh('/search/issues?per_page=100&sort=updated&page=' + page + '&q=' + encodeURIComponent(q));
+    out.push(...j.items);
+    if (j.items.length < 100) break;
+  }
+  return out;
+}
+
+function refsOf(i) {
+  const t = (i.title || '') + '\n' + (i.body || '');
+  return [...new Set([...t.matchAll(/#(\d+)/g)].map((m) => +m[1]))];
+}
+function slim(i, kind) {
+  const parts = i.repository_url.split('/');
+  return {repo: parts.pop(), owner: parts.pop(), number: i.number, kind, title: i.title, url: i.html_url,
+    labels: i.labels.map((l) => l.name), created: i.created_at, updated: i.updated_at, comments: i.comments,
+    closed: i.closed_at || null, reason: i.state_reason || null, refs: i.refs || refsOf(i)};
+}
+
+// Link each open issue to the PRs that mention it (#N in a PR's title or body) and give it a stage.
+function link(all) {
+  const by = new Map();
+  prMeta = {};
+  for (const p of all.filter((x) => x.kind === 'pr' || x.kind === 'merged' || x.kind === 'oldmerged')) {
+    prMeta[p.repo + '#' + p.number] = {created: p.created, merged: p.kind === 'pr' ? null : (p.closed || '')};
+    for (const n of p.refs) { const k = p.repo + '#' + n; if (!by.has(k)) by.set(k, []); by.get(k).push({n: p.number, kind: p.kind === 'pr' ? 'open' : 'merged'}); }
+  }
+  const openIssue = new Set(all.filter((x) => x.kind === 'issue').map((x) => x.repo + '#' + x.number));
+  for (const r of all) {
+    if (r.kind === 'issue') {
+      r.prs = (by.get(r.repo + '#' + r.number) || []).filter((p, i, a) => a.findIndex((q) => q.n === p.n) === i);
+      r.stage = r.prs.some((p) => p.kind === 'open') ? 'wait' : r.prs.some((p) => p.kind === 'merged') ? 'check' : 'todo';
+    } else if (r.kind === 'pr') {
+      r.stage = 'wait';
+      r.forIssue = r.refs.some((n) => openIssue.has(r.repo + '#' + n));
+    } else {
+      r.stage = 'done';
+      if (r.kind === 'closed') r.prs = (by.get(r.repo + '#' + r.number) || []).filter((p, i, a) => a.findIndex((q) => q.n === p.n) === i);
+    }
+  }
+  return all.filter((r) => r.kind !== 'oldmerged');
+}
+
+async function load() {
+  $('#refresh').disabled = true;
+  if (!items.length) $('#finding').textContent = '불러오는 중';
+  try {
+    if (!me) { me = await gh('/user'); store.set('hub.me', {login: me.login}); }
+    const u = me.login;
+    const [iss, prs, merged, closed] = await Promise.all([
+      search(`user:${u} is:issue is:open`),
+      search(`user:${u} is:pr is:open`),
+      search(`user:${u} is:pr is:merged merged:>=${dayStr(LINK_DAYS)}`),
+      search(`user:${u} is:issue is:closed closed:>=${dayStr(DONE_DAYS)}`)
+    ]);
+    const cut = dayStr(DONE_DAYS);
+    items = link([
+      ...iss.map((i) => slim(i, 'issue')), ...prs.map((i) => slim(i, 'pr')),
+      ...merged.map((i) => slim(i, (i.closed_at || '') >= cut ? 'merged' : 'oldmerged')),
+      ...closed.map((i) => slim(i, 'closed'))
+    ]);
+    fetchedAt = new Date().toISOString();
+    store.set('hub.items', items); store.set('hub.at', fetchedAt); store.set('hub.prmeta', prMeta);
+  } catch (e) {
+    if (e.status === 401) { toast('토큰이 만료됐거나 잘못됐어요. 다시 연결해 주세요.'); logout(); return; }
+    toast('불러오지 못했어요: ' + e.message);
+  } finally { $('#refresh').disabled = false; }
+  renderAll();
+}
+
+async function loadHub() {
+  if (!me) return;
+  try {
+    const f = await gh(`/repos/${me.login}/${HUB}/contents/${FILE}`);
+    hub = {links: [], aliases: {}, hidden: [], ...JSON.parse(b64dec(f.content))};
+    hubSha = f.sha; hubState = 'ok';
+  } catch (e) {
+    if (e.status === 404) { try { await gh(`/repos/${me.login}/${HUB}`); hubState = 'nofile'; } catch { hubState = 'norepo'; } }
+    else hubState = 'error';
+  }
+  store.set('hub.cfg', hub);
+  renderAll();
+}
+
+async function saveHub(msg) {
+  if (hubState === 'norepo') {
+    await gh('/user/repos', {method: 'POST', body: {name: HUB, private: true, auto_init: true, description: '개발 상황판 설정과 링크 모음'}});
+    hubState = 'nofile';
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  const body = {message: msg, content: b64enc(JSON.stringify(hub, null, 2))};
+  if (hubSha) body.sha = hubSha;
+  try {
+    const r = await gh(`/repos/${me.login}/${HUB}/contents/${FILE}`, {method: 'PUT', body});
+    hubSha = r.content.sha; hubState = 'ok'; store.set('hub.cfg', hub);
+  } catch (e) {
+    if (e.status === 409 || e.status === 422) { toast('다른 기기에서 먼저 바뀌었어요. 새로 불러왔으니 다시 해 주세요.'); await loadHub(); }
+    throw e;
+  }
+}
+
+// Counts per stage. A PR that belongs to an open issue is counted through that issue, not twice.
+function countStages(rows) {
+  const c = {todo: 0, wait: 0, check: 0, done: 0};
+  for (const r of rows) { if (r.kind === 'pr' && r.forIssue) continue; c[r.stage]++; }
+  return c;
+}
+
+// ---------- home ----------
+function renderHome() {
+  const v = visible();
+  const c = countStages(v);
+  const total = c.todo + c.wait + c.check + c.done;
+  if (!total) {
+    $('#finding').textContent = fetchedAt ? '열린 일이 없어요.' : '불러오는 중';
+    $('#findSub').textContent = ''; $('#pipe').innerHTML = ''; $('#stages').innerHTML = '';
+  } else {
+    const open = c.todo + c.wait + c.check;
+    const worst = ['wait', 'check', 'todo'].sort((a, b) => c[b] - c[a])[0];
+    $('#finding').textContent = {
+      wait: `머지에서 막혀 있어요. ${c.wait}개가 PR 머지를 기다려요.`,
+      check: `끝난 일이 쌓여 있어요. ${c.check}개는 PR이 머지됐는데 이슈만 열려 있어요.`,
+      todo: `남은 일은 ${c.todo}개예요. 아직 PR이 없는 이슈부터 보면 돼요.`
+    }[worst];
+    $('#findSub').textContent = `열린 일 ${open}개 중 새로 손대야 하는 할 일은 ${c.todo}개예요. 지난 ${DONE_DAYS}일 동안 ${c.done}개를 해결했어요.`;
+    $('#pipe').innerHTML = STAGES.map((s) => c[s.id] ? `<button type="button" class="bg-${s.id}" data-stage="${s.id}" style="flex:${c[s.id]} 1 0" aria-label="${s.name} ${c[s.id]}개" title="${s.name} ${c[s.id]}개"></button>` : '').join('');
+    $('#stages').innerHTML = STAGES.map((s) => `<button type="button" class="stage st-${s.id}" data-stage="${s.id}"><b>${c[s.id]}</b><span>${s.name}</span><small>${s.desc}</small></button>`).join('');
+  }
+
+  const need = v.filter((r) => !isDone(r) && r.labels.includes('needs-wood')).sort((a, b) => b.updated.localeCompare(a.updated));
+  $('#decide').innerHTML = need.length ? need.slice(0, 6).map((r) => { const d = daysSince(r.updated); return `<div class="row"><div><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">${esc(r.title)}</a><div class="meta"><span>${esc(name(r.repo))} #${r.number}</span><span>${STAGES.find((s) => s.id === r.stage).name}</span></div></div><span class="idle">${d === 0 ? '오늘' : d + '일 전'}</span></div>`; }).join('')
+    + (need.length > 6 ? `<div class="row"><button class="btn quiet sm" type="button" data-need style="justify-self:start">${need.length}개 모두 보기</button><span></span></div>` : '')
+    : '<div class="empty">지금은 정할 게 없어요.</div>';
+
+  const by = new Map();
+  for (const r of v) {
+    if (r.kind === 'pr' && r.forIssue) continue;
+    const p = by.get(r.repo) || {repo: r.repo, todo: 0, wait: 0, check: 0, done: 0};
+    p[r.stage]++; by.set(r.repo, p);
+  }
+  const rows = [...by.values()].sort((a, b) => (b.todo + b.wait + b.check) - (a.todo + a.wait + a.check) || b.done - a.done);
+  const max = Math.max(1, ...rows.map((r) => r.todo + r.wait + r.check + r.done));
+  $('#projects').innerHTML = rows.map((r) => {
+    const tot = r.todo + r.wait + r.check + r.done;
+    return `<button class="prow" type="button" data-repo="${esc(r.repo)}">
+      <span class="nm">${esc(name(r.repo))}</span>
+      <span class="mini" style="width:${Math.max(4, 100 * tot / max)}%">${STAGES.map((s) => r[s.id] ? `<i class="bg-${s.id}" style="flex:${r[s.id]} 1 0" title="${s.name} ${r[s.id]}"></i>` : '').join('')}</span>
+      <span class="nums">할 일 <b>${r.todo}</b> · 대기 <b>${r.wait}</b> · 확인 <b>${r.check}</b> · 해결 <b>${r.done}</b></span></button>`;
+  }).join('');
+  $('#stamp').textContent = fetchedAt ? '마지막으로 불러온 시각 ' + new Date(fetchedAt).toLocaleString('ko-KR') : '';
+}
+function goStage(s, repo = '') { stage = s; picked.clear(); $('#f-repo').value = repo; location.hash = '#todo'; renderList(); }
+$('#pipe').addEventListener('click', (e) => { const b = e.target.closest('[data-stage]'); if (b) goStage(b.dataset.stage); });
+$('#stages').addEventListener('click', (e) => { const b = e.target.closest('[data-stage]'); if (b) goStage(b.dataset.stage); });
+$('#projects').addEventListener('click', (e) => { const b = e.target.closest('.prow'); if (b) goStage('open', b.dataset.repo); });
+$('#decide').addEventListener('click', (e) => { if (e.target.closest('[data-need]')) goStage('need'); });
+
+// ---------- list ----------
+const SEG = [
+  {id: 'todo', label: '할 일'}, {id: 'wait', label: '머지 대기'}, {id: 'check', label: '완료 확인'}, {id: 'done', label: '해결'},
+  {id: 'need', label: '내 결정'}, {id: 'stale', label: `${STALE}일 넘게 멈춤`}, {id: 'open', label: '열린 것 전부'}, {id: 'all', label: '전체'}
+];
+function inStage(r, s) {
+  if (s === 'all') return true;
+  if (s === 'open') return !isDone(r);
+  if (s === 'need') return !isDone(r) && r.labels.includes('needs-wood');
+  if (s === 'stale') return !isDone(r) && daysSince(r.updated) > STALE;
+  if (s === 'wait' && r.kind === 'pr' && r.forIssue) return false;
+  return r.stage === s;
+}
+function renderSeg() {
+  const repo = $('#f-repo').value;
+  const v = visible().filter((r) => !repo || r.repo === repo);
+  $('#seg').innerHTML = SEG.map((s) => `<button type="button" data-s="${s.id}" aria-pressed="${stage === s.id}">${STAGES.some((x) => x.id === s.id) ? `<i class="dot bg-${s.id}"></i>` : ''}${s.label} <em>${v.filter((r) => inStage(r, s.id)).length}</em></button>`).join('');
+}
+$('#seg').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) { stage = b.dataset.s; picked.clear(); renderList(); } });
+
+function renderRepoSelect() {
+  const sel = $('#f-repo'); const cur = sel.value;
+  const rs = [...new Set(visible().map((r) => r.repo))].sort((a, b) => name(a).localeCompare(name(b)));
+  sel.innerHTML = '<option value="">모든 프로젝트</option>' + rs.map((r) => `<option value="${esc(r)}">${esc(name(r))}</option>`).join('');
+  sel.value = rs.includes(cur) ? cur : '';
+}
+
+function filtered() {
+  const repo = $('#f-repo').value, q = $('#f-q').value.trim().toLowerCase(), sort = $('#f-sort').value;
+  const out = visible().filter((r) => {
+    if (repo && r.repo !== repo) return false;
+    if (q && !(r.title.toLowerCase().includes(q) || r.labels.join(' ').toLowerCase().includes(q) || ('#' + r.number) === q)) return false;
+    return inStage(r, stage);
+  });
+  const when = (r) => sort === 'created' ? r.created : (isDone(r) && r.closed ? r.closed : r.updated);
+  out.sort((a, b) => sort === 'oldest' ? a.updated.localeCompare(b.updated) : when(b).localeCompare(when(a)));
+  return out;
+}
+
+const PILL = {todo: ['p-todo', '할 일'], wait: ['p-wait', '머지 대기'], check: ['p-check', '완료 확인']};
+function pillOf(r) {
+  if (r.kind === 'closed') return r.reason === 'not_planned' ? ['p-skip', '안 하기로 함'] : ['p-done', '✓ 해결됨'];
+  if (r.kind === 'merged') return ['p-done', '✓ 머지됨'];
+  if (r.kind === 'pr') return ['p-wait', 'PR 대기'];
+  return PILL[r.stage];
+}
+function itemHead(r) {
+  const done = isDone(r);
+  const d = daysSince(done && r.closed ? r.closed : r.updated);
+  const [cls, txt] = pillOf(r);
+  const prChips = (r.prs || []).slice(0, 3).map((p) => `<span class="chip pr">PR #${p.n} ${p.kind === 'open' ? '대기' : '머지됨'}</span>`).join('');
+  const key = r.repo + '#' + r.number;
+  return `<div class="ih ${done ? 'done' : ''}" role="button" tabindex="0" aria-expanded="false">
+    ${stage === 'check' && r.kind === 'issue' ? `<input type="checkbox" class="ck" data-key="${esc(key)}" ${picked.has(key) ? 'checked' : ''} aria-label="선택">` : `<span class="pill ${cls}"><i style="background:currentColor"></i>${txt}</span>`}
+    <span><span class="ttl">${esc(r.title)}</span>
+      <span class="meta"><span>${esc(name(r.repo))} #${r.number}</span>${prChips}${r.labels.map((l) => `<span class="chip ${l === 'needs-wood' ? 'need' : ''}">${esc(l)}</span>`).join('')}${r.comments ? `<span>댓글 ${r.comments}</span>` : ''}</span></span>
+    <span class="side"><span class="idle ${!done && d > STALE ? 'old' : ''}">${done ? (d === 0 ? '오늘 해결' : d + '일 전 해결') : (d === 0 ? '오늘' : d + '일 전')}</span>
+    <button class="icon copy" type="button" aria-label="제목과 링크 복사" title="제목과 링크 복사"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></span></div>`;
+}
+
+function renderBulk(n) {
+  const on = stage === 'check' && n > 0;
+  $('#bulk').classList.toggle('hidden', !on);
+  if (!on) return;
+  $('#bulkTxt').textContent = picked.size ? `${picked.size}개를 골랐어요.` : 'PR이 머지된 이슈예요. 끝난 걸 골라 한 번에 닫을 수 있어요.';
+  $('#bulkClose').disabled = !picked.size;
+}
+
+function renderList() {
+  renderSeg();
+  const rows = filtered();
+  const shown = rows.slice(0, LIMIT);
+  $('#list').innerHTML = shown.length ? shown.map((r) => `<div class="item" data-i="${items.indexOf(r)}">${itemHead(r)}<div class="detail hidden"></div></div>`).join('')
+    : `<div class="empty">${fetchedAt ? '여기는 비어 있어요.' : '불러오는 중'}</div>`;
+  $('#count').textContent = rows.length > LIMIT ? `${rows.length}개 중 ${LIMIT}개를 보여줘요. 프로젝트나 검색으로 좁혀 보세요.` : '';
+  renderBulk(rows.length);
+}
+$('#f-repo').addEventListener('change', renderList);
+$('#f-sort').addEventListener('change', renderList);
+$('#f-q').addEventListener('input', renderList);
+
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {}
+  const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {} ta.remove(); return ok;
+}
+$('#list').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('ih')) { e.preventDefault(); e.target.click(); } });
+$('#list').addEventListener('click', async (e) => {
+  const ck = e.target.closest('.ck');
+  if (ck) { if (ck.checked) picked.add(ck.dataset.key); else picked.delete(ck.dataset.key); renderBulk(1); return; }
+  const cp = e.target.closest('.copy');
+  if (cp) {
+    const r = items[+cp.closest('.item').dataset.i];
+    const ok = await copyText(`[${name(r.repo)} #${r.number}] ${r.title}\n${r.url}`);
+    toast(ok ? '제목과 링크를 복사했어요.' : '복사하지 못했어요. 제목을 길게 눌러 선택해 주세요.'); return;
+  }
+  if (String(window.getSelection && window.getSelection()).length) return;
+  const head = e.target.closest('.ih'); if (!head) return;
+  const box = head.parentElement; const det = box.querySelector('.detail');
+  const open = head.getAttribute('aria-expanded') === 'true';
+  head.setAttribute('aria-expanded', String(!open)); det.classList.toggle('hidden', open);
+  if (!open && !det.dataset.loaded) { det.dataset.loaded = '1'; await renderDetail(items[+box.dataset.i], det); }
+});
+
+function markClosed(r) { r.kind = 'closed'; r.stage = 'done'; r.reason = 'completed'; r.closed = new Date().toISOString(); r.updated = r.closed; }
+$('#bulkAll').addEventListener('click', () => { for (const r of filtered()) if (r.kind === 'issue') picked.add(r.repo + '#' + r.number); renderList(); });
+$('#bulkClose').addEventListener('click', async () => {
+  const keys = [...picked];
+  if (!(await confirmBox(`${keys.length}개를 해결로 닫을까요?`, 'GitHub에서 각 이슈를 완료로 닫아요. 나중에 다시 열 수 있어요.', '해결로 닫기'))) return;
+  let ok = 0;
+  for (const k of keys) {
+    const r = items.find((x) => x.kind === 'issue' && x.repo + '#' + x.number === k); if (!r) continue;
+    try { await gh(`/repos/${r.owner}/${r.repo}/issues/${r.number}`, {method: 'PATCH', body: {state: 'closed', state_reason: 'completed'}}); markClosed(r); ok++; } catch {}
+  }
+  picked.clear(); store.set('hub.items', items); renderAll();
+  toast(`${ok}개를 해결로 닫았어요.` + (ok < keys.length ? ` ${keys.length - ok}개는 닫지 못했어요.` : ''));
+});
+
+async function repoLabels(owner, repo) {
+  const k = owner + '/' + repo;
+  if (!labelCache[k]) labelCache[k] = gh(`/repos/${k}/labels?per_page=100`).then((l) => l.map((x) => x.name)).catch(() => []);
+  return labelCache[k];
+}
+
+async function renderDetail(r, det) {
+  det.innerHTML = '<p class="loading">불러오는 중</p>';
+  const base = `/repos/${r.owner}/${r.repo}`;
+  try {
+    const [iss, cms, labs] = await Promise.all([
+      gh(`${base}/issues/${r.number}`, {accept: 'application/vnd.github.html+json'}),
+      r.comments ? gh(`${base}/issues/${r.number}/comments?per_page=100`, {accept: 'application/vnd.github.html+json'}) : Promise.resolve([]),
+      repoLabels(r.owner, r.repo)
+    ]);
+    const all = [...new Set([...LABELS.map((l) => l.name), ...labs])];
+    const isOpen = iss.state === 'open';
+    const isPr = r.kind === 'pr' || r.kind === 'merged';
+    const tl = await timeline(r, base).catch(() => []);
+    det.innerHTML = `
+      <div class="body">${iss.body_html || '<span class="note">본문이 없어요.</span>'}</div>
+      ${tl.length ? `<ol class="tl" aria-label="진행 기록">${tl.map((e) => `<li class="${e.cls || ''}">${e.at ? `<time>${fmtDay(e.at)}</time>` : ''}${esc(e.text)}${e.gap ? ` <span class="gap">${esc(e.gap)}</span>` : ''}</li>`).join('')}</ol>` : ''}
+      ${cms.slice(-10).map((c) => `<div class="cm"><div class="who">${esc(c.user.login)} · ${new Date(c.created_at).toLocaleString('ko-KR')}</div>${c.body_html || ''}</div>`).join('')}
+      ${cms.length > 10 ? '<p class="note">최근 댓글 10개만 보여요.</p>' : ''}
+      <div class="lbls" aria-label="라벨">${all.map((l) => `<button type="button" data-l="${esc(l)}" aria-pressed="${iss.labels.some((x) => x.name === l)}">${esc(l)}</button>`).join('')}</div>
+      <label for="c-${esc(r.repo)}-${r.number}">댓글</label>
+      <textarea id="c-${esc(r.repo)}-${r.number}" placeholder="이 프로젝트 Claude에게 남길 지시나 메모"></textarea>
+      <div class="actions">
+        <button class="btn sm" type="button" data-act="comment">댓글 달기</button>
+        ${isPr && isOpen ? '<button class="btn sm pri" type="button" data-act="merge">머지하기</button>' : ''}
+        ${isOpen ? `<button class="btn sm" type="button" data-act="close">${isPr ? 'PR 닫기' : '해결로 닫기'}</button>` : (r.kind === 'merged' ? '' : '<button class="btn sm" type="button" data-act="reopen">다시 열기</button>')}
+        <a class="btn sm quiet" href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">GitHub에서 열기</a>
+      </div>`;
+    for (const a of det.querySelectorAll('.body a, .cm a')) { a.target = '_blank'; a.rel = 'noopener'; }
+    det.querySelector('.lbls').addEventListener('click', async (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      const l = b.dataset.l; const on = b.getAttribute('aria-pressed') === 'true';
+      b.disabled = true;
+      try {
+        if (on) await gh(`${base}/issues/${r.number}/labels/${encodeURIComponent(l)}`, {method: 'DELETE'});
+        else {
+          const def = LABELS.find((x) => x.name === l);
+          if (def && !(await repoLabels(r.owner, r.repo)).includes(l)) { await gh(`${base}/labels`, {method: 'POST', body: def}).catch(() => {}); delete labelCache[r.owner + '/' + r.repo]; }
+          await gh(`${base}/issues/${r.number}/labels`, {method: 'POST', body: {labels: [l]}});
+        }
+        b.setAttribute('aria-pressed', String(!on));
+        r.labels = on ? r.labels.filter((x) => x !== l) : [...r.labels, l];
+        store.set('hub.items', items);
+        det.parentElement.querySelector('.ih').outerHTML = itemHead(r).replace('aria-expanded="false"', 'aria-expanded="true"');
+        renderHome(); renderSeg();
+      } catch (err) { toast('라벨을 바꾸지 못했어요: ' + err.message); }
+      b.disabled = false;
+    });
+    det.querySelector('.actions').addEventListener('click', async (e) => {
+      const b = e.target.closest('button[data-act]'); if (!b) return;
+      const act = b.dataset.act;
+      const label = `${name(r.repo)} #${r.number} ${r.title}`;
+      if (act === 'merge' && !(await confirmBox('이 PR을 머지할까요?', label, '머지하기'))) return;
+      if (act === 'close' && !(await confirmBox(isPr ? '머지하지 않고 PR을 닫을까요?' : '해결로 닫을까요?', label, isPr ? 'PR 닫기' : '해결로 닫기'))) return;
+      b.disabled = true;
+      try {
+        if (act === 'comment') {
+          const ta = det.querySelector('textarea'); const t = ta.value.trim(); if (!t) { b.disabled = false; return; }
+          await gh(`${base}/issues/${r.number}/comments`, {method: 'POST', body: {body: t}});
+          ta.value = ''; r.comments++; toast('댓글을 달았어요.'); await renderDetail(r, det); return;
+        }
+        if (act === 'merge') {
+          await gh(`${base}/pulls/${r.number}/merge`, {method: 'PUT', body: {merge_method: 'squash'}});
+          r.kind = 'merged'; r.stage = 'done'; r.closed = new Date().toISOString();
+          for (const i of items) if (i.kind === 'issue' && i.repo === r.repo && r.refs.includes(i.number)) { i.prs = (i.prs || []).map((p) => p.n === r.number ? {...p, kind: 'merged'} : p); if (!i.prs.some((p) => p.kind === 'open')) i.stage = 'check'; }
+          toast('머지했어요. PR에 Closes가 있으면 이슈도 곧 닫혀요.');
+        }
+        if (act === 'close') {
+          await gh(`${base}/issues/${r.number}`, {method: 'PATCH', body: isPr ? {state: 'closed'} : {state: 'closed', state_reason: 'completed'}});
+          if (isPr) items.splice(items.indexOf(r), 1); else markClosed(r);
+          toast(isPr ? 'PR을 닫았어요.' : '해결로 닫았어요.');
+        }
+        if (act === 'reopen') {
+          await gh(`${base}/issues/${r.number}`, {method: 'PATCH', body: {state: 'open'}});
+          r.kind = 'issue'; r.closed = null; r.stage = (r.prs || []).some((p) => p.kind === 'open') ? 'wait' : (r.prs || []).length ? 'check' : 'todo';
+          toast('다시 열었어요.');
+        }
+        r.updated = new Date().toISOString(); store.set('hub.items', items); renderAll();
+      } catch (err) { toast('하지 못했어요: ' + err.message); b.disabled = false; }
+    });
+  } catch (err) { det.innerHTML = `<p class="err">불러오지 못했어요: ${esc(err.message)}</p>`; }
+}
+
+// The life of one issue or PR, oldest first, from GitHub's own timeline.
+const fmtDay = (iso) => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}`; };
+async function timeline(r, base) {
+  const isPr = r.kind === 'pr' || r.kind === 'merged';
+  const ev = [{at: r.created, text: isPr ? 'PR을 올렸어요' : '이슈를 만들었어요', cls: isPr ? 'e-pr' : 'e-open'}];
+  const raw = await gh(`${base}/issues/${r.number}/timeline?per_page=100`);
+  let commits = 0;
+  for (const e of raw || []) {
+    if (e.event === 'committed') { commits++; continue; }
+    if (e.event === 'cross-referenced' && e.source && e.source.issue && e.source.issue.pull_request) ev.push({at: e.created_at, text: `PR #${e.source.issue.number}이 올라왔어요`, cls: 'e-pr', pr: e.source.issue.number});
+    else if (e.event === 'merged') ev.push({at: e.created_at, text: '머지됐어요', cls: 'e-merged'});
+    else if (e.event === 'closed') ev.push({at: e.created_at, text: isPr ? '닫혔어요' : '해결로 닫혔어요', cls: 'e-closed'});
+    else if (e.event === 'reopened') ev.push({at: e.created_at, text: '다시 열렸어요', cls: 'e-open'});
+    else if (e.event === 'labeled' && e.label) ev.push({at: e.created_at, text: `라벨 ${e.label.name}`});
+  }
+  for (const p of r.prs || []) { const m = prMeta[r.repo + '#' + p.n]; if (m && m.merged != null && p.kind === 'merged') ev.push({at: m.merged || null, text: `PR #${p.n}이 머지됐어요`, cls: 'e-merged'}); }
+  if (commits) ev.push({at: null, text: `커밋 ${commits}개`});
+  ev.sort((a, b) => (a.at || '9').localeCompare(b.at || '9'));
+  if (!isDone(r)) {
+    const last = [...ev].reverse().find((e) => e.at); const d = last ? daysSince(last.at) : 0;
+    const what = {todo: '아직 PR이 없어요', wait: '머지를 기다리고 있어요', check: 'PR은 머지됐는데 이슈가 열려 있어요'}[r.stage] || '';
+    ev.push({at: null, text: '지금: ' + what, cls: 'now', gap: d > 0 ? `${d}일째 그대로` : ''});
+  }
+  return ev;
+}
+
+// ---------- project ----------
+// Branch and PR structure of one repository. The real loader is wired when the app is built.
+// Turning points are stored as releases of the repository. Wired when the app is built.
+// Every page of a list endpoint, up to maxPages.
+async function ghAll(path, maxPages = 10) {
+  const out = [];
+  for (let p = 1; p <= maxPages; p++) {
+    const j = await gh(`${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${p}`);
+    out.push(...(j || []));
+    if (!j || j.length < 100) return out;
+  }
+  out.cut = true;
+  return out;
+}
+// Run fn over list, a few at a time, so a long list does not open hundreds of connections at once.
+async function pool(list, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({length: Math.min(n, list.length)}, async () => { while (i < list.length) { const k = i++; await fn(list[k], k); } }));
+}
+const MARK = /^milestone-(\d{4})(\d{2})(\d{2})-/;
+// Turning points are releases of the repository whose tag starts with milestone-YYYYMMDD-.
+async function saveMark(repo, m) {
+  const d = new Date(m.at); const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const slug = m.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || Date.now().toString(36);
+  const f = flowCache[repo];
+  await gh(`/repos/${me.login}/${repo}/releases`, {method: 'POST', body: {tag_name: `milestone-${ymd}-${slug}`, name: m.title, body: m.note || '', target_commitish: f ? f.main : undefined}});
+}
+// Branch and PR structure of one repository, read live from GitHub.
+async function fetchFlow(repo) {
+  const base = `/repos/${me.login}/${repo}`;
+  const info = await gh(base);
+  const main = info.default_branch;
+  const [open, closed, branches, commits, rels] = await Promise.all([
+    ghAll(`${base}/pulls?state=open`, 5),
+    ghAll(`${base}/pulls?state=closed&sort=updated&direction=desc`, 15),
+    ghAll(`${base}/branches`, 15),
+    gh(`${base}/commits?sha=${encodeURIComponent(main)}&per_page=30`).catch(() => []),
+    gh(`${base}/releases?per_page=100`).catch(() => [])
+  ]);
+  const mine = (p) => p.head && p.head.repo && p.head.repo.full_name === `${me.login}/${repo}`;
+  const pulls = open.map((p) => ({n: p.number, title: p.title, head: p.head.ref, base: p.base.ref, updated: p.updated_at, created: p.created_at, ahead: 0, behind: 0, own: null}));
+  for (const p of open) { const k = repo + '#' + p.number; prMeta[k] = {...(prMeta[k] || {}), created: p.created_at}; }
+  // commits each open PR adds on top of its own base
+  await pool(pulls.slice(0, 200), 6, async (p) => {
+    try { const c = await gh(`${base}/compare/${encodeURIComponent(p.base)}...${encodeURIComponent(p.head)}?per_page=1`); p.own = c.ahead_by; p.behind = c.behind_by; } catch {}
+  });
+  const openHeads = new Set(open.filter(mine).map((p) => p.head.ref));
+  const openBases = new Set(open.map((p) => p.base.ref));
+  const mergedSha = new Map(), closedHeads = new Set();
+  for (const p of closed) { if (!mine(p)) continue; if (p.merged_at) { if (!mergedSha.has(p.head.ref)) mergedSha.set(p.head.ref, new Set()); mergedSha.get(p.head.ref).add(p.head.sha); } else closedHeads.add(p.head.ref); }
+  // A branch is safe to delete when its tip is exactly what was merged, no open PR starts from it or targets it, and it is not protected.
+  const mergedBranches = [], closedOnly = [], noPr = [];
+  for (const b of branches) {
+    if (b.name === main || openHeads.has(b.name)) continue;
+    const ms = mergedSha.get(b.name);
+    if (ms) { if (ms.has(b.commit.sha) && !openBases.has(b.name) && !b.protected) mergedBranches.push(b.name); else if (!ms.has(b.commit.sha)) noPr.push(b.name); }
+    else if (closedHeads.has(b.name)) closedOnly.push(b.name);
+    else noPr.push(b.name);
+  }
+  const loose = []; const shaOf = new Map(branches.map((b) => [b.name, b.commit.sha]));
+  await pool(noPr.slice(0, 30), 6, async (nm) => {
+    try {
+      const c = await gh(`${base}/compare/${encodeURIComponent(main)}...${encodeURIComponent(nm)}?per_page=1`);
+      if (!(c.ahead_by > 0)) return;
+      const tip = await gh(`${base}/commits/${shaOf.get(nm)}`).catch(() => null);
+      loose.push({name: nm, ahead: c.ahead_by, behind: c.behind_by, last: tip ? tip.commit.committer.date : null});
+    } catch {}
+  });
+  loose.sort((a, b) => (b.last || '').localeCompare(a.last || ''));
+  const cs = (commits || []).map((c) => ({sha: c.sha.slice(0, 7), msg: c.commit.message.split('\n')[0], date: c.commit.committer.date}));
+  const marks = (rels || []).filter((r) => MARK.test(r.tag_name)).map((r) => { const m = r.tag_name.match(MARK); return {at: new Date(+m[1], +m[2] - 1, +m[3], 12).toISOString(), title: r.name || r.tag_name, note: (r.body || '').split('\n')[0], url: r.html_url}; });
+  return {main, mainLast: cs.length ? cs[0].date : info.pushed_at, pulls, loose, looseMore: Math.max(0, noPr.length - 30), mergedLeft: mergedBranches.length, mergedBranches, closedLeft: closedOnly.length, commits: cs, marks, partial: !!(closed.cut || branches.cut || open.cut)};
+}
+const nowMs = () => Date.now();
+let graphRO = null;
+// Line picture of one repository: main as the trunk, merged PRs as arcs that return to it, open PRs as lines that have not come back.
+function drawGraph(repo, f) {
+  const box = $('#p-graph'); if (!box) return;
+  const svg = box.querySelector('svg'), tip = box.querySelector('.tip');
+  const W = box.clientWidth; if (!W) return;
+  const now = nowMs(), DAY = 86400000;
+  const opens = f.pulls.map((p) => ({...p, t: Date.parse((prMeta[repo + '#' + p.n] || {}).created || p.updated)}));
+  const merged = items.filter((r) => r.repo === repo && r.kind === 'merged' && r.closed && r.created)
+    .map((r) => ({n: r.number, title: r.title, t0: Date.parse(r.created), t1: Date.parse(r.closed), url: r.url})).sort((a, b) => a.t0 - b.t0);
+  const first = Math.min(now, ...opens.map((p) => p.t), ...merged.map((m) => m.t0));
+  const start = Math.max(now - 30 * DAY, Math.min(now - 7 * DAY, first - DAY / 2));
+  const L = 52, R = W < 560 ? 96 : 150;
+  const x = (t) => L + (Math.max(start, Math.min(now, t)) - start) / (now - start) * (W - L - R);
+  const st = stacksOf(opens);
+  const ends = []; // merged arcs packed into few lanes, in pixels
+  for (const m of merged) {
+    const a = x(m.t0), b = Math.max(x(m.t1), a + 10);
+    let i = ends.findIndex((e) => e + 6 <= a);
+    if (i < 0) { if (ends.length < 8) { ends.push(0); i = ends.length - 1; } else i = ends.indexOf(Math.min(...ends)); }
+    ends[i] = b; m.lane = i; m.a = a; m.b = b;
+  }
+  const GAP = 22, MG = 13, IR = 6, IS = 12, iTop = 72, top = iTop + IR * IS + 30;
+  const yMain = top + st.length * GAP + ends.length * MG + 22, H = yMain + 40;
+  const hot = []; const out = []; const under = []; const prPos = {};
+  const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  // day grid
+  const d0 = new Date(start); d0.setHours(24, 0, 0, 0);
+  const days = Math.round((now - d0) / DAY) + 1, every = Math.max(1, Math.ceil(days / Math.max(3, Math.floor((W - L - R) / 56))));
+  for (let i = 0, t = d0.getTime(); t <= now; i++, t += DAY) {
+    out.push(`<line x1="${x(t)}" x2="${x(t)}" y1="${iTop - 10}" y2="${yMain + 8}" stroke="var(--line)"/>`);
+    if (i % every === 0) out.push(`<text x="${x(t)}" y="${H - 10}" text-anchor="middle">${fmt(t)}</text>`);
+  }
+  out.push(`<text class="strong" x="${x(now)}" y="${iTop - 16}" text-anchor="middle">지금</text><line x1="${x(now)}" x2="${x(now)}" y1="${iTop - 10}" y2="${yMain + 8}" stroke="var(--muted)" stroke-dasharray="2 3"/>`);
+  out.push(`<text class="strong" x="8" y="${iTop + 4}">이슈</text>`);
+  // turning points: flags planted on the time axis
+  (f.marks || []).filter((m) => Date.parse(m.at) >= start).sort((a, b) => a.at.localeCompare(b.at)).forEach((m, i) => {
+    const mx = x(Date.parse(m.at)), ty = 16 + (i % 2) * 18, end = mx > W - R - 60;
+    hot.push({title: m.title, sub: `변곡점 · ${fmt(Date.parse(m.at))}${m.note ? ' · ' + m.note : ''}`});
+    out.push(`<line x1="${mx}" x2="${mx}" y1="${ty - 10}" y2="${yMain + 8}" stroke="var(--bad)" stroke-width="1.5"/><path d="M${mx} ${ty - 10}l${end ? -9 : 9} 5l${end ? 9 : -9} 5z" fill="var(--bad)"/><text data-i="${hot.length - 1}" class="strong" x="${mx + (end ? -13 : 13)}" y="${ty}" text-anchor="${end ? 'end' : 'start'}">${esc(m.title)}</text>`);
+  });
+  if (st.length) out.push(`<text class="strong" x="8" y="${top + 4}">PR</text>`);
+  // trunk: solid up to the last change on main, dashed while nothing has landed
+  const xl = x(Date.parse(f.mainLast));
+  out.push(`<text class="strong" x="8" y="${yMain + 4}">${esc(f.main)}</text>`);
+  out.push(`<line x1="${L}" x2="${xl}" y1="${yMain}" y2="${yMain}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`);
+  if (x(now) - xl > 4) out.push(`<line x1="${xl}" x2="${x(now)}" y1="${yMain}" y2="${yMain}" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 5"/>`);
+  if (now - Date.parse(f.mainLast) > DAY) out.push(`<text x="${(xl + x(now)) / 2}" y="${yMain + 18}" text-anchor="middle">${daysSince(f.mainLast)}일째 변화 없음</text>`);
+  // merged PRs: leave the trunk and come back
+  for (const m of merged) {
+    const y = yMain - 14 - m.lane * MG, r = Math.min(8, (m.b - m.a) / 2);
+    hot.push({title: m.title, sub: `#${m.n} · ${fmt(m.t0)} 올라옴, ${fmt(m.t1)} 머지`, url: m.url});
+    prPos[m.n] = [m.a + r, y];
+    out.push(`<path data-i="${hot.length - 1}" d="M${m.a} ${yMain}C${m.a} ${y} ${m.a} ${y} ${m.a + r} ${y}L${m.b - r} ${y}C${m.b} ${y} ${m.b} ${y} ${m.b} ${yMain}" fill="none" stroke="var(--s-done)" stroke-width="2.5"/>`);
+  }
+  // open PRs: left the trunk and have not come back. A stack is one line with a dot per PR.
+  st.forEach((s, j) => {
+    const y = top + j * GAP, a = x(s.root.t), e = x(now);
+    out.push(`<path d="M${a} ${yMain}C${a} ${y} ${a} ${y} ${a + 10} ${y}L${e} ${y}" fill="none" stroke="var(--s-wait)" stroke-width="${s.rows.length > 1 ? 3 : 2}"/>`);
+    for (const p of s.rows) {
+      hot.push({title: p.title, sub: `#${p.n} · ${fmt(p.t)} 올라옴 · ${s.rows.length > 1 ? `쌓인 줄의 ${p.step}번째` : '머지 대기'}`, url: `https://github.com/${me.login}/${repo}/pull/${p.n}`});
+      prPos[p.n] = [Math.max(a + 10, x(p.t)), y];
+      out.push(`<circle data-i="${hot.length - 1}" cx="${prPos[p.n][0]}" cy="${y}" r="4.5" fill="var(--s-wait)" stroke="var(--bg)" stroke-width="1.5"/>`);
+    }
+    out.push(`<text class="strong" x="${e + 8}" y="${y + 4}">${s.rows.length > 1 ? `PR ${s.rows.length}개 쌓임` : `#${s.root.n}`}</text>`);
+  });
+  for (const c of f.commits || []) { const t = Date.parse(c.date); if (t >= start) { hot.push({title: c.msg, sub: `${esc(f.main)} 커밋 · ${fmt(t)}`}); out.push(`<circle data-i="${hot.length - 1}" cx="${x(t)}" cy="${yMain}" r="4" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.5"/>`); } }
+  // issues: one dot each, coloured by stage, tied by a thin line to the PR that works on it
+  const occ = {}; const SN = {todo: '할 일', wait: '머지 대기', check: '완료 확인', done: '해결'};
+  const iss = items.filter((r) => r.repo === repo && (r.kind === 'issue' || r.kind === 'closed')).sort((a, b) => a.created.localeCompare(b.created));
+  let before = 0;
+  for (const r of iss) {
+    const t = Date.parse(r.created); if (t < start) before++;
+    let col = Math.round((x(t) - L) / 10); while ((occ[col] || 0) >= IR) col++;
+    const row = occ[col] = (occ[col] || 0) + 1; const cx = L + col * 10, cy = iTop + (row - 1) * IS;
+    for (const p of r.prs || []) if (prPos[p.n]) under.push(`<line class="ln" data-k="${r.number}" x1="${cx}" y1="${cy}" x2="${prPos[p.n][0]}" y2="${prPos[p.n][1]}"/>`);
+    hot.push({title: r.title, sub: `이슈 #${r.number} · ${fmt(t)} 생성 · ${SN[r.stage]}`, url: r.url});
+    out.push(`<circle data-i="${hot.length - 1}" data-k="${r.number}" cx="${cx}" cy="${cy}" r="4" fill="var(--s-${r.stage})"/>`);
+  }
+  if (before) out.push(`<text x="${L}" y="${iTop + IR * IS + 8}">맨 왼쪽은 ${fmt(start)} 전에 만든 이슈 ${before}개</text>`);
+  out.splice(0, 0, ...under);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+  svg.setAttribute('aria-label', `${name(repo)} 흐름 그림. 열린 PR ${opens.length}개, 최근 머지 ${merged.length}개.`);
+  svg.innerHTML = out.join('');
+  const showTip = (el) => {
+    const h = hot[+el.dataset.i]; if (!h) return;
+    for (const l of svg.querySelectorAll('.ln.on')) l.classList.remove('on');
+    if (el.dataset.k) for (const l of svg.querySelectorAll(`.ln[data-k="${el.dataset.k}"]`)) l.classList.add('on');
+    tip.innerHTML = `<b>${esc(h.title)}</b><span>${esc(h.sub)}</span>${safeUrl(h.url) ? ` <a href="${esc(h.url)}" target="_blank" rel="noopener">열기</a>` : ''}`;
+    tip.classList.remove('hidden');
+    const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(b.width - tip.offsetWidth - 8, r.left - b.left + r.width / 2 - tip.offsetWidth / 2)) + 'px';
+    const below = r.bottom - b.top + 10;
+    tip.style.top = (below + tip.offsetHeight > b.height ? Math.max(4, r.top - b.top - tip.offsetHeight - 10) : below) + 'px';
+  };
+  svg.onpointerover = (e) => { const el = e.target.closest('[data-i]'); if (el) showTip(el); };
+  svg.onclick = (e) => { const el = e.target.closest('[data-i]'); if (el) showTip(el); else tip.classList.add('hidden'); };
+  box.onpointerleave = () => tip.classList.add('hidden');
+}
+const ago = (iso) => { const d = daysSince(iso); return d <= 0 ? '오늘' : d + '일 전'; };
+function stacksOf(pulls) {
+  const byHead = new Map(pulls.map((p) => [p.head, p]));
+  const kids = new Map();
+  for (const p of pulls) if (byHead.has(p.base)) { const k = byHead.get(p.base).n; if (!kids.has(k)) kids.set(k, []); kids.get(k).push(p); }
+  const out = [];
+  for (const root of pulls.filter((p) => !byHead.has(p.base))) {
+    const rows = []; let level = [root], step = 1;
+    while (level.length) {
+      for (const p of level) rows.push({...p, step, own: p.own != null ? p.own : Math.max(0, p.ahead - (byHead.has(p.base) ? byHead.get(p.base).ahead : 0))});
+      level = level.flatMap((p) => kids.get(p.n) || []); step++;
+    }
+    out.push({root, rows});
+  }
+  return out.sort((a, b) => b.rows.length - a.rows.length);
+}
+function feedOf(repo, flow) {
+  const ev = (flow.commits || []).map((c) => ({at: c.date, cls: 'e-commit', k: 'main 커밋', text: c.msg}));
+  for (const r of items.filter((x) => x.repo === repo)) {
+    const tag = `#${r.number} ${r.title}`;
+    if (r.kind === 'issue') ev.push({at: r.created, cls: 'e-open', k: '이슈 생성', text: tag, url: r.url});
+    if (r.kind === 'pr') ev.push({at: r.created, cls: 'e-pr', k: 'PR 올라옴', text: tag, url: r.url});
+    if (r.kind === 'merged' && r.closed) ev.push({at: r.closed, cls: 'e-merged', k: 'PR 머지', text: tag, url: r.url});
+    if (r.kind === 'closed' && r.closed) ev.push({at: r.closed, cls: 'e-closed', k: '이슈 해결', text: tag, url: r.url});
+  }
+  return ev.filter((e) => e.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
+}
+async function renderProject() {
+  const sel = $('#p-repo');
+  const c = {}; for (const r of visible()) if (!isDone(r)) c[r.repo] = (c[r.repo] || 0) + 1;
+  const rs = Object.keys(c).sort((a, b) => c[b] - c[a]);
+  if (!rs.includes(curRepo)) curRepo = rs[0] || '';
+  sel.innerHTML = rs.map((r) => `<option value="${esc(r)}">${esc(name(r))}</option>`).join(''); sel.value = curRepo;
+  const body = $('#p-body');
+  if (!curRepo) { $('#p-finding').textContent = '열린 일이 있는 프로젝트가 없어요.'; $('#p-sub').textContent = ''; body.innerHTML = ''; return; }
+  const repo = curRepo;
+  $('#p-finding').textContent = name(repo); $('#p-sub').textContent = '브랜치와 PR 기록을 불러오는 중'; body.innerHTML = '';
+  let f;
+  try { f = flowCache[repo] || (flowCache[repo] = await fetchFlow(repo)); }
+  catch (e) { delete flowCache[repo]; if (repo === curRepo) { $('#p-sub').textContent = ''; body.innerHTML = `<div class="empty">${esc(e.message)}</div>`; } return; }
+  if (repo !== curRepo) return;
+  const st = stacksOf(f.pulls); const big = st.filter((x) => x.rows.length > 1); const single = st.filter((x) => x.rows.length === 1);
+  $('#p-finding').textContent = big.length ? `PR ${big[0].rows.length}개가 한 줄로 쌓여 있어요. #${big[0].root.n}부터 차례로 머지해야 풀려요.`
+    : f.pulls.length ? `머지를 기다리는 PR이 ${f.pulls.length}개 있어요. 서로 얽혀 있지 않아요.` : '쌓인 PR이 없어요.';
+  $('#p-sub').textContent = `${f.main} 브랜치는 ${ago(f.mainLast)} 마지막으로 바뀌었어요. 열린 PR ${f.pulls.length}개, PR 없이 작업 중인 브랜치 ${f.loose.length}개, 머지 뒤에 남은 브랜치 ${f.mergedLeft}개.`;
+  const url = (n) => `https://github.com/${esc(me.login)}/${esc(repo)}/pull/${n}`;
+  const srow = (p, first) => `<a class="srow" href="${url(p.n)}" target="_blank" rel="noopener"><span class="step ${first ? 'first' : ''}">${p.step}</span><span class="t">${esc(p.title)}<small>#${p.n} · ${esc(p.head)}</small></span><span class="r">${p.own ? `커밋 ${p.own}개<br>` : ''}${ago(p.updated)}</span></a>`;
+  const feed = feedOf(repo, f); let day = '';
+  body.innerHTML = `
+    <section class="block" style="margin-top:8px"><h2>흐름 그림</h2>
+      <p class="hint">위쪽 점은 이슈, 가운데 선은 PR, 맨 아래 굵은 선이 ${esc(f.main)}이에요. 이슈는 가는 선으로 그 일을 하는 PR에 이어지고, PR은 머지되면 ${esc(f.main)}으로 돌아와요. 점을 누르면 무엇인지 나와요.</p>
+      <div class="graph" id="p-graph"><svg role="img"></svg><div class="tip hidden"></div></div>
+      <div class="glegend"><span><i style="background:var(--s-todo);width:10px;height:10px;border-radius:50%"></i>할 일 이슈 (PR 없음)</span><span><i style="background:var(--s-wait);width:10px;height:10px;border-radius:50%"></i>머지 대기</span><span><i style="background:var(--s-check);width:10px;height:10px;border-radius:50%"></i>완료 확인</span><span><i style="background:var(--s-done);width:10px;height:10px;border-radius:50%"></i>해결된 이슈</span><span><i style="background:var(--ink)"></i>${esc(f.main)}과 커밋</span><span><i style="background:var(--s-done)"></i>머지된 PR</span><span><i style="background:var(--s-wait)"></i>머지 대기 PR (점 하나가 PR 하나)</span><span><i style="background:var(--bad);width:3px;height:14px"></i>변곡점</span></div>
+    </section>
+    <section class="block"><h2>변곡점</h2>
+      <p class="hint">기능이 크게 바뀐 순간을 적어 두면 흐름 그림에 깃발로 꽂혀요. 저장소의 릴리스로 기록해서, 각 프로젝트의 Claude도 같은 방식으로 남길 수 있어요.</p>
+      <div id="p-marks">${(f.marks || []).slice().sort((a, b) => b.at.localeCompare(a.at)).map((m) => `<div class="brow"><span><b>${esc(m.title)}</b>${m.note ? `<small style="display:block;color:var(--muted)">${esc(m.note)}</small>` : ''}</span><span></span><span class="idle">${new Date(m.at).toLocaleDateString('ko-KR', {month: 'long', day: 'numeric'})}</span></div>`).join('') || '<div class="empty">아직 적어 둔 변곡점이 없어요.</div>'}</div>
+      <div class="actions"><button class="btn" type="button" id="p-addmark">변곡점 추가</button></div>
+    </section>
+    <section class="block"><h2>머지 순서</h2>
+      <p class="hint">다른 PR 위에 쌓인 PR은 아래 것이 먼저 머지돼야 해요. 번호는 머지할 차례예요.</p>
+      ${big.map((x, i) => `<div class="stack"><header><b>${x.rows.length}개가 쌓인 줄</b><span>${esc(x.root.base)}에서 시작 · 맨 위는 #${x.rows[x.rows.length - 1].n}</span></header>
+        ${x.rows.slice(0, 5).map((p, j) => srow(p, j === 0)).join('')}
+        ${x.rows.length > 5 ? `<div class="hidden" id="more-${i}">${x.rows.slice(5).map((p) => srow(p, false)).join('')}</div><button class="fold" type="button" data-more="more-${i}">나머지 ${x.rows.length - 5}개 펼치기</button>` : ''}</div>`).join('')}
+      ${single.length ? `<div class="stack"><header><b>따로 머지할 수 있는 PR ${single.length}개</b><span>순서와 상관없어요</span></header>${single.map((x) => srow({...x.rows[0], step: '·'}, true)).join('')}</div>` : ''}
+      ${!f.pulls.length ? '<div class="empty">열린 PR이 없어요.</div>' : ''}
+    </section>
+    <section class="block"><h2>브랜치 상태</h2>
+      <p class="hint">PR 없이 커밋만 쌓인 브랜치예요. 하다 만 작업일 수 있어요. 초록은 ${esc(f.main)}보다 앞선 커밋, 빨강은 뒤처진 커밋 수예요.</p>
+      ${f.loose.length ? f.loose.map((b) => `<div class="brow"><code>${esc(b.name)}</code><span class="ab"><b>+${b.ahead}</b> <i>-${b.behind}</i></span><span class="idle">${b.last ? ago(b.last) : ''}</span></div>`).join('') : '<div class="empty">PR 없이 남은 작업 브랜치가 없어요.</div>'}
+      ${f.looseMore ? `<p class="note">확인하지 않은 브랜치가 ${f.looseMore}개 더 있어요.</p>` : ''}${f.partial ? '<p class="note">기록이 많아서 최근 것만 읽었어요. 숫자가 실제보다 적을 수 있어요.</p>' : ''}
+      ${f.mergedLeft ? `<div class="left"><span>머지가 끝났는데 지워지지 않은 브랜치가 ${f.mergedLeft}개 있어요.${f.closedLeft ? ` 머지 없이 닫힌 PR의 브랜치는 ${f.closedLeft}개예요.` : ''}</span><button class="btn sm" type="button" id="p-clean">머지된 브랜치 지우기</button></div>` : ''}
+    </section>
+    <section class="block"><h2>최근 움직임</h2>
+      <p class="hint">커밋, PR, 이슈 기록을 시간순으로 모았어요.</p>
+      ${feed.length ? feed.map((e) => { const d = new Date(e.at); const dk = d.toLocaleDateString('ko-KR', {month: 'long', day: 'numeric', weekday: 'short'}); const head = dk !== day ? `<div class="day">${dk}</div>` : ''; day = dk;
+        return `${head}<div class="ev"><time>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</time><i class="${e.cls}"></i><span><span class="k">${e.k}</span> ${safeUrl(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.text)}</a>` : esc(e.text)}</span></div>`; }).join('') : '<div class="empty">최근 기록이 없어요.</div>'}
+    </section>`;
+  if (graphRO) graphRO.disconnect();
+  graphRO = new ResizeObserver(() => drawGraph(repo, f));
+  graphRO.observe($('#p-graph'));
+}
+$('#p-repo').addEventListener('change', (e) => { curRepo = e.target.value; renderProject(); });
+$('#p-body').addEventListener('click', async (e) => {
+  const m = e.target.closest('[data-more]');
+  if (m) { const box = document.getElementById(m.dataset.more); const open = box.classList.toggle('hidden'); m.textContent = open ? `나머지 ${box.children.length}개 펼치기` : '접기'; return; }
+  if (e.target.closest('#p-addmark')) {
+    const f = flowCache[curRepo]; const d = new Date(nowMs()); const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    dlg.innerHTML = `<h3>변곡점 추가</h3><form id="mkForm">
+      <label for="mk-title">무엇이 바뀌었나요</label><input id="mk-title" required placeholder="예: 계기판 기능 시작, 결제 도입, 2.0 출시">
+      <label for="mk-date">날짜</label><input id="mk-date" type="date" required value="${today}">
+      <label for="mk-note">메모</label><input id="mk-note" placeholder="왜 큰 변화였는지 한 줄">
+      <div class="actions"><button class="btn" type="button" id="mkCancel">취소</button><button class="btn pri" type="submit">변곡점 저장</button></div></form>`;
+    dlg.showModal(); dlg.onclick = (ev) => { if (ev.target === dlg) dlg.close(); };
+    $('#mkCancel').addEventListener('click', () => dlg.close());
+    $('#mkForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const m = {at: new Date($('#mk-date').value + 'T12:00:00').toISOString(), title: $('#mk-title').value.trim(), note: $('#mk-note').value.trim()};
+      if (!m.title) return;
+      try { await saveMark(curRepo, m); f.marks = [...(f.marks || []), m]; dlg.close(); toast('변곡점을 저장했어요.'); renderProject(); }
+      catch (err) { toast('저장하지 못했어요: ' + err.message); }
+    });
+    return;
+  }
+  if (e.target.closest('#p-clean')) {
+    const f = flowCache[curRepo];
+    if (!(await confirmBox(`머지된 브랜치 ${f.mergedLeft}개를 지울까요?`, 'PR이 이미 머지된 브랜치만 지워요. 열린 PR이나 작업 중인 브랜치는 건드리지 않아요.', '브랜치 지우기'))) return;
+    const repo = curRepo; const names = f.mergedBranches || []; let ok = 0;
+    const btn = $('#p-clean'); if (btn) btn.disabled = true;
+    await pool(names, 4, async (nm) => {
+      try { await gh(`/repos/${me.login}/${repo}/git/refs/heads/${nm.split('/').map(encodeURIComponent).join('/')}`, {method: 'DELETE'}); ok++; } catch {}
+      if (btn) btn.textContent = `지우는 중 ${ok}/${names.length}`;
+    });
+    delete flowCache[repo];
+    toast(`브랜치 ${ok}개를 지웠어요.` + (ok < names.length ? ` ${names.length - ok}개는 지우지 못했어요.` : ''));
+    if (repo === curRepo) renderProject();
+  }
+});
+
+// ---------- dialogs ----------
+const dlg = $('#dlg');
+function confirmBox(title, text, ok) {
+  dlg.innerHTML = `<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="actions"><button class="btn" type="button" value="no">취소</button><button class="btn pri" type="button" value="yes">${esc(ok)}</button></div>`;
+  dlg.showModal();
+  return new Promise((res) => {
+    dlg.onclick = (e) => { const b = e.target.closest('button'); if (b) { dlg.close(); res(b.value === 'yes'); } else if (e.target === dlg) { dlg.close(); res(false); } };
+    dlg.oncancel = () => res(false);
+  });
+}
+
+async function loadRepos() {
+  if (repos.length) return repos;
+  repos = (await gh('/user/repos?per_page=100&sort=pushed&affiliation=owner')).filter((r) => !r.fork && !r.archived && r.name !== HUB).map((r) => r.name);
+  return repos;
+}
+
+$('#newIssue').addEventListener('click', async () => {
+  dlg.innerHTML = '<p class="loading">저장소 목록을 불러오는 중</p>'; dlg.showModal();
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+  let rs = [];
+  try { rs = await loadRepos(); } catch (e) { dlg.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  rs = rs.filter((r) => !hub.hidden.includes(r));
+  const cur = $('#f-repo').value;
+  dlg.innerHTML = `<h3>새 이슈</h3>
+    <form id="niForm">
+      <label for="ni-repo">프로젝트</label><select id="ni-repo">${rs.map((r) => `<option value="${esc(r)}" ${r === cur ? 'selected' : ''}>${esc(name(r))}</option>`).join('')}</select>
+      <label for="ni-title">제목</label><input id="ni-title" required>
+      <label for="ni-body">내용</label><textarea id="ni-body" placeholder="그 프로젝트의 Claude가 읽고 작업할 수 있게 적어 주세요."></textarea>
+      <label>라벨</label><div class="lbls" id="ni-l">${LABELS.map((l) => `<button type="button" data-l="${esc(l.name)}" aria-pressed="false">${esc(l.name)}</button>`).join('')}</div>
+      <div class="actions"><button class="btn" type="button" id="niCancel">취소</button><button class="btn pri" type="submit">이슈 만들기</button></div>
+    </form>`;
+  $('#ni-l').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
+  $('#niCancel').addEventListener('click', () => dlg.close());
+  $('#niForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const repo = $('#ni-repo').value; const title = $('#ni-title').value.trim(); if (!title) return;
+    const labels = [...document.querySelectorAll('#ni-l button[aria-pressed=true]')].map((b) => b.dataset.l);
+    const sub = e.target.querySelector('[type=submit]'); sub.disabled = true;
+    try {
+      const have = await repoLabels(me.login, repo);
+      for (const l of labels) if (!have.includes(l)) await gh(`/repos/${me.login}/${repo}/labels`, {method: 'POST', body: LABELS.find((x) => x.name === l)}).catch(() => {});
+      const j = await gh(`/repos/${me.login}/${repo}/issues`, {method: 'POST', body: {title, body: $('#ni-body').value, labels}});
+      const r = slim(j, 'issue'); r.prs = []; r.stage = 'todo'; items.unshift(r); store.set('hub.items', items);
+      dlg.close(); toast(`#${j.number} 이슈를 만들었어요.`); renderAll();
+    } catch (err) { toast('이슈를 만들지 못했어요: ' + err.message); sub.disabled = false; }
+  });
+});
+
+// ---------- links ----------
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+function renderLinks() {
+  $('#linksMsg').textContent = hubState === 'norepo' ? '첫 링크를 저장하면 비공개 저장소 dev-hub를 만들어 거기에 보관해요.' : hubState === 'error' ? '링크를 불러오지 못했어요. 새로 고침을 눌러 주세요.' : '';
+  const q = $('#l-q').value.trim().toLowerCase();
+  const ls = hub.links.map((l, i) => ({...l, i})).filter((l) => !q || [l.title, l.url, l.note, l.group].join(' ').toLowerCase().includes(q));
+  const groups = [...new Set(ls.map((l) => l.group || '기타'))];
+  $('#groups').innerHTML = groups.length ? groups.map((g) => `<div class="group"><h3>${esc(g)}</h3>${ls.filter((l) => (l.group || '기타') === g).map((l) => `
+    <div class="link"><span class="fav" aria-hidden="true">${esc((l.title || host(l.url) || '?').slice(0, 1).toUpperCase())}</span>
+    <div>${safeUrl(l.url) ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title || host(l.url))}</a>` : `<span>${esc(l.title)}</span>`}<small>${esc(l.note || host(l.url))}</small></div>
+    <div class="ops"><button class="icon" type="button" data-edit="${l.i}" aria-label="고치기" title="고치기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button class="icon" type="button" data-del="${l.i}" aria-label="지우기" title="지우기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>`).join('')}</div>`).join('')
+    : `<div class="empty">${hubState === 'unknown' ? '' : '자주 여는 콘솔, 스토어, 문서 주소를 모아 두세요.'}</div>`;
+}
+$('#l-q').addEventListener('input', renderLinks);
+$('#addLink').addEventListener('click', () => editLink(-1));
+$('#groups').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit]'); const de = e.target.closest('[data-del]');
+  if (ed) editLink(+ed.dataset.edit);
+  if (de) {
+    const l = hub.links[+de.dataset.del];
+    if (!(await confirmBox('이 링크를 지울까요?', l.title || l.url, '지우기'))) return;
+    const before = hub.links.slice(); hub.links.splice(+de.dataset.del, 1);
+    try { await saveHub('링크 삭제: ' + (l.title || l.url)); renderLinks(); toast('지웠어요.'); } catch (err) { hub.links = before; renderLinks(); toast('저장하지 못했어요: ' + err.message); }
+  }
+});
+function editLink(i) {
+  const l = i >= 0 ? hub.links[i] : {title: '', url: '', group: '', note: ''};
+  const gs = [...new Set(hub.links.map((x) => x.group).filter(Boolean))];
+  dlg.innerHTML = `<h3>${i >= 0 ? '링크 고치기' : '링크 추가'}</h3><form id="lkForm">
+    <label for="lk-url">주소</label><input id="lk-url" type="url" required placeholder="https://" value="${esc(l.url)}">
+    <label for="lk-title">이름</label><input id="lk-title" value="${esc(l.title)}" placeholder="비우면 사이트 주소로 보여요">
+    <label for="lk-group">묶음</label><input id="lk-group" list="lk-gs" value="${esc(l.group)}" placeholder="예: 스토어 콘솔, 광고, 참고 자료"><datalist id="lk-gs">${gs.map((g) => `<option value="${esc(g)}">`).join('')}</datalist>
+    <label for="lk-note">메모</label><input id="lk-note" value="${esc(l.note)}">
+    <div class="actions"><button class="btn" type="button" id="lkCancel">취소</button><button class="btn pri" type="submit">링크 저장</button></div></form>`;
+  dlg.showModal();
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+  $('#lkCancel').addEventListener('click', () => dlg.close());
+  $('#lkForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = $('#lk-url').value.trim();
+    if (!safeUrl(url)) { toast('http:// 또는 https:// 로 시작하는 주소를 넣어 주세요.'); return; }
+    const n = {url, title: $('#lk-title').value.trim(), group: $('#lk-group').value.trim(), note: $('#lk-note').value.trim()};
+    const before = hub.links.slice();
+    if (i >= 0) hub.links[i] = n; else hub.links.push(n);
+    const sub = e.target.querySelector('[type=submit]'); sub.disabled = true;
+    try { await saveHub((i >= 0 ? '링크 수정: ' : '링크 추가: ') + (n.title || n.url)); dlg.close(); renderLinks(); toast('링크를 저장했어요.'); }
+    catch (err) { hub.links = before; sub.disabled = false; toast('저장하지 못했어요: ' + err.message); }
+  });
+}
+
+// ---------- settings ----------
+async function renderSettings() {
+  $('#hubRepo').textContent = (me ? me.login + '/' : '') + HUB;
+  $('#labelTable').innerHTML = '<tr><th>라벨</th><th>뜻</th></tr>' + LABELS.map((l) => `<tr><td><span class="swatch" style="background:#${l.color}"></span>${esc(l.name)}</td><td>${esc(l.description)}</td></tr>`).join('');
+  const t = $('#repoTable');
+  t.innerHTML = '<tr><td class="loading">저장소 목록을 불러오는 중</td></tr>';
+  let rs = [];
+  try { rs = await loadRepos(); } catch (e) { t.innerHTML = `<tr><td class="err">${esc(e.message)}</td></tr>`; return; }
+  const withItems = new Set(items.map((r) => r.repo));
+  rs = [...rs].sort((a, b) => (withItems.has(b) - withItems.has(a)));
+  t.innerHTML = '<tr><th>저장소</th><th>표시 이름</th><th>숨기기</th></tr>' + rs.map((r) => `<tr><td>${esc(r)}</td>
+    <td><input data-alias="${esc(r)}" value="${esc(hub.aliases[r] || '')}" placeholder="${esc(r)}" aria-label="${esc(r)} 표시 이름"></td>
+    <td><input type="checkbox" data-hide="${esc(r)}" ${hub.hidden.includes(r) ? 'checked' : ''} aria-label="${esc(r)} 숨기기" style="width:22px;min-height:22px;padding:0"></td></tr>`).join('');
+}
+$('#saveCfg').addEventListener('click', async () => {
+  const aliases = {}; const hidden = [];
+  for (const i of document.querySelectorAll('[data-alias]')) if (i.value.trim()) aliases[i.dataset.alias] = i.value.trim();
+  for (const i of document.querySelectorAll('[data-hide]')) if (i.checked) hidden.push(i.dataset.hide);
+  const before = {...hub}; hub.aliases = aliases; hub.hidden = hidden;
+  try { await saveHub('설정 변경'); toast('설정을 저장했어요.'); renderAll(); } catch (e) { hub = before; toast('저장하지 못했어요: ' + e.message); }
+});
+$('#installLabels').addEventListener('click', async () => {
+  const active = [...new Set(visible().map((r) => r.repo))];
+  if (!(await confirmBox('라벨을 만들까요?', `열린 일이 있는 저장소 ${active.length}곳에 공통 라벨 ${LABELS.length}개를 만들어요. 이미 있는 라벨은 그대로 둬요.`, '라벨 만들기'))) return;
+  const msg = $('#labelMsg'); let made = 0;
+  for (const repo of active) {
+    msg.textContent = name(repo) + ' 처리 중';
+    const have = await repoLabels(me.login, repo);
+    for (const l of LABELS) if (!have.includes(l.name)) { try { await gh(`/repos/${me.login}/${repo}/labels`, {method: 'POST', body: l}); made++; } catch {} }
+    delete labelCache[me.login + '/' + repo];
+  }
+  msg.textContent = `라벨 ${made}개를 새로 만들었어요.`;
+});
+
+// ---------- setup ----------
+$('#saveTok').addEventListener('click', async () => {
+  const t = $('#tok').value.trim(); if (!t) return;
+  token = t; $('#tokErr').textContent = '';
+  try { me = await gh('/user'); store.set('hub.me', {login: me.login}); store.set('hub.token', t); location.hash = '#home'; start(); }
+  catch (e) { token = ''; $('#tokErr').textContent = '연결하지 못했어요: ' + e.message; }
+});
+function logout() { token = ''; me = null; items = []; for (const k of ['hub.token', 'hub.me', 'hub.items', 'hub.at', 'hub.cfg']) store.del(k); show(); }
+$('#logout').addEventListener('click', async () => { if (await confirmBox('연결을 끊을까요?', '이 기기에 저장된 토큰과 캐시를 지워요. GitHub의 데이터는 그대로예요.', '연결 끊기')) logout(); });
+$('#refresh').addEventListener('click', () => { load(); loadHub(); });
+
+function renderAll() { renderRepoSelect(); renderHome(); renderList(); renderLinks(); if (!$('#v-project').classList.contains('hidden')) renderProject(); }
+
+function start() {
+  show();
+  if (!token) return;
+  renderAll();
+  load(); loadHub();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token && fetchedAt && Date.now() - new Date(fetchedAt) > 5 * 60000) load(); });
+start();
+}
+</script>
+</body>
+</html>
