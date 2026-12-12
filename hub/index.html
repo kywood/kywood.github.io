@@ -74,6 +74,15 @@ h2{font-size:20px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
 .projects{display:grid;gap:4px}
 .prow{display:grid;grid-template-columns:minmax(110px,200px) minmax(0,1fr) minmax(0,auto);gap:16px;align-items:center;padding:10px 8px;border-radius:10px;cursor:pointer;background:none;border:0;text-align:left;width:100%}
 .prow:hover{background:var(--zone)}
+.pline{display:flex;align-items:center;gap:2px}
+.star{min-width:40px;min-height:40px;border:0;background:none;cursor:pointer;color:var(--muted);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.star[aria-pressed=true]{color:var(--s-wait)}
+.star:hover{background:var(--zone)}
+.focus{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.focus[aria-pressed=true]{color:var(--ink);border-color:var(--s-wait)}
+.focus[aria-pressed=true] svg{color:var(--s-wait)}
+.focus.hidden{display:none}
+@media(max-width:640px){.focus span{display:none}.focus{padding:0 10px}}
 .prow .nm{font-weight:700}
 .mini{display:flex;gap:2px;height:14px}
 .mini i{display:block;height:100%;min-width:3px}
@@ -210,6 +219,7 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
       <a href="#links">링크</a>
       <a href="#settings">설정</a>
     </nav>
+    <button class="focus hidden" id="focus" type="button" aria-pressed="false"></button>
     <button class="icon" id="refresh" type="button" aria-label="새로 고침" title="새로 고침"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
     <button class="btn pri sm" id="newIssue" type="button">새 이슈</button>
   </div>
@@ -289,8 +299,8 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
   </section>
 
   <section id="v-settings" class="hidden">
-    <h2>프로젝트 이름과 숨기기</h2>
-    <p class="hint">저장소마다 보기 좋은 이름을 붙이거나 안 보는 저장소를 숨겨요. 비공개 저장소 <b id="hubRepo">dev-hub</b>에 저장돼서 어느 기기에서나 같아요.</p>
+    <h2>주요 프로젝트, 이름, 숨기기</h2>
+    <p class="hint">주요에 표시한 저장소는 별표가 붙고, 위쪽의 "주요 프로젝트만"을 켜면 그것만 보여요. 저장소마다 보기 좋은 이름을 붙이거나 안 보는 저장소를 숨길 수도 있어요. 비공개 저장소 <b id="hubRepo">dev-hub</b>에 저장돼서 어느 기기에서나 같아요.</p>
     <div class="scroll"><table class="tbl" id="repoTable"></table></div>
     <div class="actions"><button class="btn pri" id="saveCfg" type="button">설정 저장</button></div>
 
@@ -351,7 +361,7 @@ let token = store.get('hub.token', '');
 let me = store.get('hub.me', null);
 let items = store.get('hub.items', []);
 let fetchedAt = store.get('hub.at', '');
-let hub = {links: [], aliases: {}, hidden: [], ...store.get('hub.cfg', {})};
+let hub = {links: [], aliases: {}, hidden: [], starred: [], ...store.get('hub.cfg', {})};
 let hubSha = null;
 let hubState = 'unknown';
 let repos = [];
@@ -400,7 +410,28 @@ window.addEventListener('hashchange', show);
 
 // ---------- data ----------
 const name = (repo) => hub.aliases[repo] || repo;
-const visible = () => items.filter((r) => !hub.hidden.includes(r.repo));
+// Starred repositories are the main projects. With focus on, every screen shows only those.
+let focus = store.get('hub.focus', true);
+const isStar = (repo) => hub.starred.includes(repo);
+const focused = () => focus && hub.starred.some((r) => !hub.hidden.includes(r));
+const shown = () => items.filter((r) => !hub.hidden.includes(r.repo));
+const visible = () => focused() ? shown().filter((r) => isStar(r.repo)) : shown();
+const starFirst = (a, b) => isStar(b) - isStar(a);
+const STAR = (on) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg>`;
+async function toggleStar(repo) {
+  const before = hub.starred.slice();
+  hub.starred = isStar(repo) ? hub.starred.filter((r) => r !== repo) : [...hub.starred, repo];
+  renderAll();
+  try { await saveHub((isStar(repo) ? '주요 프로젝트 지정: ' : '주요 프로젝트 해제: ') + repo); store.set('hub.cfg', hub); }
+  catch (e) { hub.starred = before; renderAll(); toast('저장하지 못했어요: ' + e.message); }
+}
+function renderFocus() {
+  const b = $('#focus'); const any = hub.starred.some((r) => !hub.hidden.includes(r));
+  b.classList.toggle('hidden', !any || !token);
+  b.setAttribute('aria-pressed', String(focused()));
+  b.innerHTML = STAR(focused()) + `<span>${focused() ? '주요 프로젝트만' : '모든 프로젝트'}</span>`;
+  b.title = focused() ? '별표한 프로젝트만 보는 중이에요. 누르면 모두 보여요.' : '모든 프로젝트를 보는 중이에요. 누르면 별표한 것만 보여요.';
+}
 const daysSince = (iso) => Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
 const isDone = (r) => r.kind === 'merged' || r.kind === 'closed';
 const dayStr = (d) => new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
@@ -481,7 +512,7 @@ async function loadHub() {
   if (!me) return;
   try {
     const f = await gh(`/repos/${me.login}/${HUB}/contents/${FILE}`);
-    hub = {links: [], aliases: {}, hidden: [], ...JSON.parse(b64dec(f.content))};
+    hub = {links: [], aliases: {}, hidden: [], starred: [], ...JSON.parse(b64dec(f.content))};
     hubSha = f.sha; hubState = 'ok';
   } catch (e) {
     if (e.status === 404) { try { await gh(`/repos/${me.login}/${HUB}`); hubState = 'nofile'; } catch { hubState = 'norepo'; } }
@@ -547,21 +578,21 @@ function renderHome() {
     const p = by.get(r.repo) || {repo: r.repo, todo: 0, wait: 0, check: 0, done: 0};
     p[r.stage]++; by.set(r.repo, p);
   }
-  const rows = [...by.values()].sort((a, b) => (b.todo + b.wait + b.check) - (a.todo + a.wait + a.check) || b.done - a.done);
+  const rows = [...by.values()].sort((a, b) => starFirst(a.repo, b.repo) || (b.todo + b.wait + b.check) - (a.todo + a.wait + a.check) || b.done - a.done);
   const max = Math.max(1, ...rows.map((r) => r.todo + r.wait + r.check + r.done));
   $('#projects').innerHTML = rows.map((r) => {
     const tot = r.todo + r.wait + r.check + r.done;
-    return `<button class="prow" type="button" data-repo="${esc(r.repo)}">
+    return `<div class="pline"><button class="star" type="button" data-star="${esc(r.repo)}" aria-pressed="${isStar(r.repo)}" aria-label="${esc(name(r.repo))} 주요 프로젝트" title="${isStar(r.repo) ? '주요 프로젝트에서 빼기' : '주요 프로젝트로 지정'}">${STAR(isStar(r.repo))}</button><button class="prow" type="button" data-repo="${esc(r.repo)}">
       <span class="nm">${esc(name(r.repo))}</span>
       <span class="mini" style="width:${Math.max(4, 100 * tot / max)}%">${STAGES.map((s) => r[s.id] ? `<i class="bg-${s.id}" style="flex:${r[s.id]} 1 0" title="${s.name} ${r[s.id]}"></i>` : '').join('')}</span>
-      <span class="nums">할 일 <b>${r.todo}</b> · 대기 <b>${r.wait}</b> · 확인 <b>${r.check}</b> · 해결 <b>${r.done}</b></span></button>`;
-  }).join('');
+      <span class="nums">할 일 <b>${r.todo}</b> · 대기 <b>${r.wait}</b> · 확인 <b>${r.check}</b> · 해결 <b>${r.done}</b></span></button></div>`;
+  }).join('') + (focused() ? `<p class="note" style="margin:10px 8px 0">별표한 프로젝트만 보여요. 나머지 ${new Set(shown().map((r) => r.repo)).size - rows.length}개는 위의 "주요 프로젝트만"을 누르면 나와요.</p>` : (!hub.starred.length && rows.length > 1 ? '<p class="note" style="margin:10px 8px 0">별을 눌러 주요 프로젝트를 정하면 그 프로젝트 위주로 볼 수 있어요.</p>' : ''));
   $('#stamp').textContent = fetchedAt ? '마지막으로 불러온 시각 ' + new Date(fetchedAt).toLocaleString('ko-KR') : '';
 }
 function goStage(s, repo = '') { stage = s; picked.clear(); $('#f-repo').value = repo; location.hash = '#todo'; renderList(); }
 $('#pipe').addEventListener('click', (e) => { const b = e.target.closest('[data-stage]'); if (b) goStage(b.dataset.stage); });
 $('#stages').addEventListener('click', (e) => { const b = e.target.closest('[data-stage]'); if (b) goStage(b.dataset.stage); });
-$('#projects').addEventListener('click', (e) => { const b = e.target.closest('.prow'); if (b) goStage('open', b.dataset.repo); });
+$('#projects').addEventListener('click', (e) => { const st = e.target.closest('[data-star]'); if (st) { toggleStar(st.dataset.star); return; } const b = e.target.closest('.prow'); if (b) goStage('open', b.dataset.repo); });
 $('#decide').addEventListener('click', (e) => { if (e.target.closest('[data-need]')) goStage('need'); });
 
 // ---------- list ----------
@@ -586,8 +617,8 @@ $('#seg').addEventListener('click', (e) => { const b = e.target.closest('[data-s
 
 function renderRepoSelect() {
   const sel = $('#f-repo'); const cur = sel.value;
-  const rs = [...new Set(visible().map((r) => r.repo))].sort((a, b) => name(a).localeCompare(name(b)));
-  sel.innerHTML = '<option value="">모든 프로젝트</option>' + rs.map((r) => `<option value="${esc(r)}">${esc(name(r))}</option>`).join('');
+  const rs = [...new Set(visible().map((r) => r.repo))].sort((a, b) => starFirst(a, b) || name(a).localeCompare(name(b)));
+  sel.innerHTML = `<option value="">${focused() ? '주요 프로젝트 전체' : '모든 프로젝트'}</option>` + rs.map((r) => `<option value="${esc(r)}">${isStar(r) ? '★ ' : ''}${esc(name(r))}</option>`).join('');
   sel.value = rs.includes(cur) ? cur : '';
 }
 
@@ -999,9 +1030,9 @@ function feedOf(repo, flow) {
 async function renderProject() {
   const sel = $('#p-repo');
   const c = {}; for (const r of visible()) if (!isDone(r)) c[r.repo] = (c[r.repo] || 0) + 1;
-  const rs = Object.keys(c).sort((a, b) => c[b] - c[a]);
+  const rs = Object.keys(c).sort((a, b) => starFirst(a, b) || c[b] - c[a]);
   if (!rs.includes(curRepo)) curRepo = rs[0] || '';
-  sel.innerHTML = rs.map((r) => `<option value="${esc(r)}">${esc(name(r))}</option>`).join(''); sel.value = curRepo;
+  sel.innerHTML = rs.map((r) => `<option value="${esc(r)}">${isStar(r) ? '★ ' : ''}${esc(name(r))}</option>`).join(''); sel.value = curRepo;
   const body = $('#p-body');
   if (!curRepo) { $('#p-finding').textContent = '열린 일이 있는 프로젝트가 없어요.'; $('#p-sub').textContent = ''; body.innerHTML = ''; return; }
   const repo = curRepo;
@@ -1196,16 +1227,17 @@ async function renderSettings() {
   let rs = [];
   try { rs = await loadRepos(); } catch (e) { t.innerHTML = `<tr><td class="err">${esc(e.message)}</td></tr>`; return; }
   const withItems = new Set(items.map((r) => r.repo));
-  rs = [...rs].sort((a, b) => (withItems.has(b) - withItems.has(a)));
-  t.innerHTML = '<tr><th>저장소</th><th>표시 이름</th><th>숨기기</th></tr>' + rs.map((r) => `<tr><td>${esc(r)}</td>
+  rs = [...rs].sort((a, b) => starFirst(a, b) || (withItems.has(b) - withItems.has(a)));
+  t.innerHTML = '<tr><th>주요</th><th>저장소</th><th>표시 이름</th><th>숨기기</th></tr>' + rs.map((r) => `<tr><td><input type="checkbox" data-starred="${esc(r)}" ${isStar(r) ? 'checked' : ''} aria-label="${esc(r)} 주요 프로젝트" style="width:22px;min-height:22px;padding:0"></td><td>${esc(r)}</td>
     <td><input data-alias="${esc(r)}" value="${esc(hub.aliases[r] || '')}" placeholder="${esc(r)}" aria-label="${esc(r)} 표시 이름"></td>
     <td><input type="checkbox" data-hide="${esc(r)}" ${hub.hidden.includes(r) ? 'checked' : ''} aria-label="${esc(r)} 숨기기" style="width:22px;min-height:22px;padding:0"></td></tr>`).join('');
 }
 $('#saveCfg').addEventListener('click', async () => {
-  const aliases = {}; const hidden = [];
+  const aliases = {}; const hidden = []; const starred = [];
+  for (const i of document.querySelectorAll('[data-starred]')) if (i.checked) starred.push(i.dataset.starred);
   for (const i of document.querySelectorAll('[data-alias]')) if (i.value.trim()) aliases[i.dataset.alias] = i.value.trim();
   for (const i of document.querySelectorAll('[data-hide]')) if (i.checked) hidden.push(i.dataset.hide);
-  const before = {...hub}; hub.aliases = aliases; hub.hidden = hidden;
+  const before = {...hub}; hub.aliases = aliases; hub.hidden = hidden; hub.starred = starred;
   try { await saveHub('설정 변경'); toast('설정을 저장했어요.'); renderAll(); } catch (e) { hub = before; toast('저장하지 못했어요: ' + e.message); }
 });
 $('#installLabels').addEventListener('click', async () => {
@@ -1232,8 +1264,9 @@ function logout() { token = ''; me = null; items = []; for (const k of ['hub.tok
 $('#logout').addEventListener('click', async () => { if (await confirmBox('연결을 끊을까요?', '이 기기에 저장된 토큰과 캐시를 지워요. GitHub의 데이터는 그대로예요.', '연결 끊기')) logout(); });
 $('#refresh').addEventListener('click', () => { load(); loadHub(); });
 
-function renderAll() { renderRepoSelect(); renderHome(); renderList(); renderLinks(); if (!$('#v-project').classList.contains('hidden')) renderProject(); }
+function renderAll() { renderFocus(); renderRepoSelect(); renderHome(); renderList(); renderLinks(); if (!$('#v-project').classList.contains('hidden')) renderProject(); }
 
+$('#focus').addEventListener('click', () => { focus = !focus; store.set('hub.focus', focus); picked.clear(); renderAll(); });
 function start() {
   show();
   if (!token) return;
