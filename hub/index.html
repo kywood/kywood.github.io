@@ -144,6 +144,23 @@ h2{font-size:20px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
 .graph .tip{position:absolute;z-index:2;max-width:280px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;box-shadow:0 6px 20px rgba(8,12,28,.16)}
 .graph .tip b{display:block;font-weight:700;overflow-wrap:anywhere}
 .graph .tip span{color:var(--muted)}
+.gmode{display:inline-flex;gap:4px;margin:0 0 12px}
+.gmode button,.f3-bar .btn{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:14px}
+.gmode button[aria-pressed=true],.f3-bar .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.f3-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.f3-bar .grow{flex:1}
+.f3-stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:min(64vh,620px);min-height:380px;touch-action:none;background:radial-gradient(120% 90% at 50% 0%,#18223f 0%,#0b1020 60%)}
+.f3-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.f3-stage canvas:active{cursor:grabbing}
+.f3-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.f3-labels .lbl{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;color:#98a2ba;will-change:transform;text-shadow:0 1px 3px #0b1020,0 0 8px #0b1020}
+.f3-labels .lbl.layer,.f3-labels .lbl.now,.f3-labels .lbl.open{font-size:13px;font-weight:700;color:#e6eaf5}
+.f3-labels .lbl.mark{font-size:13px;font-weight:700;color:#fff;background:rgba(255,107,107,.2);border:1px solid rgba(255,107,107,.55);padding:2px 9px;border-radius:999px;transition:opacity .3s}
+.f3-tip{position:absolute;z-index:2;max-width:300px;background:#e8ecf7;color:#0b1020;padding:8px 12px;border-radius:10px;font-size:13px;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.f3-tip.pin{pointer-events:auto}
+.f3-tip b{display:block;overflow-wrap:anywhere}.f3-tip span{opacity:.72}
+.f3-tip a{display:block;margin-top:4px;color:#2347e6;font-weight:600}
+.f3-stat{position:absolute;right:12px;bottom:10px;font-size:12px;color:#98a2ba;background:rgba(11,16,32,.7);padding:4px 10px;border-radius:999px;pointer-events:none;font-variant-numeric:tabular-nums}
 .glegend{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
 .glegend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .stack{border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
@@ -1028,6 +1045,7 @@ function feedOf(repo, flow) {
   return ev.filter((e) => e.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
 }
 async function renderProject() {
+  dropFlow3d();
   const sel = $('#p-repo');
   const c = {}; for (const r of visible()) if (!isDone(r)) c[r.repo] = (c[r.repo] || 0) + 1;
   const rs = Object.keys(c).sort((a, b) => starFirst(a, b) || c[b] - c[a]);
@@ -1050,8 +1068,15 @@ async function renderProject() {
   const feed = feedOf(repo, f); let day = '';
   body.innerHTML = `
     <section class="block" style="margin-top:8px"><h2>흐름 그림</h2>
-      <p class="hint">위쪽 점은 이슈, 가운데 선은 PR, 맨 아래 굵은 선이 ${esc(f.main)}이에요. 이슈는 가는 선으로 그 일을 하는 PR에 이어지고, PR은 머지되면 ${esc(f.main)}으로 돌아와요. 점을 누르면 무엇인지 나와요.</p>
+      <p class="hint" id="p-ghint">위쪽 점은 이슈, 가운데 선은 PR, 맨 아래 굵은 선이 ${esc(f.main)}이에요. 이슈는 가는 선으로 그 일을 하는 PR에 이어지고, PR은 머지되면 ${esc(f.main)}으로 돌아와요. 점을 누르면 무엇인지 나와요.</p>
+      <div class="gmode" id="p-mode" role="group" aria-label="흐름 그림 보기"><button type="button" data-mode="2d">2D</button><button type="button" data-mode="3d">3D</button></div>
+      <p class="note hidden" id="p-3dnote"></p>
       <div class="graph" id="p-graph"><svg role="img"></svg><div class="tip hidden"></div></div>
+      <div class="hidden" id="p-3d">
+        <div class="f3-bar"><span role="group" aria-label="보는 방향" style="display:contents"><button class="btn" type="button" data-view="top" aria-pressed="true">위에서</button><button class="btn" type="button" data-view="iso" aria-pressed="false">비스듬히</button><button class="btn" type="button" data-view="front" aria-pressed="false">정면</button><button class="btn" type="button" data-view="along" aria-pressed="false">시간 방향으로</button></span><span class="grow"></span><button class="btn f3-spin" type="button" aria-pressed="false">천천히 돌리기</button><button class="btn f3-play" type="button">시간 흐름 재생</button></div>
+        <div class="f3-stage"><div class="f3-labels"></div><div class="f3-tip hidden"></div><div class="f3-stat"></div></div>
+        <p class="hint" style="margin:10px 0 0">끌면 돌아가고, 휠이나 두 손가락으로 확대해요. 구슬은 이슈, 관은 PR, 굵은 레일이 ${esc(f.main)}, 붉은 유리 벽이 변곡점이에요.</p>
+      </div>
       <div class="glegend"><span><i style="background:var(--s-todo);width:10px;height:10px;border-radius:50%"></i>할 일 이슈 (PR 없음)</span><span><i style="background:var(--s-wait);width:10px;height:10px;border-radius:50%"></i>머지 대기</span><span><i style="background:var(--s-check);width:10px;height:10px;border-radius:50%"></i>완료 확인</span><span><i style="background:var(--s-done);width:10px;height:10px;border-radius:50%"></i>해결된 이슈</span><span><i style="background:var(--ink)"></i>${esc(f.main)}과 커밋</span><span><i style="background:var(--s-done)"></i>머지된 PR</span><span><i style="background:var(--s-wait)"></i>머지 대기 PR (점 하나가 PR 하나)</span><span><i style="background:var(--bad);width:3px;height:14px"></i>변곡점</span></div>
     </section>
     <section class="block"><h2>변곡점</h2>
@@ -1078,12 +1103,44 @@ async function renderProject() {
       ${feed.length ? feed.map((e) => { const d = new Date(e.at); const dk = d.toLocaleDateString('ko-KR', {month: 'long', day: 'numeric', weekday: 'short'}); const head = dk !== day ? `<div class="day">${dk}</div>` : ''; day = dk;
         return `${head}<div class="ev"><time>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</time><i class="${e.cls}"></i><span><span class="k">${e.k}</span> ${safeUrl(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.text)}</a>` : esc(e.text)}</span></div>`; }).join('') : '<div class="empty">최근 기록이 없어요.</div>'}
     </section>`;
-  if (graphRO) graphRO.disconnect();
-  graphRO = new ResizeObserver(() => drawGraph(repo, f));
-  graphRO.observe($('#p-graph'));
+  showFlow(repo, f);
+}
+// The flow picture can be shown flat (SVG) or in 3D. The 3D code is a separate file fetched only when 3D is chosen.
+let flow3d = null, flowMode = localStorage.getItem('hub.flowMode') === '3d' ? '3d' : '2d';
+function dropFlow3d() { if (flow3d) { try { flow3d.dispose(); } catch (e) { /* already gone */ } flow3d = null; } }
+function flowData(repo, f) {
+  const gh = `https://github.com/${me.login}/${repo}`, iso = (t) => new Date(t).toISOString(), prs = [];
+  const opens = f.pulls.map((p) => ({...p, t: Date.parse((prMeta[repo + '#' + p.n] || {}).created || p.updated)}));
+  stacksOf(opens).forEach((s, lane) => { for (const p of s.rows) prs.push({n: p.n, title: p.title, t0: iso(p.t), t1: null, k: 'open', lane, url: `${gh}/pull/${p.n}`}); });
+  for (const r of items) if (r.repo === repo && r.kind === 'merged' && r.closed && r.created) prs.push({n: r.number, title: r.title, t0: r.created, t1: r.closed, k: 'merged', url: r.url});
+  prs.sort((a, b) => a.t0.localeCompare(b.t0));
+  const issues = items.filter((r) => r.repo === repo && (r.kind === 'issue' || r.kind === 'closed')).sort((a, b) => a.created.localeCompare(b.created))
+    .map((r) => ({n: r.number, title: r.title, t: r.created, s: r.stage, prs: (r.prs || []).map((p) => p.n), url: r.url}));
+  return {repo: name(repo), now: iso(nowMs()), mainLast: f.mainLast, issues, prs, marks: f.marks || []};
+}
+async function showFlow(repo, f) {
+  const g2 = $('#p-graph'), g3 = $('#p-3d'); if (!g2 || !g3) return;
+  dropFlow3d(); if (graphRO) { graphRO.disconnect(); graphRO = null; }
+  const is3 = flowMode === '3d';
+  for (const b of document.querySelectorAll('#p-mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === flowMode));
+  g2.classList.toggle('hidden', is3); g3.classList.toggle('hidden', !is3); $('#p-ghint').classList.toggle('hidden', is3);
+  if (!is3) { graphRO = new ResizeObserver(() => drawGraph(repo, f)); graphRO.observe(g2); return; }
+  $('#p-3dnote').classList.add('hidden'); g3.querySelector('.f3-stat').textContent = '3D 그림을 불러오는 중';
+  try {
+    const m = await import('./flow3d.js');
+    if (repo !== curRepo || flowMode !== '3d' || !g3.isConnected) return;
+    flow3d = m.mount(g3, flowData(repo, f));
+  } catch (e) {
+    if (!g3.isConnected) return;
+    g3.querySelector('.f3-labels').replaceChildren(); const c = g3.querySelector('canvas'); if (c) c.remove();
+    flowMode = '2d'; await showFlow(repo, f);
+    const n = $('#p-3dnote'); n.textContent = '이 기기에서는 3D 그림을 열 수 없어서 2D로 보여 드려요.'; n.classList.remove('hidden');
+  }
 }
 $('#p-repo').addEventListener('change', (e) => { curRepo = e.target.value; renderProject(); });
 $('#p-body').addEventListener('click', async (e) => {
+  const md = e.target.closest('#p-mode button');
+  if (md) { if (md.dataset.mode !== flowMode && flowCache[curRepo]) { flowMode = md.dataset.mode; localStorage.setItem('hub.flowMode', flowMode); showFlow(curRepo, flowCache[curRepo]); } return; }
   const m = e.target.closest('[data-more]');
   if (m) { const box = document.getElementById(m.dataset.more); const open = box.classList.toggle('hidden'); m.textContent = open ? `나머지 ${box.children.length}개 펼치기` : '접기'; return; }
   if (e.target.closest('#p-addmark')) {
