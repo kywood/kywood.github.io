@@ -25,7 +25,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding-inline:max(16px,4vw)}
 header{border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top);position:sticky;top:0;background:var(--bg);z-index:5}
 .bar{display:flex;align-items:center;gap:10px;min-height:60px;flex-wrap:wrap}
-.mark{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.01em;margin-right:auto;white-space:nowrap}
+.mark{color:inherit;text-decoration:none;display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.01em;margin-right:auto;white-space:nowrap}
 .mark svg{flex:none}
 nav{display:flex;gap:2px;overflow-x:auto}
 nav a{color:var(--muted);text-decoration:none;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;font-weight:600;border-radius:8px;white-space:nowrap}
@@ -228,7 +228,7 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
 <body>
 <header>
   <div class="wrap bar">
-    <div class="mark"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="8" width="5" height="6" rx="1.5" fill="var(--s-todo)"/><rect x="6.5" y="8" width="5" height="6" fill="var(--s-wait)"/><rect x="12" y="8" width="4" height="6" fill="var(--s-check)"/><rect x="16.5" y="8" width="4.5" height="6" rx="1.5" fill="var(--s-done)"/></svg>개발 상황판</div>
+    <a class="mark" href="#home" aria-label="개발 상황판 첫 화면"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="8" width="5" height="6" rx="1.5" fill="var(--s-todo)"/><rect x="6.5" y="8" width="5" height="6" fill="var(--s-wait)"/><rect x="12" y="8" width="4" height="6" fill="var(--s-check)"/><rect x="16.5" y="8" width="4.5" height="6" rx="1.5" fill="var(--s-done)"/></svg>개발 상황판</a>
     <nav id="nav">
       <a href="#home">흐름</a>
       <a href="#todo">이슈</a>
