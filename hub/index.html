@@ -30,7 +30,7 @@ header{border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top);
 nav{display:flex;gap:2px;overflow-x:auto}
 nav a{color:var(--muted);text-decoration:none;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;font-weight:600;border-radius:8px;white-space:nowrap}
 nav a:hover{color:var(--ink)}
-@media(max-width:640px){nav{order:9;flex-basis:100%;margin:-4px 0 6px}}
+@media(max-width:640px){nav{order:9;flex-basis:100%;margin:-4px 0 6px;scrollbar-width:none}nav a{flex:none;padding:0 11px}}
 nav a[aria-current=page]{color:var(--ink);background:var(--zone)}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;white-space:nowrap}
 .btn:hover{border-color:var(--muted)}
@@ -233,6 +233,7 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
       <a href="#home">흐름</a>
       <a href="#todo">이슈</a>
       <a href="#project">프로젝트</a>
+      <a href="./daily/">일일 보고</a>
       <a href="#links">링크</a>
       <a href="#settings">설정</a>
     </nav>
