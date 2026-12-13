@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일일 보고</title>
+<style>
+  :root{
+    --bg:#ffffff; --surface:#f2f4fa; --text:#121a2e; --muted:#5b6478;
+    --line:#e1e5ef; --accent:#2347e6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1424; --surface:#161e33; --text:#e6eaf5; --muted:#98a2ba;
+      --line:#263052; --accent:#6d8cff;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;
+    line-height:1.65; font-size:16px;
+    overflow-x:hidden; word-break:keep-all; overflow-wrap:anywhere;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+  header.top{display:flex;align-items:center;gap:12px;padding:8px 0 14px;border-bottom:1px solid var(--line)}
+  header.top a{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
+  header.top h1{font-size:20px;margin:0}
+  nav.dates{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+  nav.dates button{
+    appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--text);
+    border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer;
+  }
+  nav.dates button[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pager{display:flex;justify-content:space-between;gap:8px;margin:20px 0 0}
+  .pager button{
+    appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--text);
+    border-radius:10px;padding:8px 14px;font-size:14px;cursor:pointer;max-width:48%;
+  }
+  .pager button:disabled{opacity:.4;cursor:default}
+  article h1{font-size:22px;line-height:1.35;margin:10px 0 6px}
+  article h2{
+    font-size:18px;margin:28px 0 10px;padding:10px 12px;
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  }
+  article h3{font-size:16px;margin:20px 0 8px}
+  article p{margin:8px 0}
+  article ul,article ol{margin:8px 0;padding-left:22px}
+  article li{margin:6px 0}
+  article a{color:var(--accent);overflow-wrap:anywhere}
+  article hr{border:none;border-top:1px solid var(--line);margin:24px 0}
+  article code{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:.92em}
+
+  .tts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px;
+    padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+  .tts button{
+    appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--text);
+    border-radius:999px;padding:7px 16px;font-size:14px;cursor:pointer;
+  }
+  .tts button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .tts button:disabled{opacity:.4;cursor:default}
+  .tts .status{color:var(--muted);font-size:13px}
+  article h2 .listen{
+    float:right;appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--accent);
+    border-radius:999px;padding:3px 12px;font-size:13px;cursor:pointer;margin-left:8px;
+  }
+  .muted{color:var(--muted)}
+  .empty{padding:32px 16px;text-align:center;color:var(--muted);background:var(--surface);
+    border:1px solid var(--line);border-radius:12px;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a href="../">&larr; 상황판</a>
+    <h1>일일 보고</h1>
+  </header>
+  <nav class="dates" id="dates" aria-label="날짜 선택"></nav>
+  <div class="tts" id="tts">
+    <button id="tts-play" class="primary" type="button">&#9654; 읽어주기</button>
+    <button id="tts-pause" type="button" disabled>일시정지</button>
+    <button id="tts-stop" type="button" disabled>정지</button>
+    <span class="status" id="tts-status"></span>
+  </div>
+  <article id="report"><p class="muted">불러오는 중…</p></article>
+  <div class="pager">
+    <button id="prev" type="button">&larr; 이전 보고</button>
+    <button id="next" type="button">다음 보고 &rarr;</button>
+  </div>
+</div>
+<script>
+(function(){
+  var datesEl=document.getElementById('dates');
+  var reportEl=document.getElementById('report');
+  var prevBtn=document.getElementById('prev');
+  var nextBtn=document.getElementById('next');
+  var dates=[]; // 최신이 앞
+  var current=null;
+
+  function esc(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function inline(s){
+    s=esc(s);
+    s=s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+    s=s.replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+    s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+    s=s.replace(/`([^`]+)`/g,'<code>$1</code>');
+    return s;
+  }
+  function renderMarkdown(md){
+    var lines=md.replace(/\r\n?/g,'\n').split('\n');
+    var html='', list=null;
+    function closeList(){ if(list){ html+='</'+list+'>'; list=null; } }
+    for(var i=0;i<lines.length;i++){
+      var line=lines[i].trim();
+      if(!line){ closeList(); continue; }
+      var m;
+      if(m=line.match(/^(#{1,3})\s+(.*)$/)){
+        closeList();
+        var lvl=m[1].length;
+        html+='<h'+lvl+'>'+inline(m[2])+'</h'+lvl+'>';
+      }else if(/^---+$/.test(line)){
+        closeList(); html+='<hr>';
+      }else if(m=line.match(/^[-*]\s+(.*)$/)){
+        if(list!=='ul'){ closeList(); html+='<ul>'; list='ul'; }
+        html+='<li>'+inline(m[1])+'</li>';
+      }else if(m=line.match(/^\d+[.)]\s+(.*)$/)){
+        if(list!=='ol'){ closeList(); html+='<ol>'; list='ol'; }
+        html+='<li>'+inline(m[1])+'</li>';
+      }else{
+        closeList();
+        html+='<p>'+inline(line)+'</p>';
+      }
+    }
+    closeList();
+    return html;
+  }
+  function label(date){
+    var p=date.split('-');
+    return p[0]+'년 '+parseInt(p[1],10)+'월 '+parseInt(p[2],10)+'일';
+  }
+  function renderDates(){
+    datesEl.innerHTML='';
+    dates.forEach(function(d){
+      var b=document.createElement('button');
+      b.type='button'; b.textContent=d;
+      if(d===current) b.setAttribute('aria-current','true');
+      b.addEventListener('click',function(){ select(d); });
+      datesEl.appendChild(b);
+    });
+    var idx=dates.indexOf(current);
+    prevBtn.disabled=!(idx>=0 && idx<dates.length-1);
+    nextBtn.disabled=!(idx>0);
+  }
+  function select(date){
+    if(ttsSupported && ttsPlaying){ ttsPlaying=false; window.speechSynthesis.cancel(); ttsFinish(''); }
+    current=date;
+    renderDates();
+    try{ history.replaceState(null,'','#'+date); }catch(e){}
+    reportEl.innerHTML='<p class="muted">불러오는 중…</p>';
+    fetch('./reports/'+encodeURIComponent(date)+'.md',{cache:'no-cache'})
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function(md){ reportEl.innerHTML=renderMarkdown(md); addSectionButtons(); })
+      .catch(function(){
+        reportEl.innerHTML='<div class="empty">'+esc(label(date))+' 보고가 없습니다.</div>';
+      });
+  }
+
+  // ---- 읽어주기 (브라우저 내장 speechSynthesis, 외부 API 없음) ----
+  var ttsPlay=document.getElementById('tts-play');
+  var ttsPause=document.getElementById('tts-pause');
+  var ttsStop=document.getElementById('tts-stop');
+  var ttsStatus=document.getElementById('tts-status');
+  var ttsSupported=('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+  var ttsQueue=[], ttsIndex=0, ttsPlaying=false;
+
+  function cleanForSpeech(text){
+    return text
+      .replace(/https?:\/\/\S+/g,'')          // 링크 URL 제거
+      .replace(/www\.\S+/g,'')
+      .replace(/[#>*_`~|]/g,' ')              // 마크다운 기호 제거
+      .replace(/\[([^\]]*)\]/g,'$1')
+      .replace(/\s+/g,' ')
+      .trim();
+  }
+  function speechChunks(text){
+    // 긴 문장은 잘라서 큐에 넣는다 (일부 브라우저의 긴 발화 중단 방지)
+    var parts=text.match(/[^.!?…。]+[.!?…。]?/g)||[text];
+    var chunks=[], buf='';
+    parts.forEach(function(part){
+      part=part.trim();
+      if(!part) return;
+      while(part.length>180){
+        var cut=part.lastIndexOf(' ',180);
+        if(cut<60) cut=180;
+        if(buf){ chunks.push(buf); buf=''; }
+        chunks.push(part.slice(0,cut).trim());
+        part=part.slice(cut).trim();
+      }
+      if((buf+' '+part).length>180){ chunks.push(buf); buf=part; }
+      else buf=buf?buf+' '+part:part;
+    });
+    if(buf) chunks.push(buf);
+    return chunks.filter(function(c){return c.length>0;});
+  }
+  function koreanVoice(){
+    var voices=window.speechSynthesis.getVoices()||[];
+    for(var i=0;i<voices.length;i++){
+      if(/^ko/i.test(voices[i].lang)) return voices[i];
+    }
+    return null;
+  }
+  function ttsSetUI(){
+    ttsPlay.disabled=!ttsSupported || ttsPlaying;
+    ttsPause.disabled=!ttsPlaying;
+    ttsStop.disabled=!ttsPlaying;
+    ttsPause.textContent=(ttsSupported && window.speechSynthesis.paused)?'계속 듣기':'일시정지';
+  }
+  function ttsSpeakNext(){
+    if(ttsIndex>=ttsQueue.length){ ttsFinish('다 읽었습니다.'); return; }
+    var u=new SpeechSynthesisUtterance(ttsQueue[ttsIndex]);
+    u.lang='ko-KR';
+    var v=koreanVoice(); if(v) u.voice=v;
+    u.rate=1.0;
+    u.onend=function(){ if(ttsPlaying){ ttsIndex++; ttsSpeakNext(); } };
+    u.onerror=function(){ if(ttsPlaying){ ttsIndex++; ttsSpeakNext(); } };
+    window.speechSynthesis.speak(u);
+  }
+  function ttsStart(text, labelText){
+    if(!ttsSupported){ ttsStatus.textContent='이 브라우저는 읽어주기를 지원하지 않습니다.'; return; }
+    var cleaned=cleanForSpeech(text);
+    if(!cleaned){ ttsStatus.textContent='읽을 내용이 없습니다.'; return; }
+    window.speechSynthesis.cancel();
+    ttsQueue=speechChunks(cleaned);
+    ttsIndex=0; ttsPlaying=true;
+    ttsStatus.textContent=(labelText||'보고')+' 읽는 중…';
+    ttsSetUI();
+    ttsSpeakNext();
+  }
+  function ttsFinish(msg){
+    ttsPlaying=false; ttsQueue=[]; ttsIndex=0;
+    ttsStatus.textContent=msg||'';
+    ttsSetUI();
+  }
+  function sectionText(heading){
+    var text=heading.textContent.replace(/이 섹션 듣기/g,'');
+    var el=heading.nextElementSibling;
+    while(el && el.tagName!=='H2'){
+      text+='. '+el.textContent;
+      el=el.nextElementSibling;
+    }
+    return text;
+  }
+  function addSectionButtons(){
+    var headings=reportEl.querySelectorAll('h2');
+    headings.forEach(function(h){
+      var b=document.createElement('button');
+      b.type='button'; b.className='listen'; b.textContent='이 섹션 듣기';
+      b.addEventListener('click',function(){
+        ttsStart(sectionText(h), h.textContent.replace(/이 섹션 듣기/g,'').trim());
+      });
+      h.appendChild(b);
+    });
+  }
+  if(!ttsSupported){
+    ttsStatus.textContent='이 브라우저는 읽어주기를 지원하지 않습니다.';
+    ttsPlay.disabled=true;
+  }else{
+    // 음성 목록이 늦게 로드되는 브라우저 대응
+    if(window.speechSynthesis.onvoiceschanged!==undefined){
+      window.speechSynthesis.onvoiceschanged=function(){};
+    }
+  }
+  ttsPlay.addEventListener('click',function(){
+    var clone=reportEl.cloneNode(true);
+    clone.querySelectorAll('button').forEach(function(b){ b.remove(); });
+    ttsStart(clone.textContent, current?label(current)+' 보고':'보고');
+  });
+  ttsPause.addEventListener('click',function(){
+    if(!ttsSupported) return;
+    if(window.speechSynthesis.paused){ window.speechSynthesis.resume(); ttsStatus.textContent='읽는 중…'; }
+    else { window.speechSynthesis.pause(); ttsStatus.textContent='일시정지됨'; }
+    ttsSetUI();
+  });
+  ttsStop.addEventListener('click',function(){
+    if(!ttsSupported) return;
+    ttsPlaying=false;
+    window.speechSynthesis.cancel();
+    ttsFinish('정지했습니다.');
+  });
+  ttsSetUI();
+
+  prevBtn.addEventListener('click',function(){
+    var idx=dates.indexOf(current);
+    if(idx>=0 && idx<dates.length-1) select(dates[idx+1]);
+  });
+  nextBtn.addEventListener('click',function(){
+    var idx=dates.indexOf(current);
+    if(idx>0) select(dates[idx-1]);
+  });
+
+  fetch('./reports/index.json',{cache:'no-cache'})
+    .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(list){
+      dates=Array.isArray(list)?list.filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}):[];
+      if(!dates.length){
+        reportEl.innerHTML='<div class="empty">아직 보고가 없습니다.</div>';
+        renderDates();
+        return;
+      }
+      var wanted=(location.hash||'').replace('#','');
+      select(dates.indexOf(wanted)>=0 ? wanted : dates[0]);
+    })
+    .catch(function(){
+      reportEl.innerHTML='<div class="empty">보고 목록을 불러오지 못했습니다.</div>';
+    });
+})();
+</script>
+</body>
+</html>
