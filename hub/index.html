@@ -347,7 +347,7 @@ const HUB = 'dev-hub';
 const FILE = 'hub.json';
 const STALE = 14;
 const LIMIT = 150;
-const LINK_DAYS = 120;
+const LINK_DAYS = 45;
 const DONE_DAYS = 7;
 const LABELS = [
   {name: 'needs-wood', color: 'c62a4b', description: 'wood의 결정이나 확인이 필요함'},
@@ -464,6 +464,51 @@ async function search(q, pages = 10) {
   return out;
 }
 
+// GraphQL: every search goes into one request. Merged and closed searches are split into date ranges,
+// so each range stays far below the 1,000-result search cap and their pages come back together
+// instead of one page after another. Results are reshaped to look like Search API items for slim().
+const GQL_FIELDS = 'number title url body createdAt updatedAt closedAt labels(first:50){nodes{name}} comments{totalCount} repository{name owner{login}}';
+const GQL_NODE = `... on Issue{${GQL_FIELDS} stateReason} ... on PullRequest{${GQL_FIELDS} mergedAt}`;
+function restShape(n) {
+  return {number: n.number, title: n.title, html_url: n.url, body: n.body, created_at: n.createdAt, updated_at: n.updatedAt,
+    closed_at: n.mergedAt || n.closedAt || null, state_reason: n.stateReason ? n.stateReason.toLowerCase() : null,
+    labels: (n.labels && n.labels.nodes) || [], comments: n.comments ? n.comments.totalCount : 0,
+    repository_url: `${API}/repos/${n.repository.owner.login}/${n.repository.name}`};
+}
+// Date ranges for `field` covering the last `days` days, newest first, `step` days each, not overlapping.
+function ranges(field, days, step) {
+  const out = [];
+  for (let d = 0; d <= days; d += step) out.push(d === 0 ? `${field}:>=${dayStr(Math.min(step - 1, days))}` : `${field}:${dayStr(Math.min(d + step - 1, days))}..${dayStr(d)}`);
+  return out;
+}
+// groups: {key: [query, ...]} -> {key: [items]}. Each round is one request; only ranges with more pages go to the next round.
+async function gqlSearch(groups) {
+  const out = Object.fromEntries(Object.keys(groups).map((k) => [k, new Map()]));
+  let jobs = Object.entries(groups).flatMap(([key, qs]) => qs.map((q) => ({key, q, after: null})));
+  let rounds = 0;
+  while (jobs.length) {
+    if (++rounds > 10) throw new Error('GraphQL 조회가 끝나지 않았어요');
+    const variables = {}, defs = [], parts = [];
+    jobs.forEach((j, i) => {
+      variables['q' + i] = j.q; variables['a' + i] = j.after;
+      defs.push(`$q${i}:String!,$a${i}:String`);
+      parts.push(`s${i}:search(type:ISSUE,query:$q${i},first:100,after:$a${i}){issueCount pageInfo{hasNextPage endCursor} nodes{${GQL_NODE}}}`);
+    });
+    const r = await gh('/graphql', {method: 'POST', body: {query: `query(${defs.join(',')}){${parts.join(' ')}}`, variables}});
+    if (!r || !r.data || (r.errors && r.errors.length)) throw new Error((r && r.errors && r.errors[0] && r.errors[0].message) || 'GraphQL 응답이 비었어요');
+    const next = [];
+    jobs.forEach((j, i) => {
+      const s = r.data['s' + i];
+      if (!s) throw new Error('GraphQL 응답이 비었어요');
+      if (s.issueCount > 1000) throw new Error('검색 결과가 1,000건을 넘어요');
+      for (const n of s.nodes) if (n && n.number) { const x = restShape(n); out[j.key].set(x.html_url, x); }
+      if (s.pageInfo.hasNextPage) next.push({...j, after: s.pageInfo.endCursor});
+    });
+    jobs = next;
+  }
+  return {rounds, ...Object.fromEntries(Object.entries(out).map(([k, m]) => [k, [...m.values()]]))};
+}
+
 function refsOf(i) {
   const t = (i.title || '') + '\n' + (i.body || '');
   return [...new Set([...t.matchAll(/#(\d+)/g)].map((m) => +m[1]))];
@@ -505,12 +550,28 @@ async function load() {
   try {
     if (!me) { me = await gh('/user'); store.set('hub.me', {login: me.login}); }
     const u = me.login;
-    const [iss, prs, merged, closed] = await Promise.all([
-      search(`user:${u} is:issue is:open`),
-      search(`user:${u} is:pr is:open`),
-      search(`user:${u} is:pr is:merged merged:>=${dayStr(LINK_DAYS)}`),
-      search(`user:${u} is:issue is:closed closed:>=${dayStr(DONE_DAYS)}`)
-    ]);
+    const t0 = performance.now();
+    let iss, prs, merged, closed, how;
+    try {
+      const g = await gqlSearch({
+        iss: [`user:${u} is:issue is:open`],
+        prs: [`user:${u} is:pr is:open`],
+        merged: ranges('merged', LINK_DAYS, 5).map((d) => `user:${u} is:pr is:merged ${d}`),
+        closed: ranges('closed', DONE_DAYS, 4).map((d) => `user:${u} is:issue is:closed ${d}`)
+      });
+      ({iss, prs, merged, closed} = g); how = `GraphQL ${g.rounds}번`;
+    } catch (e) {
+      if (e.status === 401) throw e;
+      console.warn('[hub] GraphQL 조회 실패, Search API로 대신 불러와요:', e.message);
+      [iss, prs, merged, closed] = await Promise.all([
+        search(`user:${u} is:issue is:open`),
+        search(`user:${u} is:pr is:open`),
+        search(`user:${u} is:pr is:merged merged:>=${dayStr(LINK_DAYS)}`),
+        search(`user:${u} is:issue is:closed closed:>=${dayStr(DONE_DAYS)}`)
+      ]);
+      how = 'Search API';
+    }
+    console.info(`[hub] ${how}, ${((performance.now() - t0) / 1000).toFixed(1)}초, 항목 ${iss.length + prs.length + merged.length + closed.length}개`);
     const cut = dayStr(DONE_DAYS);
     items = link([
       ...iss.map((i) => slim(i, 'issue')), ...prs.map((i) => slim(i, 'pr')),
@@ -1329,7 +1390,9 @@ function start() {
   show();
   if (!token) return;
   renderAll();
-  load(); loadHub();
+  // A list saved less than 5 minutes ago is fresh enough: show it and skip the item searches.
+  if (!(items.length && fetchedAt && Date.now() - new Date(fetchedAt) < 5 * 60000)) load();
+  loadHub();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && token && fetchedAt && Date.now() - new Date(fetchedAt) > 5 * 60000) load(); });
 start();
