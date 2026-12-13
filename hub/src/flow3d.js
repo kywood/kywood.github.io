@@ -305,7 +305,7 @@ function setSpin(on) { controls.autoRotate = on; $('.f3-spin').setAttribute('ari
 $('.f3-spin').addEventListener('click', () => setSpin(!controls.autoRotate));
 $('.f3-play').addEventListener('click', play);
 
-resize(); setView('iso', true); applySweep(1e6);
+resize(); setView(opts.view || 'top', true); // opens looking straight down; the other views are one tap away applySweep(1e6);
 const api = { setView, play, issues, prs, camera, invalidate, ready: true,
   // rough cost of one frame: render, then wait for the GPU to finish
   bench(n = 24) { const gl = renderer.getContext(), px = new Uint8Array(4); const ts = []; for (let i = 0; i < n; i++) { camera.position.x += 0.01; camera.lookAt(CENTER); const t0 = performance.now(); renderer.render(scene, camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ts.push(performance.now() - t0); } ts.sort((a, b) => a - b); return +ts[n >> 1].toFixed(1); },
