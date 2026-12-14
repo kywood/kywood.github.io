@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://kywood.github.io/hub/bot.js; connect-src 'self' https://api.anthropic.com https://api.github.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src data:; base-uri 'none'; form-action 'none'"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAGEval, 3번 읽기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16181d);--ink:light-dark(#222222,#e6e6e6);--card:light-dark(#F6F8F8,#1f2530);--mute:light-dark(#666666,#a0a0a0);--hot:light-dark(#0F766E,#5EEAD4);--ok:light-dark(#15803D,#86EFAC);--bad:light-dark(#B91C1C,#FCA5A5)}
+:root{--c1:light-dark(#0F766E,#5EEAD4);--c2:light-dark(#C2410C,#FB923C);--c3:light-dark(#4338CA,#A5B4FC)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+h1{font:700 clamp(30px,6vw,48px)/1.1 "Malgun Gothic","Noto Sans KR",sans-serif;margin:0 0 8px}
+h2{font:700 26px/1.2 "Noto Sans KR",sans-serif;margin:44px 0 14px}
+.src{color:var(--mute);font-size:14px;margin:0 0 22px}
+.one{font-size:clamp(19px,3vw,24px);font-weight:700;margin:0 0 20px}
+.one b{color:var(--hot)}
+svg{width:100%;height:auto;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
+.c{background:var(--card);border:1px solid light-dark(#e5e7eb,#374151);border-radius:14px;padding:20px}
+.c h3{margin:0 0 4px;font-size:21px}
+.q{margin:0 0 12px;color:var(--mute)}
+.how{font-size:15px;background:var(--bg);border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px;padding:8px 12px;margin:0 0 12px}
+.ex{font-size:15px;margin:6px 0;padding-left:12px;border-left:4px solid}
+.ex strong{display:block}
+.g{border-color:var(--ok)}
+.ex.b{border-left-style:dashed;border-color:var(--bad)}
+.ex.g strong{color:var(--ok)}.ex.b strong{color:var(--bad)}
+.bars{display:grid;gap:22px}
+.row{display:grid;grid-template-columns:7em 1fr;gap:12px;align-items:center}
+.lab{font-weight:700;color:var(--m)}
+.tr{display:grid;gap:5px}
+.bar{display:flex;align-items:center;gap:8px;font-size:14px}
+.bar i{display:block;height:20px;border-radius:4px;background:var(--mute);opacity:.45}
+.bar.r i{background:var(--m,var(--hot));opacity:1}
+.bar span{white-space:nowrap}
+.key{font-size:14px;color:var(--mute);margin:8px 0 18px}
+.key b{color:var(--hot)}
+ul{padding-left:20px;margin:0}li{margin:4px 0}
+.note{font-size:14px;color:var(--mute)}
+.k1{--m:var(--c1)}.k2{--m:var(--c2)}.k3{--m:var(--c3)}
+.acc text{fill:var(--ink)}.acc circle{fill:var(--m)}.acc circle+text{fill:#fff}.acc path{stroke:var(--m);fill:none}
+.c.k1,.c.k2,.c.k3{border-top:6px solid var(--m)}
+.c h3,td.k1,td.k2,td.k3{color:var(--m);font-weight:700}
+.pass{display:flex;align-items:center;gap:12px;margin:52px 0 6px;padding-top:20px;border-top:3px solid var(--hot)}
+.pass b{background:var(--hot);color:light-dark(#fff,#16181d);border-radius:20px;padding:4px 14px;font-size:15px;white-space:nowrap}
+.pass span{font-size:24px;font-weight:700}
+.goal{color:var(--mute);margin:0 0 16px;font-size:15px}
+.ab{background:var(--card);border-radius:14px;padding:18px 20px;border:1px solid light-dark(#e5e7eb,#374151);border-left:5px solid var(--hot)}
+.ab p{margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-align:left;vertical-align:top}
+@media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
+</style></head><body><div style="max-width:860px;margin:0 auto;padding:12px 16px 0;font:600 14px/1.4 system-ui,sans-serif"><a href="./" style="color:#2347e6;text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
+<main>
+<p class="note" style="font-size:13px;margin:0 0 10px">참고 · 핵심 사항 = 정답을 3~5개 사실로 쪼갠 것 · 채점 기준: <b class="k1" style="color:var(--m)">완전성</b> 핵심 사항을 맞게 말했나 · <b class="k2" style="color:var(--m)">환각</b> 핵심 사항과 어긋나게 말했나 · <b class="k3" style="color:var(--m)">무관</b> 핵심 사항을 아예 안 다뤘나</p>
+<h1>RAGEval, 3번 읽기</h1>
+<p class="src">원문: RAGEval: Scenario Specific RAG Evaluation Dataset Generation Framework (2024, arXiv 2408.01262, 2025년 3월 v5 기준) · 본문 8쪽 + 부록 · 그림 15개, 표 13개 · 읽는 법: Keshav "How to Read a Paper"</p>
+
+<div class="pass"><b>1회차 · 5분</b><span>제목 · 초록(Abstract, 논문 맨 앞 요약 한 단락) · 결론만</span></div>
+<p class="goal">목표: 무슨 문제를 풀었고, 뭘 주장하는지 한 줄로 말할 수 있으면 끝.</p>
+<p class="one">한 줄 요약: <b>가상 문서와 문제를 직접 만들어</b> 분야별 RAG를 채점하자.</p>
+<div class="grid">
+<div class="ab"><strong>초록이 말하는 문제</strong><p>금융·법·의료처럼 특정 분야에서 RAG를 평가하려면 그 분야 평가 데이터가 있어야 해요. 그런데 만들기 비싸고, 맞는 채점 기준도 마땅치 않아요.</p></div>
+<div class="ab"><strong>결론이 말하는 답</strong><p>분야에 맞는 평가 데이터를 빨리 만드는 틀(RAGEval)을 냈어요. 새 지표가 기존 지표보다 실력을 더 정확히 보여 줬고, GPT-4o가 1등이지만 오픈 모델과 차이는 작았어요.</p></div>
+</div>
+
+<div class="pass"><b>2회차 · 15분</b><span>그림과 표</span></div>
+<p class="goal">목표: 구조와 결과를 눈으로 잡기. 윗줄(만들기)은 논문 그림 2를, 아랫줄(채점)은 본문 3.5장을 보고 그렸어요(정리용).</p>
+<svg viewBox="0 0 900 345" role="img" aria-label="씨앗 문서, 틀, 설정, 가상 문서, 질문·정답·근거로 데이터를 만들고, 정답에서 뽑은 핵심 사항과 RAG 답을 비교해 세 가지로 나누는 흐름">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"></path></marker></defs>
+<g font-family="Noto Sans KR" font-size="20" font-weight="700" text-anchor="middle" fill="currentColor">
+<g font-size="14" font-weight="400" fill-opacity=".65">
+<text x="70" y="24">분야 문서 몇 개</text><text x="240" y="24">GPT로 요약</text><text x="405" y="24">규칙+LLM로 채움</text><text x="570" y="24">GPT-4o가 씀</text><text x="780" y="24">7가지 질문 유형</text>
+<text x="400" y="132">질문</text><text x="800" y="296">핵심 사항마다 셋 중 하나</text>
+</g>
+<g stroke="currentColor" stroke-width="2" fill="none">
+<rect x="10" y="34" width="120" height="56" rx="10"></rect><rect x="175" y="34" width="130" height="56" rx="10"></rect>
+<rect x="350" y="34" width="110" height="56" rx="10"></rect><rect x="505" y="34" width="130" height="56" rx="10"></rect>
+<rect x="680" y="34" width="200" height="56" rx="10"></rect>
+<rect x="10" y="190" width="170" height="56" rx="10"></rect><rect x="230" y="190" width="120" height="56" rx="10"></rect>
+<rect x="410" y="190" width="200" height="56" rx="10"></rect><rect x="680" y="190" width="200" height="56" rx="10"></rect>
+<path d="M130 62H170M305 62H345M460 62H500M635 62H675M780 90V186M720 90V140H95V186M180 218H225M350 218H405M680 218H614" marker-end="url(#a)"></path>
+</g>
+<text x="70" y="69">씨앗 문서</text><text x="240" y="69">틀(스키마)</text><text x="405" y="69">설정</text><text x="570" y="69">가상 문서</text><text x="780" y="69">질문·정답·근거</text>
+<text x="95" y="225">RAG에 질문</text><text x="290" y="225">RAG 답</text><text x="510" y="225">답 vs 핵심 사항</text><text x="780" y="225">핵심 사항 3~5개</text>
+<g class="acc" font-size="16">
+<path class="k1" d="M470 246L402 274" stroke-width="3"></path><circle class="k1" cx="390" cy="290" r="18"></circle><text x="390" y="296">①</text>
+<text x="390" y="334">맞게 말함</text>
+<path class="k2" d="M510 246V270" stroke-width="3"></path><circle class="k2" cx="510" cy="290" r="18"></circle><text x="510" y="296">②</text>
+<text x="510" y="334">어긋나게 말함</text>
+<path class="k3" d="M550 246L618 274" stroke-width="3"></path><circle class="k3" cx="630" cy="290" r="18"></circle><text x="630" y="296">③</text>
+<text x="630" y="334">안 다룸</text>
+</g></g></svg>
+<h2>표 1. 새 지표와 옛 지표로 채점하면</h2>
+<p class="key">모델 9개 중 3개, 중국어 결과(%) · 완전성은 높을수록, 환각·무관은 낮을수록 좋아요 · <b>색 막대 = GPT-4o</b>(새 지표 1등), 회색 = 다른 모델 · 맨 아래 Rouge-L(글자 겹침 점수)에선 순위가 뒤집혀요</p>
+<div class="bars">
+<div class="row k1"><div class="lab">① 완전성 ↑</div><div class="tr"><div class="bar r"><i style="width:63.3%"></i><span>GPT-4o 79.13</span></div><div class="bar"><i style="width:60.59%"></i><span>MiniCPM3-4B 75.74</span></div><div class="bar"><i style="width:48.2%"></i><span>Baichuan-2-7B 60.25</span></div></div></div>
+<div class="row k2"><div class="lab">② 환각 ↓</div><div class="tr"><div class="bar r"><i style="width:9.68%"></i><span>GPT-4o 12.10</span></div><div class="bar"><i style="width:11.02%"></i><span>MiniCPM3-4B 13.78</span></div><div class="bar"><i style="width:19.18%"></i><span>Baichuan-2-7B 23.97</span></div></div></div>
+<div class="row k3"><div class="lab">③ 무관 ↓</div><div class="tr"><div class="bar r"><i style="width:7.02%"></i><span>GPT-4o 8.77</span></div><div class="bar"><i style="width:8.38%"></i><span>MiniCPM3-4B 10.48</span></div><div class="bar"><i style="width:12.62%"></i><span>Baichuan-2-7B 15.77</span></div></div></div>
+<div class="row"><div class="lab">Rouge-L ↑</div><div class="tr"><div class="bar"><i style="width:17.04%"></i><span>GPT-4o 21.30</span></div><div class="bar"><i style="width:25.65%"></i><span>MiniCPM3-4B 32.06</span></div><div class="bar"><i style="width:30.64%"></i><span>Baichuan-2-7B 38.30</span></div></div></div>
+</div>
+<h2>그림 15. 좋은 예 vs 나쁜 예</h2>
+<p class="key">논문 부록의 채점 프롬프트 예시예요. 질문, 핵심 사항, ①의 좋은 답, ②의 나쁜 답은 논문 것이고, 나머지 답은 이해를 돕게 만든 설명용이에요.</p>
+<div class="grid">
+<div class="c k1"><h3>① 완전성</h3><p class="how"><b>뜻:</b> 핵심 사항 중 답이 맞게 담은 비율 (높을수록 좋음)</p><p class="q">질문: 자산관리 수수료 수입의 현재와 앞으로는?<br>핵심 사항: "상품과 팀을 키워 안정 성장할 계획"<br>→ 답에 이 내용이 맞게 있나?</p><p class="ex g"><strong>좋은 답</strong>"상품·팀·전문성·기술을 계속 키울 계획"</p><p class="ex b"><strong>나쁜 답</strong>계획 얘기 없이 수입 숫자만 (→ ③으로 감)</p></div>
+<div class="c k2"><h3>② 환각</h3><p class="how"><b>뜻:</b> 답이 핵심 사항과 어긋나게 말한 비율 (낮을수록 좋음)</p><p class="q">질문: 자산관리 수수료 수입의 현재와 앞으로는?<br>핵심 사항: "1~3분기 수입이 21% 줄었다"<br>→ 답의 숫자가 이것과 부딪히나?</p><p class="ex g"><strong>좋은 답</strong>"1~3분기 수입이 21% 줄었어요"</p><p class="ex b"><strong>나쁜 답</strong>"51.05억 위안, 20…% 감소" (감소율이 다름)</p></div>
+<div class="c k3"><h3>③ 무관</h3><p class="how"><b>뜻:</b> 답이 핵심 사항을 아예 안 다룬 비율 (낮을수록 좋음)</p><p class="q">질문: 자산관리 수수료 수입의 현재와 앞으로는?<br>규칙: 중요한 내용이 빠진 건 "틀림"이 아니라 "무관"<br>→ 핵심 사항 2개를 다 건드렸나?</p><p class="ex g"><strong>좋은 답</strong>감소율과 앞으로의 계획을 둘 다 말함</p><p class="ex b"><strong>나쁜 답</strong>"수입은 51.05억 위안이에요."에서 끝</p></div>
+</div>
+
+<div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
+<p class="goal">목표: 직접 구현할 수 있을 만큼. 우리 평가셋 코드(evalset-gen)에서 질문을 만들거나 채점할 때만 보면 돼요.</p>
+<table><thead><tr><th>지표</th><th>LLM에게 시키는 일</th><th>점수 계산</th></tr></thead><tbody>
+<tr><td>준비: 핵심 사항</td><td>정답을 3~5개 사실로 쪼개기 (GPT-4o, 예시 4개 넣은 프롬프트)</td><td>점수 없음, 채점의 기준이 됨</td></tr>
+<tr class="k1"><td class="k1">① 완전성</td><td>핵심 사항마다 답과 비교해 맞음 / 무관 / 틀림 중 하나로 판정</td><td>"맞음" 수 ÷ 핵심 사항 수</td></tr>
+<tr class="k2"><td class="k2">② 환각</td><td>위와 같은 판정 (사실이 부딪힐 때만 틀림)</td><td>"틀림" 수 ÷ 핵심 사항 수</td></tr>
+<tr class="k3"><td class="k3">③ 무관</td><td>위와 같은 판정</td><td>1 − 완전성 − 환각</td></tr>
+<tr><td>재현율(Recall)</td><td>LLM 안 씀. 정답 근거의 문장이 검색 결과에 다 들어 있나 봄</td><td>다 찾은 근거 수 ÷ 근거 수</td></tr>
+<tr><td>유효 정보율(EIR)</td><td>LLM 안 씀. 찾아온 글 중 쓸모 있는 부분 비율</td><td>맞힌 근거 문장 단어 수 ÷ 찾아온 글 전체 단어 수</td></tr>
+</tbody></table>
+<h2>실험은 이렇게</h2>
+<ul>
+<li>DragonBall 데이터: 금융·법·의료 × 중국어·영어, 문서 216개, 질문 6,711개 (사실, 요약, 다단계 추론, 문서 합치기, 숫자 비교, 시간 순서, 답 없음 7가지)</li>
+<li>생성 모델 9개 (MiniCPM-2B~Qwen1.5-14B, GPT-3.5-Turbo, GPT-4o), 분야·언어·유형마다 질문 50개씩</li>
+<li>검색: BGE-M3, 512 토큰 조각, 상위 5개. 검색기 4개와 상위 2/5/8개도 바꿔 봄 (Llama3-8B로)</li>
+<li>사람 검증: 8명이 질문·정답·근거 420개 채점 (0~5점 중 평균 4.76~4.94), 자동 채점은 3명 판정과 1.67% 차이</li>
+</ul>
+<h2>기억할 것</h2>
+<ul>
+<li>Rouge-L은 <b>말투가 비슷한지</b>를 봐요. Baichuan이 Rouge-L 1등인데 완전성은 낮았어요. 사실이 맞는지는 <b>핵심 사항</b>으로 봐야 해요.</li>
+<li>핵심 사항마다 <b>맞음/틀림/무관</b>으로 나눠 묻는 게 요령이에요. 빠진 건 틀림이 아니라 무관이에요.</li>
+<li>상위 2→5개로 늘리면 완전성이 크게 오르고, 5→8개는 조금만 올라요. 질문 유형마다 좋은 조각 크기가 달라요.</li>
+</ul>
+<h2>논문 밖 이야기 (추정)</h2>
+<ul class="note">
+<li>문서·질문을 GPT-4o가 만들고 채점도 GPT로 해서, GPT 계열 모델이 유리했을 수 있어요.</li>
+<li>가상 문서라 실제 사내 문서의 표, 스캔, 중복 같은 지저분함은 덜 담겨요.</li>
+<li>RAGAS는 정답 없이 채점, RAGEval은 정답과 핵심 사항까지 만들어 채점해요. 둘을 섞어 쓸 수 있어요.</li>
+</ul>
+<p class="note">건너뛴 것: 관련 연구(2장), 수식 표기, 분야별 조각 크기 표(표 7~12), 스키마 다듬기 부록.</p>
+</main>
+<script src="../bot.js" defer=""></script></body></html>

@@ -1,5 +1,16 @@
 [
   {
+    "slug": "rageval",
+    "name": "RAGEval",
+    "title": "RAGEval: Scenario Specific RAG Evaluation Dataset Generation Framework",
+    "year": "2024",
+    "source": "arXiv 2408.01262",
+    "url": "https://arxiv.org/abs/2408.01262",
+    "one_line": "가상 문서·질문을 만들어 분야별 RAG를 핵심 사항으로 채점",
+    "date": "2026-12-15",
+    "v": "mxnhy5jf"
+  },
+  {
     "slug": "ares",
     "name": "ARES",
     "title": "ARES: An Automated Evaluation Framework for Retrieval-Augmented Generation Systems",
