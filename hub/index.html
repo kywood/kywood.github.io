@@ -731,6 +731,7 @@ function itemHead(r) {
     <span><span class="ttl">${esc(r.title)}</span>
       <span class="meta"><span>${esc(name(r.repo))} #${r.number}</span>${prChips}${r.labels.map((l) => `<span class="chip ${l === 'needs-wood' ? 'need' : ''}">${esc(l)}</span>`).join('')}${r.comments ? `<span>댓글 ${r.comments}</span>` : ''}</span></span>
     <span class="side"><span class="idle ${!done && d > STALE ? 'old' : ''}">${done ? (d === 0 ? '오늘 해결' : d + '일 전 해결') : (d === 0 ? '오늘' : d + '일 전')}</span>
+    <button class="icon ask" type="button" aria-label="이 항목 묻기" title="이 항목 묻기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
     <button class="icon copy" type="button" aria-label="제목과 링크 복사" title="제목과 링크 복사"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></span></div>`;
 }
 
@@ -764,6 +765,8 @@ $('#list').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key 
 $('#list').addEventListener('click', async (e) => {
   const ck = e.target.closest('.ck');
   if (ck) { if (ck.checked) picked.add(ck.dataset.key); else picked.delete(ck.dataset.key); renderBulk(1); return; }
+  const ak = e.target.closest('.ask');
+  if (ak) { const r = items[+ak.closest('.item').dataset.i]; if (r && window.hubBot) window.hubBot.askIssue(r); return; }
   const cp = e.target.closest('.copy');
   if (cp) {
     const r = items[+cp.closest('.item').dataset.i];
@@ -1398,5 +1401,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && to
 start();
 }
 </script>
+<script src="bot.js" defer></script>
 </body>
 </html>

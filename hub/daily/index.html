@@ -161,35 +161,14 @@
   body.tts-active{padding-bottom:84px}
   .muted{color:var(--muted)}
   .empty{padding:36px 16px;text-align:center;color:var(--muted)}
-  /* 김실장에게 묻기 (GitHub 이슈 기반 질문·답변) */
-  .qa-card{margin-top:18px}
-  .qa-card h2{font-size:20px;font-weight:850;margin:0 0 6px;letter-spacing:-.01em}
+  /* 보고에게 묻기 (상황판 묻기 봇을 연다, ../bot.js) */
+  .ask-card{margin-top:18px}
+  .ask-card h2{font-size:20px;font-weight:850;margin:0 0 6px;letter-spacing:-.01em}
   .qa-note{color:var(--muted);font-size:14px;margin:0 0 14px}
-  .qa-form textarea{
-    width:100%;min-height:84px;resize:vertical;
-    border:1px solid var(--line);border-radius:14px;background:var(--surface);
-    color:var(--text);font:inherit;font-size:15.5px;padding:12px 14px;
+  .ask-card button{
+    appearance:none;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);
+    border-radius:999px;padding:11px 20px;font-size:15px;font-weight:800;cursor:pointer;min-height:44px;
   }
-  .qa-form textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
-  .qa-actions{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
-  .qa-actions button{
-    appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--text);
-    border-radius:999px;padding:10px 20px;font-size:15px;font-weight:700;cursor:pointer;
-  }
-  .qa-actions button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:800}
-  .qa-actions .status{color:var(--muted);font-size:13.5px}
-  .qa-list{margin-top:18px}
-  .qa-item{border-top:1px solid var(--line);padding:16px 2px 6px}
-  .qa-item .qa-meta{color:var(--muted);font-size:13px;font-weight:600}
-  .qa-item .qa-q{font-weight:750;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-  .qa-item .qa-a{
-    background:var(--accent-soft);border-left:3px solid var(--accent);
-    border-radius:0 10px 10px 0;padding:10px 14px;margin:8px 0;
-    white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px;
-  }
-  .qa-item .qa-wait{color:var(--muted);font-size:14px;margin:6px 0}
-  .qa-item a{color:var(--link);font-size:13.5px;text-decoration:none}
-  .qa-item a:hover{text-decoration:underline}
   @media (max-width:480px){
     .wrap{padding:14px 10px 40px}
     .card{padding:20px 16px 12px;border-radius:18px}
@@ -234,18 +213,10 @@
     <button id="prev" type="button">&larr; 이전 보고</button>
     <button id="next" type="button">다음 보고 &rarr;</button>
   </div>
-  <section class="card qa-card" aria-label="김실장에게 묻기">
-    <h2>김실장에게 묻기</h2>
-    <p class="qa-note">보고 내용에 대해 질문하면 김실장이 답을 달아 여기에 표시해요. 질문은 GitHub 이슈로 등록되며(GitHub 로그인 필요), 답은 실시간이 아니라 확인 후 달려요. 질문과 답은 공개됩니다.</p>
-    <div class="qa-form">
-      <textarea id="qa-input" maxlength="1000" placeholder="예: 오늘 GitHub 랭킹 1위 context-mode가 뭐예요?" aria-label="질문 입력"></textarea>
-      <div class="qa-actions">
-        <button id="qa-send" class="primary" type="button">질문 보내기</button>
-        <button id="qa-refresh" type="button">답변 새로고침</button>
-        <span class="status" id="qa-status"></span>
-      </div>
-    </div>
-    <div class="qa-list" id="qa-list"><p class="muted">질문 목록을 불러오는 중…</p></div>
+  <section class="card ask-card" aria-label="보고에게 묻기">
+    <h2>보고에게 묻기</h2>
+    <p class="qa-note">이 보고나 우리 프로젝트에 대해 Claude에게 바로 물어볼 수 있어요. 항목 옆 "묻기"를 누르면 그 항목을 두고 이어서 묻고, 원문 기사도 읽어 답해요. 처음 한 번 Claude API 키를 넣으면 이 브라우저에만 저장돼요.</p>
+    <button id="ask-open" class="primary" type="button" onclick="if(window.hubBot)window.hubBot.open()">이 보고에 대해 묻기</button>
   </section>
 </div>
 <div class="tts-bar" id="tts-bar" role="region" aria-label="읽어주기 컨트롤">
@@ -758,114 +729,10 @@ setTimeout(function(){
         showLoadError('보고 목록을 불러오지 못했습니다. 연결을 확인하고 다시 시도해주세요.', loadIndex);
       });
   }
-  // ---- 김실장에게 묻기 ----
-  // 정적 페이지라 서버가 없다. 질문은 GitHub 이슈([daily-qa] 제목)로 등록되고,
-  // 김실장이 그 이슈에 "김실장 답변" 댓글을 달면 아래 목록에 표시된다.
-  var QA_REPO='kywood/kywood.github.io';
-  var qaInput=document.getElementById('qa-input');
-  var qaSend=document.getElementById('qa-send');
-  var qaRefresh=document.getElementById('qa-refresh');
-  var qaStatus=document.getElementById('qa-status');
-  var qaList=document.getElementById('qa-list');
-
-  function qaQuestionUrl(question, date){
-    var title='[daily-qa] '+date+' 질문';
-    var body='<!-- daily-qa -->\n질문 날짜: '+date+'\n\n'+question+
-      '\n\n---\n일일 보고 페이지에서 보낸 질문입니다. 김실장이 공개 보고 내용 범위에서 답합니다.';
-    return 'https://github.com/'+QA_REPO+'/issues/new?title='+
-      encodeURIComponent(title)+'&body='+encodeURIComponent(body);
-  }
-  function qaParseQuestion(body){
-    if(!body) return '';
-    return body
-      .replace(/<!--\s*daily-qa\s*-->/,'')
-      .replace(/^\s*질문 날짜:\s*\d{4}-\d{2}-\d{2}\s*/,'')
-      .replace(/\n---\n일일 보고 페이지에서 보낸 질문입니다\.[\s\S]*$/,'')
-      .trim();
-  }
-  function qaParseDate(title){
-    var m=/\[daily-qa\]\s*(\d{4}-\d{2}-\d{2})/.exec(title||'');
-    return m?m[1]:'';
-  }
-  qaSend.addEventListener('click',function(){
-    var q=(qaInput.value||'').trim();
-    if(!q){ qaStatus.textContent='질문을 먼저 써주세요.'; qaInput.focus(); return; }
-    if(!current){ qaStatus.textContent='보고를 불러온 뒤에 질문해주세요.'; return; }
-    window.open(qaQuestionUrl(q,current),'_blank','noopener');
-    qaStatus.textContent='GitHub에서 등록을 마쳐주세요. 답이 달리면 아래에 표시돼요.';
-  });
-  qaRefresh.addEventListener('click',function(){ loadQa(); });
-
-  function qaRender(items){
-    qaList.innerHTML='';
-    if(!items.length){
-      var p=document.createElement('p');
-      p.className='muted'; p.textContent='아직 질문이 없어요. 첫 질문을 남겨보세요.';
-      qaList.appendChild(p); return;
-    }
-    items.forEach(function(it){
-      var box=document.createElement('div'); box.className='qa-item';
-      var meta=document.createElement('div'); meta.className='qa-meta';
-      meta.textContent=(it.date?it.date+' 보고 질문':'질문')+
-        (it.answer?' · 답변 완료':' · 답변 대기 중');
-      box.appendChild(meta);
-      var q=document.createElement('p'); q.className='qa-q'; q.textContent=it.question;
-      box.appendChild(q);
-      if(it.answer){
-        var a=document.createElement('div'); a.className='qa-a'; a.textContent=it.answer;
-        box.appendChild(a);
-      }else{
-        var w=document.createElement('p'); w.className='qa-wait';
-        w.textContent='김실장이 확인 후 답을 달아요.';
-        box.appendChild(w);
-      }
-      var link=document.createElement('a');
-      link.href=it.url; link.target='_blank'; link.rel='noopener';
-      link.textContent='GitHub에서 보기';
-      box.appendChild(link);
-      qaList.appendChild(box);
-    });
-  }
-  function loadQa(){
-    qaStatus.textContent='';
-    fetchWithTimeout('https://api.github.com/repos/'+QA_REPO+
-        '/issues?state=all&per_page=30&sort=created&direction=desc')
-      .then(function(r){ if(!r.ok) throw httpError(r.status); return r.json(); })
-      .then(function(issues){
-        var qa=(Array.isArray(issues)?issues:[])
-          .filter(function(i){ return !i.pull_request && /^\[daily-qa\]/.test(i.title||''); })
-          .slice(0,5);
-        return Promise.all(qa.map(function(i){
-          var item={date:qaParseDate(i.title),question:qaParseQuestion(i.body),
-                    url:i.html_url,answer:null};
-          if(!i.comments) return item;
-          return fetchWithTimeout(i.comments_url+'?per_page=30')
-            .then(function(r){ return r.ok?r.json():[]; })
-            .then(function(comments){
-              (Array.isArray(comments)?comments:[]).forEach(function(c){
-                // 공개 저장소라 누구나 댓글을 달 수 있으니 저장소 주인·협업자 댓글만 답변으로 인정한다.
-                var trusted=/^(OWNER|MEMBER|COLLABORATOR)$/.test(c.author_association||'');
-                if(!item.answer && trusted && /^김실장 답변/.test((c.body||'').trim())){
-                  item.answer=c.body.trim().replace(/^김실장 답변[:：]?\s*/,'');
-                }
-              });
-              return item;
-            })
-            .catch(function(){ return item; });
-        }));
-      })
-      .then(qaRender)
-      .catch(function(){
-        qaList.innerHTML='';
-        var p=document.createElement('p'); p.className='muted';
-        p.textContent='질문 목록을 불러오지 못했어요. 잠시 뒤 새로고침해주세요.';
-        qaList.appendChild(p);
-      });
-  }
-  loadQa();
 
   loadIndex();
 })();
 </script>
+<script src="../bot.js" defer></script>
 </body>
 </html>
