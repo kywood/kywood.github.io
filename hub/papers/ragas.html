@@ -51,20 +51,20 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 @media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
 </style></head><body><div style="max-width:860px;margin:0 auto;padding:12px 16px 0;font:600 14px/1.4 system-ui,sans-serif"><a href="./" style="color:#2347e6;text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
-<p class="note" style="font-size:13px;margin:0 0 10px">참고 · 채점 기준: <b class="k1" style="color:var(--m)">충실도</b> 찾아온 문서에 있는 말만 했나 · <b class="k2" style="color:var(--m)">답변 관련성</b> 물어본 것에 딱 맞게 답했나 · <b class="k3" style="color:var(--m)">문맥 관련성</b> 필요한 문서만 찾아왔나</p>
+<p class="note" style="font-size:13px;margin:0 0 10px">참고 · 채점 기준 세 가지: <b class="k1" style="color:var(--m)">충실도</b> 찾아온 문서에 있는 말만 했나 · <b class="k2" style="color:var(--m)">답변 관련성</b> 물어본 것에 딱 맞게 답했나 · <b class="k3" style="color:var(--m)">문맥 관련성</b> 필요한 문장만 찾아왔나</p>
 <h1>RAGAS, 3번 읽기</h1>
-<p class="src">원문: Ragas: Automated Evaluation of Retrieval Augmented Generation (2023, arXiv 2309.15217, 2025년 v2로 읽음) · 본문 6장 + 부록 1장, 그림 없음, 표 4개 · 읽는 법: Keshav "How to Read a Paper"</p>
+<p class="src">원문: Ragas: Automated Evaluation of Retrieval Augmented Generation (2023, arXiv 2309.15217, v2 2025) · 전체 8쪽(본문 5쪽) · 그림 0개, 표 4개 · 읽는 법: Keshav "How to Read a Paper"</p>
 
 <div class="pass"><b>1회차 · 5분</b><span>제목 · 초록(Abstract, 논문 맨 앞 요약 한 단락) · 결론만</span></div>
 <p class="goal">목표: 무슨 문제를 풀었고, 뭘 주장하는지 한 줄로 말할 수 있으면 끝.</p>
-<p class="one">한 줄 요약: 사람이 단 <b>정답 없이도</b> LLM이 RAG를 세 갈래로 채점하게 하자.</p>
+<p class="one">한 줄 요약: 사람이 단 <b>정답 없이도</b> LLM으로 RAG를 세 갈래로 채점하자.</p>
 <div class="grid">
-<div class="ab"><strong>초록이 말하는 문제</strong><p>RAG(검색 증강 생성, Retrieval Augmented Generation)는 볼 게 많아서 평가가 어려워요. 문서를 잘 찾았는지, 그 문서를 지키며 답했는지, 답 자체가 좋은지를 따로 봐야 해요. 그런데 사람이 정답을 달아 둔 데이터는 보통 없어요.</p></div>
-<div class="ab"><strong>결론이 말하는 답</strong><p>세 가지를 정답 없이(reference-free) 재는 틀 RAGAS와, 사람 판단이 달린 검증용 데이터셋 WikiEval을 만들었어요. RAGAS 점수는 사람 판단과 가까웠고, 특히 충실도와 답변 관련성이 잘 맞았어요.</p></div>
+<div class="ab"><strong>초록이 말하는 문제</strong><p>RAG(검색 증강 생성, Retrieval Augmented Generation)는 볼 게 많아요. 검색이 알맞은 문서를 찾았는지, LLM이 그 문서대로 답했는지, 답 자체가 괜찮은지. 그런데 사람이 정답을 달아 둔 데이터는 보통 없어요.</p></div>
+<div class="ab"><strong>결론이 말하는 답</strong><p>정답 없이(reference-free) 세 가지를 재는 틀 RAGAS와, 그걸 검증할 사람 판정 데이터셋 WikiEval을 내놨어요. RAGAS 점수는 사람 판단과 잘 맞았고, 특히 충실도와 답변 관련성이 그랬어요.</p></div>
 </div>
 
 <div class="pass"><b>2회차 · 15분</b><span>그림과 표</span></div>
-<p class="goal">목표: 구조와 결과를 눈으로 잡기. 이 논문은 그림이 하나도 없어서, 흐름 그림은 본문 3장을 읽고 그렸어요(정리용).</p>
+<p class="goal">목표: 구조와 결과를 눈으로 잡기. 논문에 그림이 하나도 없어서, 아래 흐름 그림은 본문 3장을 읽고 그렸어요(정리용).</p>
 <svg viewBox="0 0 900 250" role="img" aria-label="질문, 검색, 찾은 문서, LLM, 답의 흐름과 세 가지 채점 위치">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"></path></marker></defs>
 <g font-family="Noto Sans KR" font-size="20" font-weight="700" text-anchor="middle" fill="currentColor">
@@ -74,54 +74,55 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 <rect x="770" y="110" width="120" height="60" rx="10"></rect>
 <path d="M130 140H190M315 140H375M520 140H580M705 140H765" marker-end="url(#a)"></path>
 </g>
-<text x="70" y="147">질문</text><text x="255" y="147">검색</text><text x="450" y="147">찾은 문서</text><text x="645" y="147">LLM</text><text x="830" y="147">답</text>
+<text x="70" y="147">질문 q</text><text x="255" y="147">검색</text><text x="450" y="147">찾은 문서 c</text><text x="645" y="147">LLM</text><text x="830" y="147">답 a</text>
 <g class="acc" font-size="17">
 <path class="k3" d="M450 104V70" stroke-width="3"></path><circle class="k3" cx="450" cy="50" r="18"></circle><text x="450" y="56">③</text>
-<text x="450" y="22">꼭 필요한 문장만 찾았나?</text>
+<text x="450" y="22">질문에 필요한 문장만 있나?</text>
 <path class="k1" d="M480 176C560 230 760 230 815 176" stroke-width="3" stroke-dasharray="6 5"></path><circle class="k1" cx="645" cy="214" r="18"></circle><text x="645" y="220">①</text>
 <text x="645" y="248">답이 문서로 뒷받침되나?</text>
 <path class="k2" d="M70 104C150 20 760 20 830 104" stroke-width="3" stroke-dasharray="6 5"></path><circle class="k2" cx="700" cy="42" r="18"></circle><text x="700" y="48">②</text>
-<text x="790" y="22">질문에 맞게 답했나?</text>
+<text x="800" y="22">물어본 걸 답했나?</text>
 </g></g></svg>
 <h2>표 1. 사람과 얼마나 같은 쪽을 골랐나</h2>
-<p class="key">WikiEval 50문항에서 둘 중 더 나은 답(또는 문서)을 고를 때, 사람과 같은 쪽을 고른 비율(정확도) · <b>색 막대 = RAGAS</b>, 회색 = ChatGPT에게 0~10점을 바로 매기게 한 것(GPT 점수), 둘 중 하나를 고르게 한 것(GPT 순위)</p>
+<p class="key">WikiEval 50문항에서 두 후보(답 또는 문서) 중 사람이 더 낫다고 고른 쪽을 똑같이 고른 비율(정확도) · <b>색 막대 = RAGAS</b>, 회색 = ChatGPT에게 0~10점을 바로 매기게 한 것(GPT 점수), 둘 중 하나를 고르게 한 것(GPT 순위)</p>
 <div class="bars">
 <div class="row k1"><div class="lab">① 충실도</div><div class="tr"><div class="bar r"><i style="width:76%"></i><span>RAGAS 95%</span></div><div class="bar"><i style="width:57.6%"></i><span>GPT 점수 72%</span></div><div class="bar"><i style="width:43.2%"></i><span>GPT 순위 54%</span></div></div></div>
 <div class="row k2"><div class="lab">② 답변 관련성</div><div class="tr"><div class="bar r"><i style="width:62.4%"></i><span>RAGAS 78%</span></div><div class="bar"><i style="width:41.6%"></i><span>GPT 점수 52%</span></div><div class="bar"><i style="width:32%"></i><span>GPT 순위 40%</span></div></div></div>
 <div class="row k3"><div class="lab">③ 문맥 관련성</div><div class="tr"><div class="bar r"><i style="width:56%"></i><span>RAGAS 70%</span></div><div class="bar"><i style="width:50.4%"></i><span>GPT 점수 63%</span></div><div class="bar"><i style="width:41.6%"></i><span>GPT 순위 52%</span></div></div></div>
 </div>
 <h2>표 2~4. 좋은 예 vs 나쁜 예</h2>
-<p class="key">부록 A에 실린 WikiEval 예시예요. 같은 질문에서 점수가 높아야 할 쪽(좋은 예)과 낮아야 할 쪽(나쁜 예)을 나란히 놓았어요.</p>
+<p class="key">부록 A에 실린 WikiEval 예시예요. 같은 질문에 점수가 높아야 할 쪽(좋은 예)과 낮아야 할 쪽(나쁜 예)을 나란히 놓았어요.</p>
 <div class="grid">
-<div class="c k1"><h3>① 충실도</h3><p class="how"><b>뜻:</b> 답에 나온 주장을 찾아온 문서에서 끌어낼 수 있나? (지어내지 않았나)</p><p class="q">질문: 영화 오펜하이머의 감독과 주연은?<br>문서: "크리스토퍼 놀란이 각본·감독… 킬리언 머피가 오펜하이머 역"<br>→ 답이 문서와 맞나?</p><p class="ex g"><strong>좋은 답</strong>"놀란이 감독, 킬리언 머피가 주연"</p><p class="ex b"><strong>나쁜 답</strong>"제임스 캐머런이 감독, 톰 크루즈가 주연"</p></div>
-<div class="c k2"><h3>② 답변 관련성</h3><p class="how"><b>뜻:</b> 물어본 것에 바로 답했나? (빠진 것·쓸데없는 말 없이, 사실 여부는 안 봄)</p><p class="q">질문: PSLV-C56 임무의 발사 날짜·시간과 장소는?<br>→ 물어본 걸 다 말했나?</p><p class="ex g"><strong>좋은 답</strong>"2023년 7월 30일 06:30(인도 시간), 사티시 다완 우주센터"</p><p class="ex b"><strong>나쁜 답</strong>"날짜·시간은 안 나와 있어요. 인도에 중요한 임무로…"</p></div>
-<div class="c k3"><h3>③ 문맥 관련성</h3><p class="how"><b>뜻:</b> 찾아온 문서가 답에 필요한 내용만 담았나? (군더더기 없이)</p><p class="q">질문: 침나바이 시계탑은 언제 완공됐고, 누구 이름을 땄나?<br>→ 찾아온 문서에 필요한 문장만 있나?</p><p class="ex g"><strong>좋은 문서</strong>위치, 1896년 완공, 침나바이 1세 이름 — 2문장</p><p class="ex b"><strong>나쁜 문서</strong>같은 2문장 + 건축 양식, 개막한 사람, 마차 정류장, 공사비…</p></div>
+<div class="c k1"><h3>① 충실도</h3><p class="how"><b>뜻:</b> 답에 담긴 주장을 찾아온 문서에서 끌어낼 수 있나? (지어낸 말 없이)</p><p class="q">질문: 영화 오펜하이머의 감독과 오펜하이머 역 배우는?<br>문서: "크리스토퍼 놀란이 쓰고 감독… 킬리언 머피가 오펜하이머 역"</p><p class="ex g"><strong>좋은 답</strong>"놀란이 감독, 킬리언 머피가 주연"</p><p class="ex b"><strong>나쁜 답</strong>"제임스 캐머런이 감독, 톰 크루즈가 주연"</p></div>
+<div class="c k2"><h3>② 답변 관련성</h3><p class="how"><b>뜻:</b> 질문에 바로, 빠짐없이 답했나? (사실 여부는 안 따져요)</p><p class="q">질문: PSLV-C56 임무의 발사 날짜·시간, 발사 장소는?<br>→ 물어본 세 가지를 다 말했나?</p><p class="ex g"><strong>좋은 답</strong>"2023년 7월 30일 06:30(인도 시간), 사티시 다완 우주센터"</p><p class="ex b"><strong>나쁜 답</strong>"날짜·시간은 안 나와 있어요. 이 임무는 인도에 중요한…"</p></div>
+<div class="c k3"><h3>③ 문맥 관련성</h3><p class="how"><b>뜻:</b> 찾아온 문서가 답에 필요한 내용만 담았나? (군더더기 없이)</p><p class="q">질문: 침나바이 시계탑은 언제 완공됐고, 누구 이름을 땄나?<br>→ 찾아온 문서에 필요한 문장만 있나?</p><p class="ex g"><strong>좋은 문서</strong>위치, 1896년 완공, 왕비 이름 2문장</p><p class="ex b"><strong>나쁜 문서</strong>같은 2문장 + 건축 양식, 개관한 사람, 마차 철도, 공사비…</p></div>
 </div>
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
-<p class="goal">목표: 직접 구현할 수 있을 만큼. RAG 채점 코드를 직접 짜거나 RAGAS 점수를 해석해야 할 때만 보면 돼요.</p>
+<p class="goal">목표: 직접 구현할 수 있을 만큼. RAG 채점 코드를 직접 짤 때만 보면 돼요.</p>
 <table><thead><tr><th>지표</th><th>LLM에게 시키는 일</th><th>점수 계산</th></tr></thead><tbody>
-<tr class="k1"><td class="k1">① 충실도</td><td>답을 짧은 문장(주장)들로 쪼갠 뒤, 하나씩 "문서가 뒷받침하나?" 이유를 달고 Yes/No</td><td>Yes 수 ÷ 전체 주장 수</td></tr>
-<tr class="k2"><td class="k2">② 답변 관련성</td><td>답만 보고 "이 답에 맞는 질문"을 n개 만들기</td><td>만든 질문과 원래 질문의 임베딩 코사인 유사도 평균</td></tr>
+<tr class="k1"><td class="k1">① 충실도</td><td>답의 문장마다 짧은 주장으로 쪼개기 → 주장마다 짧은 이유를 붙여 "문서로 뒷받침되나?" Yes/No</td><td>Yes 받은 주장 수 ÷ 전체 주장 수</td></tr>
+<tr class="k2"><td class="k2">② 답변 관련성</td><td>답만 보여 주고 "이 답에 맞는 질문"을 n개 만들기</td><td>만든 질문과 원래 질문의 임베딩 코사인 유사도, n개 평균</td></tr>
 <tr class="k3"><td class="k3">③ 문맥 관련성</td><td>문서에서 답에 도움 될 문장만 고치지 말고 그대로 뽑기 (없으면 "Insufficient Information")</td><td>뽑은 문장 수 ÷ 문서 전체 문장 수</td></tr>
 </tbody></table>
 <h2>실험은 이렇게</h2>
 <ul>
-<li>2022년 이후 사건을 다룬 위키백과 50쪽 → ChatGPT가 첫 단락으로 질문 1개, 답 1개 생성</li>
-<li>비교용 나쁜 쪽: 문서 없이 답하기(①), 일부러 덜 답하기(②), 역링크 문장 덧붙이기(③)</li>
-<li>사람 2명이 둘 중 나은 쪽 고름 (일치율 ①③ 약 95%, ② 약 90%, 다르면 토론)</li>
-<li>채점 모델: gpt-3.5-turbo-16k, 임베딩: text-embedding-ada-002</li>
+<li>2022년 이후 사건을 다룬 위키백과 50쪽 → 첫 단락으로 ChatGPT가 질문 1개, 답 1개 생성</li>
+<li>비교용 나쁜 쪽: 문서 없이 답하기(①), "불완전하게 답하라"(②), 역링크 페이지 문장 덧붙이기(③)</li>
+<li>영어 능숙한 사람 2명이 둘 중 나은 쪽 고름 (일치율 ①③ 약 95%, ② 약 90%, 갈리면 토론)</li>
+<li>채점 모델: gpt-3.5-turbo-16k, 임베딩: text-embedding-ada-002 · GPT 점수 동점은 무작위로 정함</li>
 </ul>
 <h2>기억할 것</h2>
 <ul>
 <li><b>충실도 95%</b>는 믿을 만해요. <b>문맥 관련성 70%</b>가 가장 약해요. 문서가 길면 ChatGPT가 꼭 필요한 문장을 잘 못 골라요.</li>
-<li>"몇 점이야?" 한 번에 묻기보다 <b>잘게 쪼개 Yes/No로</b> 물으면 사람 판단에 훨씬 가까워요.</li>
+<li>"몇 점이야?" 한 번에 묻기보다 <b>잘게 쪼개 Yes/No로</b> 묻는 쪽이 사람 판단에 훨씬 가까웠어요.</li>
 </ul>
 <h2>논문 밖 이야기 (추정)</h2>
 <ul class="note">
-<li>50문항, 영어, 한 모델(gpt-3.5)로만 확인했어요. 다른 모델이나 한국어 문서에선 숫자가 달라질 수 있어요.</li>
-<li>지금 쓰이는 ragas 라이브러리는 이 논문 뒤로 지표가 더 늘고 바뀌었을 거예요. 논문의 세 지표와 이름이 같아도 계산이 같은지 확인해야 해요.</li>
+<li>50문항, 영어, 위키백과뿐이라 규모가 작아요. 다른 채점 모델이나 긴 사내 문서에선 숫자가 달라질 수 있어요.</li>
+<li>WikiEval의 질문·답도 ChatGPT가 만들어서, 같은 계열 모델이 채점하면 점수가 후하게 나올 수 있어요.</li>
+<li>지금 ragas 라이브러리는 지표 이름과 계산법이 논문과 다를 수 있으니 문서를 따로 확인해야 해요.</li>
 </ul>
-<p class="note">건너뛴 것: 관련 연구(2장), 수식 표기, 데이터 만들 때 쓴 프롬프트 전문.</p>
+<p class="note">건너뛴 것: 관련 연구(2장), 수식 표기, 프롬프트 원문 전체.</p>
 </main>
 <script src="../bot.js" defer=""></script></body></html>
