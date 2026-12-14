@@ -45,13 +45,48 @@
   var rootScheme = getComputedStyle(document.documentElement).colorScheme;
   host.style.colorScheme = (!rootScheme || rootScheme === 'normal') ? 'light dark' : rootScheme;
   var sh = host.attachShadow({mode: 'open'});
-  var ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+  // 묻기 아이콘: 고리 계기판(E)을 자이로처럼 돌린다(12/14 사용자 선택). 바깥 눈금은 평면에서 천천히 돌고,
+  // 가운데 고리와 안쪽 고리는 세로축으로 엇갈려 돈다(한쪽이 옆으로 설 때 다른 쪽은 정면). 움직임은 CSS만 쓴다.
+  var hudN = 0;
+  function hudArc(r, a0, a1) {
+    var p = function (a) { a = (a - 90) * Math.PI / 180; return (24 + r * Math.cos(a)).toFixed(2) + ' ' + (24 + r * Math.sin(a)).toFixed(2); };
+    return 'M' + p(a0) + 'A' + r + ' ' + r + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + p(a1);
+  }
+  var HUD_TICKS = (function () {
+    var o = '';
+    for (var i = 0; i < 48; i++) {
+      var a = (i * 7.5 - 90) * Math.PI / 180, l = i % 6 === 0 ? 3.7 : 2.2;
+      o += '<line x1="' + (24 + 20.5 * Math.cos(a)).toFixed(2) + '" y1="' + (24 + 20.5 * Math.sin(a)).toFixed(2) + '" x2="' + (24 + (20.5 - l) * Math.cos(a)).toFixed(2) + '" y2="' + (24 + (20.5 - l) * Math.sin(a)).toFixed(2) + '"/>';
+    }
+    return o;
+  })();
+  function hudIcon(size) {
+    var id = 'hud' + (hudN++);
+    return '<svg class="hud" width="' + size + '" height="' + size + '" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+      '<defs><radialGradient id="' + id + 'b" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#0d2a3a"/><stop offset="1" stop-color="#050d16"/></radialGradient>' +
+      '<filter id="' + id + 'g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
+      '<circle cx="24" cy="24" r="23.5" fill="url(#' + id + 'b)"/><circle cx="24" cy="24" r="23" fill="none" stroke="#5ff2ff" stroke-opacity=".55" stroke-width=".8"/>' +
+      '<g filter="url(#' + id + 'g)" fill="none">' +
+      '<g class="h-tk" stroke="#5ff2ff" stroke-opacity=".75" stroke-width=".9">' + HUD_TICKS + '</g>' +
+      '<g class="h-ya"><g class="h-sp"><path d="' + hudArc(16, 0, 250) + '" stroke="#2bd4c8" stroke-opacity=".6" stroke-width="3.2"/><path d="' + hudArc(16, 280, 330) + '" stroke="#ffb547" stroke-width="1.5"/></g></g>' +
+      '<g class="h-yb"><circle cx="24" cy="24" r="11.5" stroke="#5ff2ff" stroke-width="1.6"/><g class="h-sp2"><path d="' + hudArc(11.5, 0, 70) + '" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></g></g>' +
+      '<circle class="h-dot" cx="24" cy="24" r="2.8" fill="#e8feff"/></g></svg>';
+  }
   sh.innerHTML = '<style>' +
     ':host{--bg:light-dark(#ffffff,#0e1424);--zone:light-dark(#f2f4fa,#161e33);--ink:light-dark(#121a2e,#e6eaf5);--mut:light-dark(#5b6478,#98a2ba);--line:light-dark(#e1e5ef,#263052);--acc:light-dark(#2347e6,#6d8cff);--day:light-dark(#d9411f,#ff7a5c);--daybg:light-dark(#fdeee9,#2a1a20);--accbg:light-dark(#e8edff,#1d2a5c);--ok:light-dark(#1e9a5a,#2fae6b);--warn:light-dark(#fff4dc,#3a2f12);--warnink:light-dark(#6b4a00,#f2d58a);' +
     'font:15px/1.55 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink)}' +
     '*{box-sizing:border-box;min-width:0}button,input,textarea{font:inherit;color:inherit}' +
     ':focus-visible{outline:3px solid var(--acc);outline-offset:2px}' +
-    '.fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom) + var(--lift,0px));z-index:45;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:99px;background:light-dark(#2347e6,#4d6dff);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(20,40,140,.35);transition:bottom .2s}' +
+    '.fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom) + var(--lift,0px));z-index:45;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;color:#dffcff;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:bottom .2s}' +
+    '.fab .ring{display:block;line-height:0;border-radius:50%;box-shadow:0 0 18px rgba(95,242,255,.45),0 6px 16px rgba(0,0,0,.35);transition:transform .15s}' +
+    '.fab:active .ring{transform:scale(.94)}' +
+    '.fab:focus-visible{outline:none}.fab:focus-visible .ring{box-shadow:0 0 0 3px light-dark(#2347e6,#9fb2ff),0 0 18px rgba(95,242,255,.45)}' +
+    '.fab .lbl{font-size:12px;font-weight:700;letter-spacing:.02em;padding:2px 9px;border-radius:9px;background:#06111b;border:1px solid rgba(95,242,255,.5)}' +
+    '.hud{display:block}.hud g{transform-box:view-box;transform-origin:24px 24px}' +
+    '.h-tk{animation:hspin 19.2s linear infinite}.h-sp{animation:hspin 4.8s linear infinite reverse}.h-sp2{animation:hspin 2.4s linear infinite}' +
+    '.h-ya{animation:hyaw 4.8s ease-in-out infinite}.h-yb{animation:hyaw 4.8s ease-in-out -1.2s infinite reverse}' +
+    '.h-dot{transform-box:view-box;transform-origin:24px 24px;animation:hdot 2.4s ease-in-out infinite}' +
+    '@keyframes hspin{to{transform:rotate(360deg)}}@keyframes hyaw{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}@keyframes hdot{50%{transform:scale(1.25)}}' +
     '.fab[hidden]{display:none}' +
     '.dim{position:fixed;inset:0;background:rgba(10,14,30,.45);z-index:46}' +
     '.panel{position:fixed;z-index:47;background:var(--bg);display:flex;flex-direction:column;left:0;right:0;bottom:0;top:max(48px,8vh);border-radius:18px 18px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.2);padding-bottom:env(safe-area-inset-bottom)}' +
@@ -108,9 +143,11 @@
     '.menu{position:absolute;right:10px;top:54px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);display:flex;flex-direction:column;z-index:2;min-width:160px}' +
     '.menu button{border:0;background:none;text-align:left;padding:12px 14px;cursor:pointer;min-height:44px}' +
     '.menu button:hover{background:var(--zone)}' +
-    '@media(prefers-reduced-motion:reduce){.fab{transition:none}}' +
+    '.think{align-self:flex-start;display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border-radius:99px;background:var(--zone);font-size:13px;color:var(--mut)}' +
+    '.think b{color:var(--ink);font-weight:600}.think .sec{font-variant-numeric:tabular-nums}' +
+    '@media(prefers-reduced-motion:reduce){.fab,.fab .ring{transition:none}.hud g,.h-dot{animation:none!important}}' +
     '</style>' +
-    '<button class="fab" type="button" id="fab" aria-haspopup="dialog">' + ICON + '<span>묻기</span></button>' +
+    '<button class="fab" type="button" id="fab" aria-haspopup="dialog"><span class="ring">' + hudIcon(58) + '</span><span class="lbl">묻기</span></button>' +
     '<div class="dim" id="dim" hidden></div>' +
     '<section class="panel" id="panel" role="dialog" aria-modal="false" aria-label="묻기" hidden>' +
     ' <div class="head"><b>묻기</b><span class="chip">읽기 전용</span><button class="ib" type="button" id="more" aria-label="메뉴" aria-expanded="false">⋯</button><button class="ib" type="button" id="close" aria-label="닫기">✕</button></div>' +
@@ -486,9 +523,10 @@
     var acc = {in: 0, out: 0, cr: 0, cw: 0, s: 0};
     var sources = [];
     var addSrc = function (url, title) { if (/^https?:\/\//.test(url || '') && !sources.some(function (x) { return x.url === url; })) sources.push({url: url, title: title || hostOf(url)}); };
-    var wait = add('tool run', '생각하는 중');
+    var wait = thinking();
     try {
       for (var round = 0; round < MAX_ROUNDS; round++) {
+        if (round) wait.set(acc.s ? '웹에서 찾은 것 정리하는 중' : '생각하는 중');
         var res = await callClaude();
         costOf(res.usage, acc);
         convo.push({role: 'assistant', content: res.content});
@@ -497,14 +535,14 @@
           if (b.type === 'text' && b.citations) b.citations.forEach(function (c) { addSrc(c.url, c.title); });
           if (b.type === 'server_tool_use' && b.name === 'web_search') add('tool', '웹 검색: ' + esc((b.input && b.input.query) || ''));
         });
-        if (res.stop_reason === 'refusal') { wait.remove(); add('m err', '이 질문에는 답할 수 없다고 해요. 다르게 물어봐 주세요.'); break; }
+        if (res.stop_reason === 'refusal') { wait.stop(); add('m err', '이 질문에는 답할 수 없다고 해요. 다르게 물어봐 주세요.'); break; }
         if (res.stop_reason === 'pause_turn') continue;
         var uses = res.content.filter(function (b) { return b.type === 'tool_use'; });
         if (res.stop_reason === 'tool_use' && uses.length) {
           var results = await Promise.all(uses.map(async function (b) {
             var f = RUN[b.name];
             var line = add('tool run', esc(TOOL_LABEL[b.name] ? TOOL_LABEL[b.name](b.input || {}) : b.name));
-            box().appendChild(wait);
+            box().appendChild(wait); wait.set(DOING[b.name] || '찾아보는 중');
             try {
               if (!f) throw new Error('없는 도구: ' + b.name);
               var out = await f(b.input || {});
@@ -518,7 +556,7 @@
           convo.push({role: 'user', content: results});
           continue;
         }
-        wait.remove();
+        wait.stop();
         var txt = res.content.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
         if (res.stop_reason === 'max_tokens') txt += '\n\n(답이 길어 중간에 끊겼어요)';
         var el = add('m a', md(txt || '답이 비어 있어요.'));
@@ -526,17 +564,28 @@
         el.insertAdjacentHTML('beforeend', '<span class="cost">' + (acc.s ? '웹 검색 ' + acc.s + '번 포함 · ' : '') + won(acc) + (res.model && res.model !== MODEL ? ' · ' + esc(res.model) : '') + '</span>');
         break;
       }
-      if (round >= MAX_ROUNDS) { wait.remove(); add('m err', '찾아볼 게 너무 많아 멈췄어요. 범위를 좁혀 다시 물어봐 주세요.'); convo.length = startLen; lastScopeSent = ''; }
+      if (round >= MAX_ROUNDS) { wait.stop(); add('m err', '찾아볼 게 너무 많아 멈췄어요. 범위를 좁혀 다시 물어봐 주세요.'); convo.length = startLen; lastScopeSent = ''; }
     } catch (e) {
-      wait.remove();
+      wait.stop();
       add('m err', esc(e.message || String(e)));
       convo.length = startLen; lastScopeSent = ''; // 실패한 질문은 대화에서 빼서 다음 질문이 깨지지 않게 한다
       if (e.status === 401) store.del(K.key);
     } finally {
-      busy = false; $('send').disabled = false; $('msgs').scrollTop = $('msgs').scrollHeight;
+      wait.stop(); busy = false; $('send').disabled = false; $('msgs').scrollTop = $('msgs').scrollHeight;
     }
   }
   function box() { return $('msgs'); }
+  // 생각 중 표시: 자이로 아이콘이 돌고, 지금 하는 일과 지난 초가 바뀐다.
+  function thinking() {
+    var el = add('think', hudIcon(30) + '<span><b class="what">생각하는 중</b> · <span class="sec">0초</span></span>');
+    el.setAttribute('role', 'status');
+    var t0 = Date.now(), sec = el.querySelector('.sec');
+    var tick = setInterval(function () { sec.textContent = Math.floor((Date.now() - t0) / 1000) + '초'; }, 1000);
+    el.set = function (w) { el.querySelector('.what').textContent = w; };
+    el.stop = function () { clearInterval(tick); el.remove(); };
+    return el;
+  }
+  var DOING = {read_daily_report: '보고 읽는 중', list_daily_reports: '보고 찾는 중', get_issue: '이슈·PR 보는 중', list_items: '이슈·PR 보는 중', get_overview: '상황판 보는 중', search_github: 'GitHub 찾는 중'};
 
   // ---------- 이벤트 ----------
   $('fab').addEventListener('click', function () { open(); });
