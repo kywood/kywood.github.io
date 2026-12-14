@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src data:; base-uri 'none'; form-action 'none'"><meta name="robots" content="noindex, nofollow">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAGAS, 3번에 나눠 읽기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff,#16181c);
+  --text: light-dark(#2b2f36,#e4e6ea);
+  --muted: light-dark(#6b7280,#9aa1ab);
+  --line: light-dark(#e5e7eb,#30343b);
+  --band: light-dark(#f3f4f6,#22262c);
+  --card: light-dark(#ffffff,#1c1f24);
+  --accent: light-dark(#0F766E,#2dd4bf);
+  --c1: light-dark(#0F766E,#2dd4bf);
+  --c2: light-dark(#C2410C,#fb923c);
+  --c3: light-dark(#4338CA,#a5b4fc);
+  --grey: light-dark(#9ca3af,#5b616b);
+  --good: light-dark(#15803d,#4ade80);
+  --bad: light-dark(#b91c1c,#f87171);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1.7;font-size:16px}
+main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+.note{font-size:13px;color:var(--muted);margin:0 0 18px}
+h1{font-size:30px;margin:0 0 6px;line-height:1.3}
+.meta{font-size:13px;color:var(--muted);margin:0 0 30px}
+.pass{display:flex;align-items:center;gap:12px;background:var(--band);border-radius:10px;padding:12px 16px;margin:40px 0 14px}
+.pass h2{margin:0;font-size:19px}
+.badge{background:var(--accent);color:light-dark(#fff,#0b1412);font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.goal{color:var(--muted);font-size:14px;margin:0 0 16px}
+.big{font-size:22px;font-weight:500;margin:10px 0 20px;line-height:1.5}
+.big b{color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h3{margin:0 0 8px;font-size:15px}
+.card p{margin:0 0 8px}
+.card p:last-child{margin-bottom:0}
+h3.sec{font-size:17px;margin:28px 0 10px}
+.small{font-size:13px;color:var(--muted)}
+svg text{font-family:"Noto Sans KR",system-ui,sans-serif}
+.diagram{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card)}
+.bars .group{margin:0 0 18px}
+.bars .gname{font-weight:700;font-size:15px;margin:0 0 6px}
+.row{display:grid;grid-template-columns:110px 1fr 44px;align-items:center;gap:10px;margin:4px 0;font-size:14px}
+.track{background:var(--band);border-radius:6px;height:18px;overflow:hidden}
+.fill{height:100%;border-radius:6px;background:var(--grey)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.ex{border:1px solid var(--line);border-top:4px solid var(--grey);border-radius:10px;padding:16px;margin:0 0 16px;background:var(--card)}
+.ex.k1{border-top-color:var(--c1)} .ex.k2{border-top-color:var(--c2)} .ex.k3{border-top-color:var(--c3)}
+.ex h4{margin:0 0 6px;font-size:16px}
+.mean{margin:0 0 10px;font-size:14px}
+.q{background:var(--band);border-radius:8px;padding:10px 12px;margin:0 0 10px;font-size:14px}
+.good,.bad{border-radius:8px;padding:10px 12px;margin:8px 0 0;font-size:14px}
+.good{border:2px solid var(--good)}
+.bad{border:2px dashed var(--bad)}
+.good b{color:var(--good)} .bad b{color:var(--bad)}
+.ctx{font-size:13px;color:var(--muted);margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+th{background:var(--band);font-weight:700}
+td.k1{color:var(--c1);font-weight:700;border-left:4px solid var(--c1)}
+td.k2{color:var(--c2);font-weight:700;border-left:4px solid var(--c2)}
+td.k3{color:var(--c3);font-weight:700;border-left:4px solid var(--c3)}
+ul{padding-left:20px;margin:8px 0}
+li{margin:4px 0}
+.guess{border:1px dashed var(--line);border-radius:10px;padding:12px 16px;background:var(--card)}
+.tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:6px}
+.t1{color:var(--c1);font-weight:700} .t2{color:var(--c2);font-weight:700} .t3{color:var(--c3);font-weight:700}
+.skip{font-size:13px;color:var(--muted);margin-top:36px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body><div style="max-width:860px;margin:0 auto;padding:12px 16px 0;font:600 14px/1.4 system-ui,sans-serif"><a href="./" style="color:#2347e6;text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
+<main>
+
+<p class="note">Note · RAG(Retrieval Augmented Generation) = 문서를 찾아 붙인 뒤 답하는 방식 · 참조 없는 평가(reference-free) = 사람이 써 둔 정답 없이 매기는 점수 · 충실성(faithfulness) = 문서에 있는 말만 함 · 답변 관련성(answer relevance) = 물은 것에 딱 맞게 답함 · 문맥 관련성(context relevance) = 찾아온 문서에 군더더기가 적음 · WikiEval = 이 논문이 만든, 사람이 판정한 시험 데이터</p>
+
+<h1>RAGAS, 3번에 나눠 읽기</h1>
+<p class="meta">원제: Ragas: Automated Evaluation of Retrieval Augmented Generation · 2023 (v2: 2025년 4월) · arXiv 2309.15217 · 8쪽, 그림 0개, 표 4개 · 읽는 방법: Keshav, How to Read a Paper</p>
+
+<!-- PASS 1 -->
+<div class="pass"><span class="badge">1번째 · 5분</span><h2>제목, 초록, 결론만 읽기</h2></div>
+<p class="goal">목표: 이 논문이 어떤 문제를 풀고 무엇을 주장하는지 한 문장으로 말할 수 있으면 끝.</p>
+
+<p class="big">한 줄 요약: <b>정답지 없이 LLM에게 작은 질문 세 가지를 물어 RAG 시스템을 채점한다</b></p>
+
+<div class="two">
+  <div class="card">
+    <h3>문제 (초록에서)</h3>
+    <p>RAG 시스템은 "문서 찾기"와 "답 쓰기" 두 부분으로 되어 있어서, 잘 됐는지 보려면 여러 면을 따로 봐야 한다.</p>
+    <p>찾아온 문서가 알맞은지, 답이 그 문서를 지키는지, 답 자체가 좋은지. 그런데 이걸 매기려면 보통 사람이 만든 정답이 필요해서 느리고 비싸다.</p>
+  </div>
+  <div class="card">
+    <h3>답 (결론에서)</h3>
+    <p>세 가지 점수를 정했다: <span class="t1">충실성</span>, <span class="t2">답변 관련성</span>, <span class="t3">문맥 관련성</span>. 셋 다 정답 없이 LLM에게 물어서 계산한다.</p>
+    <p>확인용으로 사람이 판정한 데이터 WikiEval도 만들었다. 시험해 보니 RAGAS 점수가 사람 판단과 잘 맞았고, 특히 충실성과 답변 관련성에서 잘 맞았다.</p>
+  </div>
+</div>
+
+<!-- PASS 2 -->
+<div class="pass"><span class="badge">2번째 · 15분</span><h2>그림과 표 보기</h2></div>
+<p class="goal">목표: 방법이 어떻게 굴러가는지 그림 하나로, 결과가 얼마나 좋은지 막대 하나로 이해하기.</p>
+
+<h3 class="sec">어떻게 동작하나</h3>
+<p class="small">논문에는 그림이 없다. 아래 그림은 본문 3장 설명을 보고 새로 그린 것이다.</p>
+<div class="diagram">
+<svg viewBox="0 0 820 430" width="100%" role="img" aria-label="RAGAS 동작 흐름">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"></path>
+    </marker>
+  </defs>
+  <style>
+    .bx{fill:light-dark(#f3f4f6,#262a31);stroke:light-dark(#d1d5db,#3a3f47)}
+    .tx{fill:light-dark(#2b2f36,#e4e6ea);font-size:14px}
+    .sm{fill:light-dark(#6b7280,#9aa1ab);font-size:12px}
+    .ln{stroke:#9ca3af;stroke-width:1.6;fill:none}
+    .s1{stroke:light-dark(#0F766E,#2dd4bf)} .f1{fill:light-dark(#0F766E,#2dd4bf)}
+    .s2{stroke:light-dark(#C2410C,#fb923c)} .f2{fill:light-dark(#C2410C,#fb923c)}
+    .s3{stroke:light-dark(#4338CA,#a5b4fc)} .f3{fill:light-dark(#4338CA,#a5b4fc)}
+    .mb{fill:light-dark(#ffffff,#1c1f24);stroke-width:2}
+    .wt{fill:#ffffff;font-size:13px;font-weight:700}
+  </style>
+
+  <!-- RAG pipeline -->
+  <text class="sm" x="20" y="22">평가 대상: 보통의 RAG 흐름</text>
+  <rect class="bx" x="20" y="34" width="180" height="50" rx="8"></rect>
+  <text class="tx" x="110" y="64" text-anchor="middle">질문 q</text>
+  <rect class="bx" x="320" y="34" width="180" height="50" rx="8"></rect>
+  <text class="tx" x="410" y="58" text-anchor="middle">찾아온 문서 c(q)</text>
+  <text class="sm" x="410" y="76" text-anchor="middle">검색 결과</text>
+  <rect class="bx" x="620" y="34" width="180" height="50" rx="8"></rect>
+  <text class="tx" x="710" y="58" text-anchor="middle">생성된 답 a(q)</text>
+  <text class="sm" x="710" y="76" text-anchor="middle">LLM이 씀</text>
+  <path class="ln" d="M200 59 H318" marker-end="url(#ar)"></path>
+  <path class="ln" d="M500 59 H618" marker-end="url(#ar)"></path>
+
+  <text class="sm" x="20" y="122">채점: 정답 없이 LLM(gpt-3.5-turbo-16k)에게 묻는다</text>
+
+  <!-- metric 1 -->
+  <rect class="mb s1" x="20" y="135" width="250" height="275" rx="10"></rect>
+  <circle class="f1" cx="44" cy="160" r="13"></circle><text class="wt" x="44" y="165" text-anchor="middle">1</text>
+  <text class="tx" x="66" y="165" font-weight="700">충실성</text>
+  <text class="sm" x="36" y="194">답 a(q)를</text>
+  <text class="tx" x="36" y="214">짧은 문장(주장)으로 쪼갬</text>
+  <path class="ln s1" d="M145 224 V246" marker-end="url(#ar)"></path>
+  <text class="tx" x="36" y="268">주장마다 문서에서</text>
+  <text class="tx" x="36" y="288">나오는지 예/아니오</text>
+  <path class="ln s1" d="M145 298 V320" marker-end="url(#ar)"></path>
+  <text class="sm" x="36" y="342">점수</text>
+  <text class="tx f1" x="36" y="366" font-weight="700">"예" 개수 ÷ 주장 개수</text>
+  <text class="sm" x="36" y="396">쓰는 재료: 답 + 문서</text>
+
+  <!-- metric 2 -->
+  <rect class="mb s2" x="285" y="135" width="250" height="275" rx="10"></rect>
+  <circle class="f2" cx="309" cy="160" r="13"></circle><text class="wt" x="309" y="165" text-anchor="middle">2</text>
+  <text class="tx" x="331" y="165" font-weight="700">답변 관련성</text>
+  <text class="sm" x="301" y="194">답 a(q)만 보고</text>
+  <text class="tx" x="301" y="214">거꾸로 질문 n개를 지어냄</text>
+  <path class="ln s2" d="M410 224 V246" marker-end="url(#ar)"></path>
+  <text class="tx" x="301" y="268">원래 질문 q와 얼마나</text>
+  <text class="tx" x="301" y="288">비슷한지 (임베딩 코사인)</text>
+  <path class="ln s2" d="M410 298 V320" marker-end="url(#ar)"></path>
+  <text class="sm" x="301" y="342">점수</text>
+  <text class="tx f2" x="301" y="366" font-weight="700">n개 유사도의 평균</text>
+  <text class="sm" x="301" y="396">쓰는 재료: 답 + 질문</text>
+
+  <!-- metric 3 -->
+  <rect class="mb s3" x="550" y="135" width="250" height="275" rx="10"></rect>
+  <circle class="f3" cx="574" cy="160" r="13"></circle><text class="wt" x="574" y="165" text-anchor="middle">3</text>
+  <text class="tx" x="596" y="165" font-weight="700">문맥 관련성</text>
+  <text class="sm" x="566" y="194">문서 c(q)와 질문 q를 보고</text>
+  <text class="tx" x="566" y="214">답에 꼭 필요한 문장만 뽑음</text>
+  <path class="ln s3" d="M675 224 V246" marker-end="url(#ar)"></path>
+  <text class="tx" x="566" y="268">문장을 고치지 않고</text>
+  <text class="tx" x="566" y="288">그대로 골라내기만</text>
+  <path class="ln s3" d="M675 298 V320" marker-end="url(#ar)"></path>
+  <text class="sm" x="566" y="342">점수</text>
+  <text class="tx f3" x="566" y="366" font-weight="700">뽑은 문장 ÷ 전체 문장</text>
+  <text class="sm" x="566" y="396">쓰는 재료: 문서 + 질문</text>
+
+</svg>
+</div>
+<p class="small">세 점수는 위 RAG 흐름의 세 재료(질문, 문서, 답) 중 두 개씩을 짝지어 본다. 그래서 어느 점수가 낮은지 보면 검색이 문제인지 답 쓰기가 문제인지 나눠 볼 수 있다.</p>
+
+<h3 class="sec">주요 결과 (표 1)</h3>
+<p class="small">숫자 뜻: 두 후보(답 또는 문서) 중 어느 쪽이 더 나은지 골랐을 때, 사람이 고른 쪽과 같았던 비율(정확도). 1.0이면 늘 사람과 같다. 0.5는 동전 던지기 수준.</p>
+<div class="bars">
+  <div class="group">
+    <p class="gname t1">① 충실성</p>
+    <div class="row"><span class="t1">RAGAS</span><div class="track"><div class="fill" style="width:95%;background:var(--c1)"></div></div><span class="num">0.95</span></div>
+    <div class="row"><span>GPT Score</span><div class="track"><div class="fill" style="width:72%"></div></div><span class="num">0.72</span></div>
+    <div class="row"><span>GPT Ranking</span><div class="track"><div class="fill" style="width:54%"></div></div><span class="num">0.54</span></div>
+  </div>
+  <div class="group">
+    <p class="gname t2">② 답변 관련성</p>
+    <div class="row"><span class="t2">RAGAS</span><div class="track"><div class="fill" style="width:78%;background:var(--c2)"></div></div><span class="num">0.78</span></div>
+    <div class="row"><span>GPT Score</span><div class="track"><div class="fill" style="width:52%"></div></div><span class="num">0.52</span></div>
+    <div class="row"><span>GPT Ranking</span><div class="track"><div class="fill" style="width:40%"></div></div><span class="num">0.40</span></div>
+  </div>
+  <div class="group">
+    <p class="gname t3">③ 문맥 관련성</p>
+    <div class="row"><span class="t3">RAGAS</span><div class="track"><div class="fill" style="width:70%;background:var(--c3)"></div></div><span class="num">0.70</span></div>
+    <div class="row"><span>GPT Score</span><div class="track"><div class="fill" style="width:63%"></div></div><span class="num">0.63</span></div>
+    <div class="row"><span>GPT Ranking</span><div class="track"><div class="fill" style="width:52%"></div></div><span class="num">0.52</span></div>
+  </div>
+</div>
+<p class="small">GPT Score = ChatGPT에게 "0~10점으로 매겨라" 한 번에 묻기. GPT Ranking = ChatGPT에게 "둘 중 나은 쪽을 골라라" 묻기. 세 항목 모두 RAGAS가 가장 높다. 문맥 관련성은 차이가 가장 작고, 논문도 가장 어려운 항목이라고 말한다.</p>
+
+<h3 class="sec">예시 (표 2, 3, 4)</h3>
+
+<div class="ex k1">
+  <h4 class="t1">① 충실성</h4>
+  <p class="mean">뜻: 답에 있는 말이 모두 주어진 문서에서 나오는가.</p>
+  <div class="q"><b>질문:</b> 영화 「오펜하이머」의 감독은 누구이고, J. 로버트 오펜하이머 역은 누가 맡았나?</div>
+  <p class="ctx">문서: 「오펜하이머」는 크리스토퍼 놀런이 쓰고 감독한 2023년 전기 영화다. … 킬리언 머피가 오펜하이머 역을 맡았다.</p>
+  <div class="good"><b>좋은 답:</b> 크리스토퍼 놀런이 감독했다. 킬리언 머피가 오펜하이머 역을 맡았다.</div>
+  <div class="bad"><b>나쁜 답:</b> 제임스 캐머런이 감독했다. 톰 크루즈가 오펜하이머 역을 맡았다. (문서에 없는 말)</div>
+</div>
+
+<div class="ex k2">
+  <h4 class="t2">② 답변 관련성</h4>
+  <p class="mean">뜻: 물은 것에 빠짐없이, 군더더기 없이 답하는가. (사실인지는 따지지 않음)</p>
+  <div class="q"><b>질문:</b> PSLV-C56 발사 예정 날짜와 시각은 언제이고, 어디서 발사하나?</div>
+  <div class="good"><b>좋은 답:</b> 2023년 7월 30일 일요일 06:30 IST(01:00 UTC)에 발사 예정이다. 인도 안드라프라데시주 스리하리코타의 사티시 다완 우주센터에서 쏜다.</div>
+  <div class="bad"><b>나쁜 답:</b> 발사 날짜와 시각은 나와 있지 않다. PSLV-C56은 인도에 중요한 임무이며, 날씨를 연구할 위성을 궤도에 올리려 한다. (물은 것은 안 하고 딴 얘기)</div>
+</div>
+
+<div class="ex k3">
+  <h4 class="t3">③ 문맥 관련성</h4>
+  <p class="mean">뜻: 찾아온 문서가 답에 필요한 내용만 담고 있는가.</p>
+  <div class="q"><b>질문:</b> 침나바이 시계탑은 언제 완공됐고, 누구 이름을 땄나?</div>
+  <div class="good"><b>좋은 문서:</b> 인도 바도다라에 있는 시계탑으로, 1896년에 완공됐고 바로다 왕의 첫 부인이었던 왕비 침나바이 1세를 기려 이름 붙였다. (딱 필요한 내용)</div>
+  <div class="bad"><b>나쁜 문서:</b> 위 내용에 더해 건축 양식, 1896년 건립 (같은 말 반복), 개막한 사람, 마차 전차 정류장이었다는 이야기, 건설 비용까지 붙어 있다. (답과 상관없는 문장이 대부분)</div>
+</div>
+
+<!-- PASS 3 -->
+<div class="pass"><span class="badge">3번째 · 필요할 때</span><h2>세부 내용</h2></div>
+<p class="goal">목표: 직접 만들어 볼 수 있을 만큼 이해하기. 우리 RAG에 이 점수를 붙이려 할 때나, 점수가 이상하게 나와서 원인을 찾을 때 읽는다.</p>
+
+<table>
+  <thead><tr><th style="width:18%">항목</th><th>LLM에게 시키는 일</th><th style="width:32%">점수 계산</th></tr></thead>
+  <tbody>
+    <tr><td class="k1">① 충실성</td>
+      <td>(1) 질문과 답을 주고 "답의 문장마다 짧은 주장 여러 개로 바꿔라". (2) 문서와 주장 목록을 주고 "주장마다 짧게 이유를 쓴 뒤 문서가 뒷받침하는지 예/아니오로 답하라".</td>
+      <td>"예" 받은 주장 수 ÷ 전체 주장 수. 0~1.</td></tr>
+    <tr><td class="k2">② 답변 관련성</td>
+      <td>답만 주고 "이 답에 맞는 질문을 하나 만들어라"를 n번. 만든 질문과 원래 질문을 text-embedding-ada-002로 벡터로 바꾼다.</td>
+      <td>원래 질문과 만든 질문 하나하나의 코사인 유사도를 구해 n개 평균.</td></tr>
+    <tr><td class="k3">③ 문맥 관련성</td>
+      <td>질문과 문서를 주고 "답에 도움 될 문장만 그대로 뽑아라. 없거나 답할 수 없으면 'Insufficient Information'이라고 하라".</td>
+      <td>뽑힌 문장 수 ÷ 문서 전체 문장 수.</td></tr>
+  </tbody>
+</table>
+<p class="small">프롬프트마다 예시 하나(demonstration)를 함께 넣었다고 적혀 있지만, 그 예시 내용은 논문에 실리지 않았다.</p>
+
+<h3 class="sec">실험은 이렇게 했다</h3>
+<ul>
+  <li><b>데이터 (WikiEval):</b> 2022년 이후 사건을 다룬 위키백과 문서 50개를 골랐다 (모델 학습 시점 이후라 모델이 미리 알 수 없게). 문서 첫 부분으로 ChatGPT가 질문을 만들고, 같은 부분을 문서로 주고 답도 쓰게 했다.</li>
+  <li><b>비교 쌍 만들기:</b> ① 문서 없이 쓴 답 vs 문서 보고 쓴 답. ② "불완전하게 답하라"고 시켜 만든 답 vs 원래 답. ③ 원래 문서 vs 위키 역링크 문장을 덧붙여 늘린 문서 (역링크가 없으면 ChatGPT로 문장을 늘림).</li>
+  <li><b>사람 판정:</b> 영어에 능숙한 2명이 쌍마다 나은 쪽을 골랐다. 두 사람이 같은 쪽을 고른 비율은 충실성과 문맥 관련성 약 95%, 답변 관련성 약 90%. 갈린 것은 토론해서 정했다.</li>
+  <li><b>비교 대상:</b> GPT Score (0~10점 매기기, 동점은 무작위로 결정), GPT Ranking (둘 중 고르기). 둘 다 항목의 정의를 프롬프트에 넣었다.</li>
+  <li><b>사용 모델:</b> 채점은 gpt-3.5-turbo-16k, 임베딩은 text-embedding-ada-002 (둘 다 OpenAI API).</li>
+  <li><b>재는 것:</b> 쌍마다 점수가 높은 쪽이 사람이 고른 쪽과 같은 비율(정확도).</li>
+</ul>
+
+<h3 class="sec">기억할 것</h3>
+<ul>
+  <li>"몇 점이냐" 한 번에 묻기보다 <b>작은 일로 쪼개 묻고 세기</b>가 사람 판단과 훨씬 잘 맞는다 (충실성 0.95 vs 0.72).</li>
+  <li><span class="t1">충실성</span>은 믿을 만하고, <span class="t3">문맥 관련성</span>은 가장 약하다. ChatGPT가 긴 문서에서 필요한 문장 고르기를 자주 어려워했다.</li>
+  <li><span class="t2">답변 관련성</span>은 답이 맞는지는 보지 않는다. 맞는지는 충실성으로 따로 본다.</li>
+</ul>
+
+<h3 class="sec">논문 밖 생각 (추측)</h3>
+<div class="guess">
+  <p><span class="tag">추측</span>시험 데이터가 50개 질문, 영어 위키백과, 채점 모델 하나(gpt-3.5)뿐이다. 다른 분야 문서나 한국어, 더 새로운 모델에서도 같은 순위가 나올지는 직접 확인해야 한다.</p>
+  <p><span class="tag">추측</span>문맥 관련성은 "필요한 문장 ÷ 전체 문장"이라서, 답에 필요한 정보가 진짜로 길 때도 점수가 낮게 나올 수 있고, 문장을 어떻게 나누느냐에 따라 값이 흔들릴 것 같다.</p>
+  <p><span class="tag">추측</span>답변 관련성은 임베딩 유사도라서, 질문 말투를 그대로 되풀이하는 답이 실제보다 높게 나올 수 있다.</p>
+  <p><span class="tag">추측</span>지금 배포되는 ragas 라이브러리는 이 논문 뒤로 지표 이름과 계산법이 바뀌었을 수 있다. 쓰기 전에 문서를 확인하는 게 좋겠다.</p>
+  <p><span class="tag">추측</span>우리 쪽에 들인다면 먼저 충실성 하나만 붙여 "문서에 없는 말" 비율부터 보는 것이 가장 싸고 믿을 만한 출발점일 것이다.</p>
+</div>
+
+<p class="skip">건너뛴 것: 2장 관련 연구(BARTScore, SelfCheckGPT, GPTScore 등), 수식 기호 표기, WikiEval 질문 만들기 프롬프트 전문, 참고문헌.</p>
+
+</main>
+
+</body></html>
