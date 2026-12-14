@@ -60,7 +60,13 @@ h2{font-size:22px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
 .prog.err .t{color:var(--bad)}
 .prog.ok{border-color:var(--s-done)}
 .list{margin-top:22px}
-.lh{font-size:13px;color:var(--muted);font-weight:700;margin:0 0 8px}
+.lh{font-size:13px;color:var(--muted);font-weight:700;margin:0}
+.lrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.sort{margin-left:auto;display:flex;gap:4px;background:var(--zone);border-radius:999px;padding:3px}
+.sort[hidden]{display:none}
+.sort button{border:0;background:none;border-radius:999px;padding:0 11px;min-height:32px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.sort button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.card .m .pub{color:var(--ink);font-weight:600}
 .card{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:9px;text-decoration:none;color:inherit}
 .card:hover{border-color:var(--brand)}
 .card .n{font-weight:800;font-size:17px}
@@ -113,11 +119,11 @@ h2{font-size:22px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
   </form>
 
   <section class="list">
-    <p class="lh" id="lh">분석한 논문</p>
+    <div class="lrow"><p class="lh" id="lh">분석한 논문</p><div class="sort" id="sort" role="group" aria-label="정렬" hidden></div></div>
     <div id="papers"><div class="empty">불러오는 중…</div></div>
   </section>
 </main>
-<script src="papers.js?v=5" defer></script>
+<script src="papers.js?v=6" defer></script>
 <script src="../bot.js" defer></script>
 </body>
 </html>
