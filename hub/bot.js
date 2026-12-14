@@ -118,7 +118,7 @@
     '  <div class="scope" id="scope"></div>' +
     '  <div class="msgs" id="msgs" aria-live="polite"></div>' +
     '  <div class="sugg" id="sugg"></div>' +
-    '  <form class="inp" id="form"><textarea id="q" rows="1" placeholder="물어보세요" aria-label="질문"></textarea><button class="send" id="send" type="submit" aria-label="보내기">↑</button></form>' +
+    '  <form class="inp" id="form"><textarea id="q" rows="1" enterkeyhint="send" placeholder="물어보세요" aria-label="질문"></textarea><button class="send" id="send" type="submit" aria-label="보내기">↑</button></form>' +
     ' </div>' +
     '</section>';
   var $ = function (id) { return sh.getElementById(id); };
@@ -548,8 +548,20 @@
   $('setup').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'key') saveSetup(); });
   $('scope').addEventListener('click', function (e) { if (e.target.id === 'unpin') { setScope({type: 'all'}); $('q').focus(); } });
   $('sugg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) ask(b.textContent); });
-  $('form').addEventListener('submit', function (e) { e.preventDefault(); var q = $('q'); var t = q.value; q.value = ''; q.style.height = ''; ask(t); });
-  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(min-width:900px)').matches) { e.preventDefault(); $('form').requestSubmit(); } });
+  $('form').addEventListener('submit', function (e) { e.preventDefault(); var q = $('q'); var t = q.value.trim(); if (!t || busy) return; q.value = ''; q.style.height = ''; ask(t); });
+  // 엔터는 보내기, Shift+엔터는 줄바꿈. 한글 조합 중의 엔터(isComposing, keyCode 229)는 글자를 확정만 하고 보내지 않는다.
+  // 휴대폰 자판은 keydown 대신 줄바꿈 입력(beforeinput)으로 오는 경우가 있어 그쪽도 보내기로 받는다.
+  var shiftHeld = false;
+  var submitQ = function () { if ($('q').value.trim()) $('form').requestSubmit(); };
+  $('q').addEventListener('keydown', function (e) {
+    shiftHeld = e.shiftKey;
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+    e.preventDefault(); submitQ();
+  });
+  $('q').addEventListener('keyup', function (e) { if (e.key === 'Shift') shiftHeld = false; });
+  $('q').addEventListener('beforeinput', function (e) {
+    if ((e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') && !shiftHeld && !e.isComposing) { e.preventDefault(); submitQ(); }
+  });
   $('q').addEventListener('input', function () { var q = $('q'); q.style.height = ''; q.style.height = Math.min(q.scrollHeight, 140) + 'px'; });
 
   // 상황판 이슈 목록의 "묻기"가 부른다.
