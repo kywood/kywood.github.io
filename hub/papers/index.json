@@ -1,5 +1,16 @@
 [
   {
+    "slug": "know-your-rag",
+    "name": "Know Your RAG",
+    "title": "Know Your RAG: Dataset Taxonomy and Generation Strategies for Evaluating RAG Systems",
+    "year": "2024",
+    "source": "arXiv 2411.19710",
+    "url": "https://arxiv.org/abs/2411.19710",
+    "one_line": "질문 종류를 나눠 보고 RAG 평가셋을 고르게 만들자",
+    "date": "2026-12-15",
+    "v": "mxni47m4"
+  },
+  {
     "slug": "rageval",
     "name": "RAGEval",
     "title": "RAGEval: Scenario Specific RAG Evaluation Dataset Generation Framework",

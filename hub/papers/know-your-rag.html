@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://kywood.github.io/hub/bot.js; connect-src 'self' https://api.anthropic.com https://api.github.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src data:; base-uri 'none'; form-action 'none'"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Know Your RAG, 3번 읽기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16181d);--ink:light-dark(#222222,#e6e6e6);--card:light-dark(#F6F8F8,#1f2530);--mute:light-dark(#666666,#a0a0a0);--hot:light-dark(#0F766E,#5EEAD4);--ok:light-dark(#15803D,#86EFAC);--bad:light-dark(#B91C1C,#FCA5A5)}
+:root{--c1:light-dark(#0F766E,#5EEAD4);--c2:light-dark(#C2410C,#FB923C);--c3:light-dark(#4338CA,#A5B4FC)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+h1{font:700 clamp(30px,6vw,48px)/1.1 "Malgun Gothic","Noto Sans KR",sans-serif;margin:0 0 8px}
+h2{font:700 26px/1.2 "Noto Sans KR",sans-serif;margin:44px 0 14px}
+.src{color:var(--mute);font-size:14px;margin:0 0 22px}
+.one{font-size:clamp(19px,3vw,24px);font-weight:700;margin:0 0 20px}
+.one b{color:var(--hot)}
+svg{width:100%;height:auto;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
+.c{background:var(--card);border:1px solid light-dark(#e5e7eb,#374151);border-radius:14px;padding:20px}
+.c h3{margin:0 0 4px;font-size:21px}
+.q{margin:0 0 12px;color:var(--mute)}
+.how{font-size:15px;background:var(--bg);border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px;padding:8px 12px;margin:0 0 12px}
+.ex{font-size:15px;margin:6px 0;padding-left:12px;border-left:4px solid}
+.ex strong{display:block}
+.g{border-color:var(--ok)}
+.ex.b{border-left-style:dashed;border-color:var(--bad)}
+.ex.g strong{color:var(--ok)}.ex.b strong{color:var(--bad)}
+.bars{display:grid;gap:22px}
+.row{display:grid;grid-template-columns:7em 1fr;gap:12px;align-items:center}
+.lab{font-weight:700;color:var(--m)}
+.tr{display:grid;gap:5px}
+.bar{display:flex;align-items:center;gap:8px;font-size:14px}
+.bar i{display:block;height:20px;border-radius:4px;background:var(--mute);opacity:.45}
+.bar.r i{background:var(--m,var(--hot));opacity:1}
+.bar span{white-space:nowrap}
+.key{font-size:14px;color:var(--mute);margin:8px 0 18px}
+.key b{color:var(--hot)}
+ul{padding-left:20px;margin:0}li{margin:4px 0}
+.note{font-size:14px;color:var(--mute)}
+.k1{--m:var(--c1)}.k2{--m:var(--c2)}.k3{--m:var(--c3)}
+.acc text{fill:var(--ink)}.acc circle{fill:var(--m)}.acc circle+text{fill:#fff}.acc path{stroke:var(--m);fill:none}
+.c.k1,.c.k2,.c.k3{border-top:6px solid var(--m)}
+.c h3,td.k1,td.k2,td.k3{color:var(--m);font-weight:700}
+.pass{display:flex;align-items:center;gap:12px;margin:52px 0 6px;padding-top:20px;border-top:3px solid var(--hot)}
+.pass b{background:var(--hot);color:light-dark(#fff,#16181d);border-radius:20px;padding:4px 14px;font-size:15px;white-space:nowrap}
+.pass span{font-size:24px;font-weight:700}
+.goal{color:var(--mute);margin:0 0 16px;font-size:15px}
+.ab{background:var(--card);border-radius:14px;padding:18px 20px;border:1px solid light-dark(#e5e7eb,#374151);border-left:5px solid var(--hot)}
+.ab p{margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-align:left;vertical-align:top}
+@media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
+:root{--c4:light-dark(#6B7280,#9CA3AF)}
+.k4{--m:var(--c4)}
+td.k4{color:var(--m);font-weight:700}
+</style></head><body><div style="max-width:860px;margin:0 auto;padding:12px 16px 0;font:600 14px/1.4 system-ui,sans-serif"><a href="./" style="color:#2347e6;text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
+<main>
+<p class="note" style="font-size:13px;margin:0 0 10px">참고 · 질문 유형: <b class="k1" style="color:var(--m)">단일 사실</b> 답이 문서에 값 하나로 있음 · <b class="k2" style="color:var(--m)">요약</b> 답이 문서에 여러 조각으로 있음 · <b class="k3" style="color:var(--m)">추론</b> 문서에서 이끌어 내야 함 · <b class="k4" style="color:var(--m)">답 없음</b> 문서로 답 못 함 · Recall@5 정답 문서가 검색 상위 5개에 든 비율</p>
+<h1>Know Your RAG, 3번 읽기</h1>
+<p class="src">원문: Know Your RAG: Dataset Taxonomy and Generation Strategies for Evaluating RAG Systems (2024, arXiv 2411.19710, IBM Research) · 본문 약 7쪽 + 부록 · 그림 5개, 표 6개 · 읽는 법: Keshav "How to Read a Paper"</p>
+
+<div class="pass"><b>1회차 · 5분</b><span>제목 · 초록(Abstract, 논문 맨 앞 요약 한 단락) · 결론만</span></div>
+<p class="goal">목표: 무슨 문제를 풀었고, 뭘 주장하는지 한 줄로 말할 수 있으면 끝.</p>
+<p class="one">한 줄 요약: RAG를 평가하기 전에 <b>질문 종류 비율</b>부터 맞추자.</p>
+<div class="grid">
+<div class="ab"><strong>초록이 말하는 문제</strong><p>공개 Q&amp;A 데이터로 평가하면 싸지만 우리 서비스와 안 맞고, 우리 문서로 만들면 비싸요. 게다가 공개 데이터로 검색 성능을 재면 설계를 잘못 고를 수 있고, 흔한 생성 도구는 질문이 한 종류로 쏠려요.</p></div>
+<div class="ab"><strong>결론이 말하는 답</strong><p>질문-문서 쌍을 4가지 유형으로 나누는 분류표(taxonomy)를 만들었어요. 유형마다 검색 성능이 달라요. 유형을 골라 질문을 만드는 '진술 추출' 방법과 이를 따라 하는 작은 모델로 고르고 품질 좋은 평가셋을 만들었어요. 단, 만든 뒤 거르는 단계는 여전히 필요해요.</p></div>
+</div>
+
+<div class="pass"><b>2회차 · 15분</b><span>그림과 표</span></div>
+<p class="goal">목표: 구조와 결과를 눈으로 잡기. 논문 그림 5개는 모두 막대그래프라서, 흐름 그림은 본문 6장을 보고 그렸어요(정리용).</p>
+<svg viewBox="0 0 900 335" role="img" aria-label="문서에서 주제와 사실 진술을 뽑고, 요약 진술과 결론 진술로 넓힌 뒤, 진술 하나로 질문을 만드는 흐름">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"></path></marker></defs>
+<g font-family="Noto Sans KR" font-size="18" font-weight="700" text-anchor="middle" fill="currentColor">
+<g stroke="currentColor" stroke-width="2" fill="none">
+<rect x="10" y="115" width="100" height="60" rx="10"></rect><rect x="150" y="115" width="120" height="60" rx="10"></rect>
+<rect x="320" y="115" width="140" height="60" rx="10"></rect>
+<rect x="520" y="20" width="140" height="60" rx="10"></rect><rect x="520" y="210" width="140" height="60" rx="10"></rect>
+<rect x="700" y="115" width="120" height="60" rx="10"></rect><rect x="838" y="115" width="56" height="60" rx="10"></rect>
+<path d="M110 145H146M270 145H316M460 145H696M820 145H834" marker-end="url(#a)"></path>
+<rect x="10" y="290" width="884" height="38" rx="8" stroke-dasharray="6 5"></rect>
+</g>
+<text x="60" y="151">문서</text>
+<text x="210" y="141">주제 한 줄</text><text x="210" y="163" font-size="14" font-weight="400">(theme)</text>
+<text x="390" y="141">사실 진술</text><text x="390" y="163" font-size="14" font-weight="400">최대 5개</text>
+<text x="590" y="46">요약 진술</text><text x="590" y="68" font-size="14" font-weight="400">사실을 합쳐 3개</text>
+<text x="590" y="236">결론 진술</text><text x="590" y="258" font-size="14" font-weight="400">사실에서 추론 3개</text>
+<text x="760" y="141" font-size="16">진술 1개로</text><text x="760" y="163" font-size="16">질문 만들기</text>
+<text x="866" y="151" font-size="15">Q&amp;A</text>
+<text x="210" y="198" font-size="13" font-weight="400">뒤 단계마다 함께 넣음</text>
+<text x="452" y="315" font-size="15" font-weight="400">작은 모델(Flan-T5-large)은 "문서 + 유형 표시"만 받고 질문과 답을 한 번에 내도록, 이 흐름의 결과로 학습해요</text>
+<g class="acc" font-size="16">
+<path class="k2" d="M460 130C492 130 488 50 516 50" stroke-width="3" marker-end="url(#a)"></path>
+<path class="k3" d="M460 160C492 160 488 240 516 240" stroke-width="3" marker-end="url(#a)"></path>
+<path class="k2" d="M660 50C700 50 676 128 696 128" stroke-width="3" stroke-dasharray="6 5"></path>
+<path class="k3" d="M660 240C700 240 676 162 696 162" stroke-width="3" stroke-dasharray="6 5"></path>
+<circle class="k1" cx="322" cy="117" r="16"></circle><text x="322" y="123">①</text>
+<circle class="k2" cx="522" cy="22" r="16"></circle><text x="522" y="28">②</text>
+<circle class="k3" cx="522" cy="212" r="16"></circle><text x="522" y="218">③</text>
+</g></g></svg>
+<h2>표 2. 질문 유형마다 검색 점수도, 최적 설정도 달라요</h2>
+<p class="key">검색(Elasticsearch)을 유형별로 따로 돌렸을 때 가장 좋은 Recall@5와, 그때 고른 키워드 가중치(0 = 벡터 검색만, 1 = 키워드 검색만) · <b>색 막대 = 유형별</b>, 회색 = 유형을 안 나누고 전체로 잰 값 · 6개 데이터 중 3개만 옮겼어요</p>
+<div class="bars">
+<div class="row"><div class="lab">NewsQA</div><div class="tr"><div class="bar r k1"><i style="width:43.2%"></i><span>① 단일 사실 54.0% · 가중치 0.5</span></div><div class="bar r k2"><i style="width:37.2%"></i><span>② 요약 46.5% · 가중치 0.2</span></div><div class="bar r k3"><i style="width:30.32%"></i><span>③ 추론 37.9% · 가중치 1.0</span></div><div class="bar"><i style="width:40%"></i><span>전체 50.0% · 가중치 0.5</span></div></div></div>
+<div class="row"><div class="lab">MS MARCO</div><div class="tr"><div class="bar r k1"><i style="width:66.8%"></i><span>① 단일 사실 83.5% · 가중치 0.05</span></div><div class="bar r k2"><i style="width:65.6%"></i><span>② 요약 82.0% · 가중치 0.05</span></div><div class="bar r k3"><i style="width:62.72%"></i><span>③ 추론 78.4% · 가중치 0.2</span></div><div class="bar"><i style="width:64.32%"></i><span>전체 80.4% · 가중치 0.1</span></div></div></div>
+<div class="row"><div class="lab">PubMedQA</div><div class="tr"><div class="bar r k1"><i style="width:78.96%"></i><span>① 단일 사실 98.7% · 가중치 0</span></div><div class="bar r k2"><i style="width:78.8%"></i><span>② 요약 98.5% · 가중치 0</span></div><div class="bar r k3"><i style="width:75.76%"></i><span>③ 추론 94.7% · 가중치 0</span></div><div class="bar"><i style="width:74.8%"></i><span>전체 93.5% · 가중치 0.05</span></div></div></div>
+</div>
+<p class="key">읽는 법: 추론 질문이 대체로 가장 찾기 어려워요(NewsQA는 최고·최저 유형 차이 16%p). 전체로 고른 가중치가 특정 유형의 최적값과 다를 수 있어요. 생성 결과를 다룬 그림 2·3은 숫자 표가 없어서 막대로 옮기지 않았어요.</p>
+<h2>표 1 · 부록 F. 좋은 예 vs 나쁜 예</h2>
+<p class="key">논문 표 1, 4장, 부록 F의 예시예요. ①은 주제(theme)를 넣고 뺐을 때의 질문, ②는 완전한 답과 덜 완전한 답, ③은 추론을 시켰을 때 나와야 할 질문과 잘못 나온 질문이에요.</p>
+<div class="grid">
+<div class="c k1"><h3>① 단일 사실</h3><p class="how"><b>뜻:</b> 답이 문서에 그대로 있고, 값 하나예요. 반만 맞는 답이 없어요.</p><p class="q">문서: 파리 위키백과 첫 문단<br>진술: "파리 인구는 2023년 1월 기준 약 210만 명"<br>→ 이 진술로 어떤 질문을 만드나?</p><p class="ex g"><strong>좋은 질문</strong>"파리 인구는?" (위키 전체에서도 찾아짐)</p><p class="ex b"><strong>나쁜 질문</strong>"이 도시 인구는?" (주제를 빼면 이렇게 모호해져요)</p></div>
+<div class="c k2"><h3>② 요약</h3><p class="how"><b>뜻:</b> 답이 문서에 있지만 여러 조각이에요. 줄이면 일부만 맞아요.</p><p class="q">문서: 기기 목록과 연결 방식<br>질문: USB 케이블을 쓰는 기기는?<br>→ 답이 목록을 다 담았나?</p><p class="ex g"><strong>완전한 답</strong>목록에서 USB를 쓰는 기기 전부</p><p class="ex b"><strong>덜 완전한 답</strong>그중 일부만 (틀리진 않지만 부분 정답)</p></div>
+<div class="c k3"><h3>③ 추론</h3><p class="how"><b>뜻:</b> 답이 문서에 직접 없지만, 문서 내용으로 이끌어 낼 수 있어요.</p><p class="q">문서: 파리 위키백과 첫 문단<br>결론 진술: "인구와 GDP가 커서 파리는 EU의 경제 중심지"<br>→ 추론 질문이 나왔나?</p><p class="ex g"><strong>좋은 질문</strong>"EU에서 파리의 역할은?"</p><p class="ex b"><strong>나쁜 질문</strong>"프랑스의 수도는?" (추론을 시켰는데 사실 질문이 나옴)</p></div>
+</div>
+
+<div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
+<p class="goal">목표: 직접 구현할 수 있을 만큼. 우리 평가셋 코드(evalset-gen)에 질문 유형을 넣을 때만 보면 돼요.</p>
+<table><thead><tr><th>유형</th><th>LLM에게 시키는 일 (진술 추출)</th><th>라벨 판정 기준 (분류 프롬프트)</th></tr></thead><tbody>
+<tr class="k1"><td class="k1">① 단일 사실</td><td>문서에서 사실 하나짜리 진술을 최대 5개 뽑기 (서로 독립, 주제 정보 포함)</td><td>완전한 답이 문서에 그대로 있고 값 하나</td></tr>
+<tr class="k2"><td class="k2">② 요약</td><td>사실 진술과 주제를 합쳐 요약 진술 3개 (각각 두 문장 이상의 정보)</td><td>완전한 답이 문서에 그대로 있고 요약·절차·여러 조각</td></tr>
+<tr class="k3"><td class="k3">③ 추론</td><td>사실 진술에 직접 없는 결론 3개 이끌어 내기</td><td>답이 문서에 없지만 추론할 수 있음</td></tr>
+<tr class="k4"><td class="k4">답 없음</td><td>만들지 않음. 생성 결과에서 걸러 냄</td><td>문서에 없고 추론도 안 됨</td></tr>
+</tbody></table>
+<p class="note">마지막 단계: 진술 하나를 무작위로 골라 "이 진술로만 답이 되는 질문 하나, 검색창 말투로" 만들게 해요. 그 진술이 곧 답이에요.</p>
+<h2>실험은 이렇게</h2>
+<ul>
+<li>공개 데이터 6개(HotpotQA, MS MARCO, NaturalQ, NewsQA, PubMedQA, SQuAD2)에서 약 5,000~6,900건씩 뽑아 Llama-3-70b가 4유형으로 라벨링 (예시 없이 설명만)</li>
+<li>사람 4명이 데이터마다 100건 라벨, 다수결을 정답으로. Llama-3-70b는 사람보다 일치도가 9~16% 낮았어요 (Llama-2-70b는 67~71% 낮음)</li>
+<li>검색: bge-small-en-v1.5 임베딩, 가중치 0~1을 6단계로 훑기. 다른 임베딩과 리랭커(re-ranker)로도 확인</li>
+<li>생성 비교: 단순 프롬프트 vs 진술 추출 (둘 다 Llama-3-70b) vs Flan-T5-large(LoRA 학습). 질문 품질은 Llama-3-70b가 4가지 기준으로 1~5점 채점</li>
+</ul>
+<h2>기억할 것</h2>
+<ul>
+<li>프롬프트 한 번으로 만든 질문은 <b>95%가 단일 사실</b>이에요. 공개 데이터도 NewsQA 83%처럼 쏠려 있어요.</li>
+<li>평가셋 비율이 실제 사용자 질문과 다르면 <b>검색 설정을 잘못 고를 수</b> 있어요.</li>
+<li>질문부터 만들지 말고 <b>답(진술)을 먼저 뽑고</b> 거꾸로 질문을 만들면 근거가 단단해져요.</li>
+</ul>
+<h2>논문 밖 이야기 (추정)</h2>
+<ul class="note">
+<li>라벨을 붙인 Llama-3 자체가 단일 사실 쪽으로 기우니, 공개 데이터의 쏠림도 실제보다 조금 커 보였을 수 있어요.</li>
+<li>영어 데이터만 봤어요. 한국어 문서에서는 키워드 가중치의 최적값이 또 다를 수 있어요.</li>
+</ul>
+<p class="note">건너뛴 것: 관련 연구, Ragas 생성기 비교(부록 J), 비평 프롬프트 전문(부록 I), 그림 2·3의 세부 분포.</p>
+</main>
+<script src="../bot.js" defer=""></script></body></html>
