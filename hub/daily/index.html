@@ -199,6 +199,7 @@
       <span class="status" id="tts-status"></span>
     </div>
     <article id="report"><p class="muted">불러오는 중…</p></article>
+    <noscript><p class="empty">자바스크립트가 꺼져 있어 보고를 불러올 수 없습니다. 브라우저 설정에서 자바스크립트를 켜주세요.</p></noscript>
   </div>
   <div class="pager">
     <button id="prev" type="button">&larr; 이전 보고</button>
@@ -210,6 +211,21 @@
   <button id="tts-bar-pause" type="button">일시정지</button>
   <button id="tts-bar-stop" class="stop" type="button">&#9632; 정지</button>
 </div>
+<script>
+// 감시 타이머: 본 스크립트가 어떤 이유로든 못 돌거나 불러오기가 멈추면
+// 빈 화면/무한 로딩 대신 안내와 새로고침 버튼을 보여준다.
+setTimeout(function(){
+  if(window.__dailyReady) return;
+  var el=document.getElementById('report');
+  if(!el) return;
+  el.innerHTML='<div class="empty">보고를 불러오지 못했습니다. 연결이 느리거나 끊겼을 수 있어요.<br><br>'+
+    '<button type="button" onclick="location.reload()" '+
+    'style="appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--text);'+
+    'border-radius:999px;padding:10px 22px;font-size:15px;font-weight:700;cursor:pointer">다시 불러오기</button></div>';
+  var big=document.getElementById('big-date');
+  if(big && big.textContent==='불러오는 중…') big.textContent='일일 보고';
+},12000);
+</script>
 <script>
 (function(){
   var datesEl=document.getElementById('dates');
@@ -407,6 +423,42 @@
       }
     });
   }
+  // 불러오기가 멈춰 무한 로딩이 되지 않게 10초 제한을 둔다.
+  function fetchWithTimeout(url){
+    var opts={cache:'no-cache'};
+    var timer=null;
+    if(window.AbortController){
+      var ctrl=new AbortController();
+      opts.signal=ctrl.signal;
+      timer=setTimeout(function(){ ctrl.abort(); },10000);
+    }
+    var p=fetch(url,opts);
+    if(timer){
+      p=p.then(function(r){ clearTimeout(timer); return r; },
+               function(e){ clearTimeout(timer); throw e; });
+    }
+    return p;
+  }
+  function httpError(status){
+    var e=new Error('HTTP '+status); e.status=status; return e;
+  }
+  // 오류 안내 + 다시 시도 버튼 (빈 화면/무한 로딩 방지)
+  function showLoadError(message, retry){
+    window.__dailyReady=true;
+    reportEl.innerHTML='';
+    var box=document.createElement('div');
+    box.className='empty';
+    box.appendChild(document.createTextNode(message));
+    if(retry){
+      box.appendChild(document.createElement('br'));
+      box.appendChild(document.createElement('br'));
+      var b=document.createElement('button');
+      b.type='button'; b.className='listen'; b.textContent='다시 시도';
+      b.addEventListener('click',retry);
+      box.appendChild(b);
+    }
+    reportEl.appendChild(box);
+  }
   function select(date){
     if(ttsSupported && ttsPlaying){ ttsPlaying=false; ttsCancelSpeech(); ttsFinish(''); }
     current=date;
@@ -414,17 +466,24 @@
     try{ history.replaceState(null,'','#'+date); }catch(e){}
     reportEl.innerHTML='<p class="muted">불러오는 중…</p>';
     tocEl.innerHTML='';
-    fetch('./reports/'+encodeURIComponent(date)+'.md',{cache:'no-cache'})
-      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
+    fetchWithTimeout('./reports/'+encodeURIComponent(date)+'.md')
+      .then(function(r){ if(!r.ok) throw httpError(r.status); return r.text(); })
       .then(function(md){
         reportEl.innerHTML=renderMarkdown(md);
-        structureItems();
-        addSectionButtons();
-        addItemButtons();
-        buildToc();
+        window.__dailyReady=true;
+        // 항목 정리/버튼/목차 중 하나가 특정 브라우저에서 실패해도
+        // 이미 그려진 보고 본문은 지우지 않는다.
+        [structureItems,addSectionButtons,addItemButtons,buildToc].forEach(function(fn){
+          try{ fn(); }catch(e){}
+        });
       })
-      .catch(function(){
-        reportEl.innerHTML='<div class="empty">'+esc(label(date))+' 보고가 없습니다.</div>';
+      .catch(function(err){
+        if(err && err.status===404){
+          showLoadError(label(date)+' 보고가 없습니다.', null);
+        }else{
+          showLoadError('보고를 불러오지 못했습니다. 연결을 확인하고 다시 시도해주세요.',
+            function(){ select(date); });
+        }
       });
   }
 
@@ -638,21 +697,26 @@
     if(idx>0) select(dates[idx-1]);
   });
 
-  fetch('./reports/index.json',{cache:'no-cache'})
-    .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function(list){
-      dates=Array.isArray(list)?list.filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}):[];
-      if(!dates.length){
-        reportEl.innerHTML='<div class="empty">아직 보고가 없습니다.</div>';
-        renderDates();
-        return;
-      }
-      var wanted=(location.hash||'').replace('#','');
-      select(dates.indexOf(wanted)>=0 ? wanted : dates[0]);
-    })
-    .catch(function(){
-      reportEl.innerHTML='<div class="empty">보고 목록을 불러오지 못했습니다.</div>';
-    });
+  function loadIndex(){
+    fetchWithTimeout('./reports/index.json')
+      .then(function(r){ if(!r.ok) throw httpError(r.status); return r.json(); })
+      .then(function(list){
+        dates=Array.isArray(list)?list.filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}):[];
+        if(!dates.length){
+          bigDateEl.textContent='일일 보고';
+          showLoadError('아직 보고가 없습니다.', null);
+          renderDates();
+          return;
+        }
+        var wanted=(location.hash||'').replace('#','');
+        select(dates.indexOf(wanted)>=0 ? wanted : dates[0]);
+      })
+      .catch(function(){
+        bigDateEl.textContent='일일 보고';
+        showLoadError('보고 목록을 불러오지 못했습니다. 연결을 확인하고 다시 시도해주세요.', loadIndex);
+      });
+  }
+  loadIndex();
 })();
 </script>
 </body>
