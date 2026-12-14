@@ -100,8 +100,8 @@ h2{font-size:22px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
     <div class="hint"><span>논문 이름, arXiv 번호, 주소 다 돼요 · 내 Claude 키로 분석 · 끝나면 요금 표시</span><button class="btn quiet" type="button" id="keys">키 설정</button></div>
     <div class="setup hidden" id="setup">
       <p id="setupMsg">Claude API 키가 필요해요. 이 브라우저에만 저장되고, 상황판 "묻기"와 같은 키를 써요.</p>
-      <div class="row"><input id="key" type="password" placeholder="sk-ant-..." aria-label="Claude API 키"><button class="btn" type="button" id="saveKey">저장</button></div>
-      <p id="tokenMsg" class="hidden" style="margin:10px 0 0">만든 페이지를 사이트에 올리려면 상황판 GitHub 토큰이 필요해요. <a href="../#settings">상황판에서 로그인</a>한 뒤 다시 와 주세요.</p>
+      <div class="row" id="keyRow"><input id="key" type="password" placeholder="sk-ant-..." aria-label="Claude API 키"><button class="btn" type="button" id="saveKey">저장</button></div>
+      <p id="tokenMsg" class="hidden" style="margin:10px 0 0">이 브라우저에는 상황판 GitHub 로그인이 없어요. 만든 페이지를 사이트에 올리려면 <a href="../">상황판</a>에서 토큰으로 로그인한 뒤 다시 와 주세요.</p>
     </div>
     <div class="prog hidden" id="prog" aria-live="polite">
       <div class="t"><span id="pt" style="margin:0;color:inherit;font-size:inherit;font-weight:inherit"></span><span id="pe"></span></div>

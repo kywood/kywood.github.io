@@ -64,10 +64,14 @@
   }
 
   // ---------- 키 ----------
-  function showSetup(msg) {
+  // 묻기 봇에 넣은 키(hub.bot.key)와 상황판 토큰(hub.token)을 그대로 쓴다. 없는 것만 묻는다.
+  function showSetup(msg, force) {
+    var hasKey = !!store.get('hub.bot.key', ''), hasTok = !!store.get('hub.token', '');
     $('setup').classList.remove('hidden');
-    if (msg) $('setupMsg').textContent = msg;
-    $('tokenMsg').classList.toggle('hidden', !!store.get('hub.token', ''));
+    $('keyRow').classList.toggle('hidden', hasKey && !force);
+    $('setupMsg').textContent = msg || (!hasKey ? 'Claude API 키가 필요해요. 이 브라우저에만 저장되고, 상황판 "묻기"와 같은 키를 써요.'
+      : force ? '"묻기"에 넣은 키를 그대로 쓰고 있어요. 바꿀 때만 새 키를 넣어 주세요.' : 'Claude 키는 "묻기"에 넣은 키를 그대로 써요.');
+    $('tokenMsg').classList.toggle('hidden', hasTok);
   }
 
   // ---------- 진행 표시 ----------
@@ -390,7 +394,7 @@
     q = q.trim();
     if (!q) return;
     if (!store.get('hub.bot.key', '')) { showSetup('먼저 Claude API 키를 넣어 주세요. 이 브라우저에만 저장되고, 상황판 "묻기"와 같은 키를 써요.'); $('key').focus(); return; }
-    if (!store.get('hub.token', '')) { showSetup('만든 페이지를 올리려면 상황판 GitHub 토큰이 필요해요.'); return; }
+    if (!store.get('hub.token', '')) { showSetup(); return; }
     $('go').disabled = true; $('q').disabled = true;
     startProg(q);
     var acc = {in: 0, out: 0, cr: 0, cw: 0, s: 0};
@@ -423,7 +427,7 @@
 
   $('ask').addEventListener('submit', function (e) { e.preventDefault(); run($('q').value); });
   $('stop').addEventListener('click', function () { if (prog.ctrl) prog.ctrl.abort(); });
-  $('keys').addEventListener('click', function () { var s = $('setup'); if (s.classList.contains('hidden')) showSetup(); else s.classList.add('hidden'); });
+  $('keys').addEventListener('click', function () { var s = $('setup'); if (s.classList.contains('hidden')) showSetup(null, true); else s.classList.add('hidden'); });
   $('saveKey').addEventListener('click', function () {
     var k = $('key').value.trim();
     if (!/^sk-ant-/.test(k)) { $('setupMsg').textContent = 'sk-ant-로 시작하는 키를 넣어 주세요.'; return; }
