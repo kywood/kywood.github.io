@@ -54,6 +54,7 @@
   }
 
   // 사이트(GitHub Pages)가 페이지를 10분쯤 캐시해서, 다시 만든 페이지가 예전 것으로 보일 수 있다. 올린 시각을 붙여 새로 받게 한다.
+  var SHARE_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
   function pageUrl(p) { return encodeURIComponent(p.slug) + '.html' + (p.v ? '?v=' + encodeURIComponent(p.v) : ''); }
 
   // 논문 발표 달: 모델이 준 published(YYYY-MM) → arXiv 번호(YYMM) → 연도 순으로 고른다.
@@ -98,12 +99,13 @@
     var list = papers.slice().sort(cmp);
     $('papers').innerHTML = list.length ? list.map(function (p) {
       var pub = pubLabel(pubOf(p)), at = atLabel(atOf(p), p);
-      return '<a class="card" href="' + pageUrl(p) + '">' +
-        '<div class="n">' + esc(p.name) + (p.source ? '<small>' + esc(p.source) + '</small>' : '') + '</div>' +
+      return '<div class="card">' +
+        '<div class="n"><a class="cl" href="' + pageUrl(p) + '">' + esc(p.name) + '</a>' + (p.source ? '<small>' + esc(p.source) + '</small>' : '') + '</div>' +
         (p.one_line ? '<div class="o">' + esc(p.one_line) + '</div>' : '') +
         '<div class="m">' + (pub ? '<span class="pub">논문 ' + esc(pub) + '</span>' : '') + (at ? '<span>' + esc(at) + ' 분석</span>' : '') +
         (fresh[p.slug] ? '<span class="new">방금 올림</span>' : '') +
-        '<span class="go">읽기 ›</span></div></a>';
+        '<button type="button" class="sh" data-slug="' + esc(p.slug) + '" title="이 논문 페이지 주소 보내기">' + SHARE_SVG + '공유</button>' +
+        '<span class="go">읽기 ›</span></div></div>';
     }).join('') : '<div class="empty">아직 분석한 논문이 없어요. 위에 논문 이름을 넣어 보세요.</div>';
   }
 
@@ -485,6 +487,14 @@
   }
 
   $('ask').addEventListener('submit', function (e) { e.preventDefault(); run($('q').value); });
+  $('papers').addEventListener('click', function (e) {
+    var b = e.target.closest('.sh'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var p = papers.filter(function (x) { return x.slug === b.dataset.slug; })[0]; if (!p) return;
+    var o = {title: p.name + ' · 3번 읽기', text: p.name + (p.one_line ? ': ' + p.one_line : ' 논문을 쉽게 정리한 페이지예요.'), url: new URL(pageUrl(p), location.href).href};
+    if (window.hubShare) window.hubShare(o);
+    else if (navigator.clipboard) navigator.clipboard.writeText(o.url).then(function () { b.lastChild.textContent = '복사됨'; setTimeout(function () { b.lastChild.textContent = '공유'; }, 1500); });
+  });
   $('sort').addEventListener('click', function (e) {
     var btn = e.target.closest && e.target.closest('button[data-k]'), k = btn && btn.getAttribute('data-k');
     if (!k || !SORTS[k]) return;

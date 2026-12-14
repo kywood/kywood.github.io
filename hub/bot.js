@@ -649,6 +649,54 @@
   });
   $('q').addEventListener('input', function () { var q = $('q'); q.style.height = ''; q.style.height = Math.min(q.scrollHeight, 140) + 'px'; });
 
+  // ---------- 논문 공유 ----------
+  // 휴대폰(손가락 화면)은 기기 공유창(카톡 등), PC는 주소 복사. 논문 페이지는 CSP가 이 파일만 허용하므로 버튼도 여기서 붙인다.
+  function toast(t) {
+    var el = document.createElement('div');
+    el.textContent = t;
+    el.setAttribute('role', 'status');
+    el.setAttribute('style', 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2147483646;background:rgba(20,22,28,.92);color:#fff;font:600 14px/1.4 system-ui,sans-serif;padding:9px 16px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.25);pointer-events:none');
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1800);
+  }
+  function copyText(t) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+    return new Promise(function (ok, no) {
+      var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      var done = false; try { done = document.execCommand('copy'); } catch (e) {}
+      ta.remove(); done ? ok() : no(new Error('copy'));
+    });
+  }
+  async function share(o) {
+    var phone = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    if (phone && navigator.share) {
+      try { await navigator.share({title: o.title, text: o.text, url: o.url}); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await copyText(o.url); toast('주소를 복사했어요. 붙여 넣어 보내 주세요.'); }
+    catch (e) { toast('복사가 안 됐어요. 주소창의 주소를 보내 주세요.'); }
+  }
+  var SHARE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:14px;height:14px;flex:none;margin:0;max-width:none"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+  function addPaperShare() {
+    if (!PAPER_SLUG) return;
+    var back = document.querySelector('body > div > a[href="./"]');
+    var bar = back && back.parentElement;
+    if (!bar || bar.querySelector('.hub-share')) return;
+    bar.style.display = 'flex'; bar.style.alignItems = 'center'; bar.style.justifyContent = 'space-between'; bar.style.gap = '10px';
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'hub-share'; b.title = '이 논문 페이지 주소 보내기';
+    b.innerHTML = SHARE_SVG + '공유';
+    b.setAttribute('style', 'display:inline-flex;align-items:center;gap:5px;white-space:nowrap;width:auto;height:auto;min-width:0;line-height:1.3;margin:0;flex:none;font:inherit;font-size:13px;font-weight:600;color:var(--mute,#888);background:transparent;border:1px solid currentColor;border-radius:999px;padding:4px 12px;cursor:pointer;opacity:.85');
+    b.addEventListener('click', function () {
+      var name = (document.title || PAPER_SLUG).replace(/,.*$/, '').trim() || PAPER_SLUG;
+      share({title: name + ' · 3번 읽기', text: name + ' 논문을 쉽게 정리한 페이지예요.', url: location.origin + location.pathname + location.search});
+    });
+    bar.appendChild(b);
+  }
+  if (document.body) addPaperShare(); else document.addEventListener('DOMContentLoaded', addPaperShare);
+  window.hubShare = share;
+
   // 상황판 이슈 목록의 "묻기"가 부른다.
   window.hubBot = {
     open: open,
