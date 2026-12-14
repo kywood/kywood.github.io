@@ -56,15 +56,45 @@
   // 사이트(GitHub Pages)가 페이지를 10분쯤 캐시해서, 다시 만든 페이지가 예전 것으로 보일 수 있다. 올린 시각을 붙여 새로 받게 한다.
   function pageUrl(p) { return encodeURIComponent(p.slug) + '.html' + (p.v ? '?v=' + encodeURIComponent(p.v) : ''); }
 
+  // 논문 발표 달: 모델이 준 published(YYYY-MM) → arXiv 번호(YYMM) → 연도 순으로 고른다.
+  function pubOf(p) {
+    if (/^\d{4}-\d{2}/.test(p.published || '')) return p.published.slice(0, 7);
+    var m = String(p.source || '').match(/(\d{2})(\d{2})\.\d{4,5}/);
+    if (m && +m[2] >= 1 && +m[2] <= 12) return '20' + m[1] + '-' + m[2];
+    return /^\d{4}$/.test(p.year || '') ? p.year + '-00' : '';
+  }
+  function pubLabel(k) { if (!k) return ''; var a = k.split('-'); return a[1] === '00' ? a[0] + '년' : a[0] + '.' + a[1]; }
+  // 분석한 시각: at(ISO) → v(올린 시각 36진수) → date.
+  function atOf(p) {
+    if (p.at) return Date.parse(p.at) || 0;
+    if (p.v && /^[0-9a-z]{7,9}$/.test(p.v)) { var n = parseInt(p.v, 36); if (n > 1.6e12 && n < 4e12) return n; }
+    return Date.parse(p.date || '') || 0;
+  }
+  function atLabel(t, p) {
+    if (!t) return '';
+    if (p && !p.at && !(p.v && /^[0-9a-z]{7,9}$/.test(p.v))) return shortDate(p.date);
+    var d = new Date(t);
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  var SORTS = {
+    at: {name: '분석한 순', cmp: function (a, b) { return atOf(b) - atOf(a); }},
+    pubNew: {name: '논문 최신순', cmp: function (a, b) { return (pubOf(b) || '').localeCompare(pubOf(a) || '') || atOf(b) - atOf(a); }},
+    pubOld: {name: '논문 오래된순', cmp: function (a, b) { return (pubOf(a) || '9').localeCompare(pubOf(b) || '9') || atOf(b) - atOf(a); }}
+  };
+  var sortBy = SORTS[store.get('hub.papers.sort', 'at')] ? store.get('hub.papers.sort', 'at') : 'at';
+
   function render() {
     $('lh').textContent = papers.length ? '분석한 논문 ' + papers.length + '편' : '분석한 논문';
-    $('papers').innerHTML = papers.length ? papers.map(function (p) {
-      var sub = [p.year, p.source].filter(Boolean).join(' · ');
+    $('sort').innerHTML = Object.keys(SORTS).map(function (k) { return '<button type="button" data-k="' + k + '" aria-pressed="' + (k === sortBy) + '">' + SORTS[k].name + '</button>'; }).join('');
+    $('sort').hidden = papers.length < 2;
+    var list = papers.slice().sort(SORTS[sortBy].cmp);
+    $('papers').innerHTML = list.length ? list.map(function (p) {
+      var pub = pubLabel(pubOf(p)), at = atLabel(atOf(p), p);
       return '<a class="card" href="' + pageUrl(p) + '">' +
-        '<div class="n">' + esc(p.name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>' +
+        '<div class="n">' + esc(p.name) + (p.source ? '<small>' + esc(p.source) + '</small>' : '') + '</div>' +
         (p.one_line ? '<div class="o">' + esc(p.one_line) + '</div>' : '') +
-        '<div class="m"><span>' + esc(shortDate(p.date)) + ' 분석</span>' +
-        (fresh[p.slug] ? '<span class="new">방금 올림 · 1분쯤 뒤 열려요</span>' : '') +
+        '<div class="m">' + (pub ? '<span class="pub">논문 ' + esc(pub) + '</span>' : '') + (at ? '<span>' + esc(at) + ' 분석</span>' : '') +
+        (fresh[p.slug] ? '<span class="new">방금 올림</span>' : '') +
         '<span class="go">읽기 ›</span></div></a>';
     }).join('') : '<div class="empty">아직 분석한 논문이 없어요. 위에 논문 이름을 넣어 보세요.</div>';
   }
@@ -148,6 +178,7 @@
         slug: {type: 'string', description: '파일 이름. 소문자 영어, 숫자, 하이픈만 (예: ragas)'},
         title: {type: 'string', description: '논문 원제'},
         year: {type: 'string', description: '발표 연도 (예: 2023)'},
+        published: {type: 'string', description: '논문이 처음 나온 날 YYYY-MM-DD (arXiv면 v1 제출일). 모르면 YYYY-MM'},
         source: {type: 'string', description: 'arXiv 번호 또는 발표처 (예: arXiv 2309.15217)'},
         url: {type: 'string', description: '논문 원문 주소'},
         one_line: {type: 'string', description: '목록 카드에 보일 쉬운 한 줄 요약, 40자 안팎'},
@@ -349,8 +380,8 @@
     head.prepend(meta({'http-equiv': 'Content-Security-Policy', content: CSP}));
     head.prepend(meta({charset: 'utf-8'}));
     var back = doc.createElement('div');
-    back.setAttribute('style', 'max-width:860px;margin:0 auto;padding:12px 16px 0;font:600 14px/1.4 system-ui,sans-serif');
-    back.innerHTML = '<a href="./" style="color:#2347e6;text-decoration:none" target="_self">‹ 논문 분석 목록</a>';
+    back.setAttribute('style', 'max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600');
+    back.innerHTML = '<a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a>';
     doc.body.prepend(back);
     if (!doc.documentElement.getAttribute('lang')) doc.documentElement.setAttribute('lang', 'ko');
     var bot = doc.createElement('script'); bot.src = '../bot.js'; bot.defer = true; doc.body.appendChild(bot); // 묻기 봇 (CSP가 이 파일만 허용)
@@ -425,7 +456,8 @@
       var entry = {
         slug: slugOf(p), name: p.name.trim(), title: String(p.title).trim(), year: String(p.year || '').trim(),
         source: String(p.source || '').trim(), url: /^https?:\/\//.test(p.url || '') ? p.url : '',
-        one_line: String(p.one_line || '').trim(), date: today(), v: Date.now().toString(36)
+        one_line: String(p.one_line || '').trim(), date: today(), at: new Date().toISOString(), v: Date.now().toString(36),
+        published: /^\d{4}-\d{2}(-\d{2})?$/.test(p.published || '') ? p.published : ''
       };
       var list = await publish(entry, clean(p.html));
       var recent = [];
@@ -445,6 +477,10 @@
   }
 
   $('ask').addEventListener('submit', function (e) { e.preventDefault(); run($('q').value); });
+  $('sort').addEventListener('click', function (e) {
+    var k = e.target.getAttribute && e.target.getAttribute('data-k');
+    if (k && SORTS[k]) { sortBy = k; store.set('hub.papers.sort', k); render(); }
+  });
   $('stop').addEventListener('click', function () { if (prog.ctrl) prog.ctrl.abort(); });
   $('keys').addEventListener('click', function () { var s = $('setup'); if (s.classList.contains('hidden')) showSetup(null, true); else s.classList.add('hidden'); });
   $('saveKey').addEventListener('click', function () {
