@@ -1,5 +1,15 @@
 [
   {
+    "slug": "ares",
+    "name": "ARES",
+    "title": "ARES: An Automated Evaluation Framework for Retrieval-Augmented Generation Systems",
+    "year": "2023",
+    "source": "arXiv 2311.09476",
+    "url": "https://arxiv.org/abs/2311.09476",
+    "one_line": "합성 데이터로 훈련한 작은 판사가 RAG를 채점하고, 사람 라벨로 보정",
+    "date": "2026-12-15"
+  },
+  {
     "slug": "ragas",
     "name": "RAGAS",
     "title": "Ragas: Automated Evaluation of Retrieval Augmented Generation",
