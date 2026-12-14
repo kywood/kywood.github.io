@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 논문 분석 본보기: wood가 채팅에서 paper-3pass-reader 스킬로 만든 RAGAS 페이지(12/14). 사이트가 새 논문 페이지를 만들 때 이 모양·길이·말투를 따라 하게 한다. -->
+<title>RAGAS, 3번 읽기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16181d);--ink:light-dark(#222222,#e6e6e6);--card:light-dark(#F6F8F8,#1f2530);--mute:light-dark(#666666,#a0a0a0);--hot:light-dark(#0F766E,#5EEAD4);--ok:light-dark(#15803D,#86EFAC);--bad:light-dark(#B91C1C,#FCA5A5)}
+:root{--c1:light-dark(#0F766E,#5EEAD4);--c2:light-dark(#C2410C,#FB923C);--c3:light-dark(#4338CA,#A5B4FC)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+h1{font:700 clamp(30px,6vw,48px)/1.1 "Malgun Gothic","Noto Sans KR",sans-serif;margin:0 0 8px}
+h2{font:700 26px/1.2 "Noto Sans KR",sans-serif;margin:44px 0 14px}
+.src{color:var(--mute);font-size:14px;margin:0 0 22px}
+.one{font-size:clamp(19px,3vw,24px);font-weight:700;margin:0 0 20px}
+.one b{color:var(--hot)}
+svg{width:100%;height:auto;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
+.c{background:var(--card);border:1px solid light-dark(#e5e7eb,#374151);border-radius:14px;padding:20px}
+.c h3{margin:0 0 4px;font-size:21px}
+.q{margin:0 0 12px;color:var(--mute)}
+.how{font-size:15px;background:var(--bg);border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px;padding:8px 12px;margin:0 0 12px}
+.ex{font-size:15px;margin:6px 0;padding-left:12px;border-left:4px solid}
+.ex strong{display:block}
+.g{border-color:var(--ok)}
+.ex.b{border-left-style:dashed;border-color:var(--bad)}
+.ex.g strong{color:var(--ok)}.ex.b strong{color:var(--bad)}
+.bars{display:grid;gap:22px}
+.row{display:grid;grid-template-columns:7em 1fr;gap:12px;align-items:center}
+.lab{font-weight:700;color:var(--m)}
+.tr{display:grid;gap:5px}
+.bar{display:flex;align-items:center;gap:8px;font-size:14px}
+.bar i{display:block;height:20px;border-radius:4px;background:var(--mute);opacity:.45}
+.bar.r i{background:var(--m,var(--hot));opacity:1}
+.bar span{white-space:nowrap}
+.key{font-size:14px;color:var(--mute);margin:8px 0 18px}
+.key b{color:var(--hot)}
+ul{padding-left:20px;margin:0}li{margin:4px 0}
+.note{font-size:14px;color:var(--mute)}
+.k1{--m:var(--c1)}.k2{--m:var(--c2)}.k3{--m:var(--c3)}
+.acc text{fill:var(--ink)}.acc circle{fill:var(--m)}.acc circle+text{fill:#fff}.acc path{stroke:var(--m);fill:none}
+.c.k1,.c.k2,.c.k3{border-top:6px solid var(--m)}
+.c h3,td.k1,td.k2,td.k3{color:var(--m);font-weight:700}
+.pass{display:flex;align-items:center;gap:12px;margin:52px 0 6px;padding-top:20px;border-top:3px solid var(--hot)}
+.pass b{background:var(--hot);color:light-dark(#fff,#16181d);border-radius:20px;padding:4px 14px;font-size:15px;white-space:nowrap}
+.pass span{font-size:24px;font-weight:700}
+.goal{color:var(--mute);margin:0 0 16px;font-size:15px}
+.ab{background:var(--card);border-radius:14px;padding:18px 20px;border:1px solid light-dark(#e5e7eb,#374151);border-left:5px solid var(--hot)}
+.ab p{margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-align:left;vertical-align:top}
+@media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
+</style></head><body>
+<main>
+<p class="note" style="font-size:13px;margin:0 0 10px">참고 · 채점 기준: <b class="k1" style="color:var(--m)">충실도</b> 문서에 있는 말만 했나 · <b class="k2" style="color:var(--m)">답변 관련성</b> 물어본 것에 맞게 답했나 · <b class="k3" style="color:var(--m)">문맥 관련성</b> 검색을 잘했나</p>
+<h1>RAGAS, 3번 읽기</h1>
+<p class="src">원문: Ragas: Automated Evaluation of Retrieval Augmented Generation (2023, arXiv 2309.15217) · 본문 5쪽 · 읽는 법: Keshav "How to Read a Paper"</p>
+
+<div class="pass"><b>1회차 · 5분</b><span>제목 · 초록(Abstract, 논문 맨 앞 요약 한 단락) · 결론만</span></div>
+<p class="goal">목표: 무슨 문제를 풀었고, 뭘 주장하는지 한 줄로 말할 수 있으면 끝.</p>
+<p class="one">한 줄 요약: <b>정답지 없이</b> LLM에게 RAG를 채점시키자.</p>
+<div class="grid">
+<div class="ab"><strong>초록이 말하는 문제</strong><p>RAG는 평가가 어려워요. 문서를 잘 찾았는지, 그 문서대로 답했는지, 답이 좋은지 다 따로 봐야 하는데, 사람이 정답을 달아 둔 데이터는 보통 없어요.</p></div>
+<div class="ab"><strong>결론이 말하는 답</strong><p>세 가지를 정답 없이 LLM으로 채점하는 틀(RAGAS)과, 이를 검증할 데이터셋(WikiEval)을 만들었어요. 충실도와 답변 관련성은 사람 판단과 잘 맞았어요.</p></div>
+</div>
+
+<div class="pass"><b>2회차 · 15분</b><span>그림과 표</span></div>
+<p class="goal">목표: 구조와 결과를 눈으로 잡기. 이 논문은 그림이 없어서, 흐름 그림은 본문 3장을 보고 그렸어요(정리용).</p>
+<svg viewBox="0 0 900 250" role="img" aria-label="질문, 검색, 찾은 문서, LLM, 답의 흐름과 세 가지 채점 위치">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Noto Sans KR" font-size="20" font-weight="700" text-anchor="middle" fill="currentColor">
+<g stroke="currentColor" stroke-width="2" fill="none">
+<rect x="10" y="110" width="120" height="60" rx="10"/><rect x="195" y="110" width="120" height="60" rx="10"/>
+<rect x="380" y="110" width="140" height="60" rx="10"/><rect x="585" y="110" width="120" height="60" rx="10"/>
+<rect x="770" y="110" width="120" height="60" rx="10"/>
+<path d="M130 140H190M315 140H375M520 140H580M705 140H765" marker-end="url(#a)"/>
+</g>
+<text x="70" y="147">질문</text><text x="255" y="147">검색</text><text x="450" y="147">찾은 문서</text><text x="645" y="147">LLM</text><text x="830" y="147">답</text>
+<g class="acc" font-size="17">
+<path class="k3" d="M450 104V70" stroke-width="3"/><circle class="k3" cx="450" cy="50" r="18"/><text x="450" y="56">③</text>
+<text x="450" y="22">필요한 것만 찾았나?</text>
+<path class="k1" d="M480 176C560 230 760 230 815 176" stroke-width="3" stroke-dasharray="6 5"/><circle class="k1" cx="645" cy="214" r="18"/><text x="645" y="220">①</text>
+<text x="645" y="248">문서에 있는 말만 했나?</text>
+<path class="k2" d="M70 104C150 20 760 20 830 104" stroke-width="3" stroke-dasharray="6 5"/><circle class="k2" cx="700" cy="42" r="18"/><text x="700" y="48">②</text>
+<text x="790" y="22">질문에 딱 맞게 답했나?</text>
+</g></g></svg>
+<h2>표 1. 사람이랑 얼마나 같게 채점했나</h2>
+<p class="key">위키백과 50건에서 좋은 것/나쁜 것 중 사람이 고른 쪽을 맞힌 비율 · <b>색 막대 = RAGAS</b>, 회색 = LLM에게 점수를 바로 매기게 한 방법</p>
+<div class="bars">
+<div class="row k1"><div class="lab">① 충실도</div><div class="tr"><div class="bar r"><i style="width:76%"></i><span>RAGAS 95%</span></div><div class="bar"><i style="width:57.6%"></i><span>GPT 점수 72%</span></div><div class="bar"><i style="width:43.2%"></i><span>GPT 순위 54%</span></div></div></div>
+<div class="row k2"><div class="lab">② 답변 관련성</div><div class="tr"><div class="bar r"><i style="width:62.4%"></i><span>RAGAS 78%</span></div><div class="bar"><i style="width:41.6%"></i><span>GPT 점수 52%</span></div><div class="bar"><i style="width:32%"></i><span>GPT 순위 40%</span></div></div></div>
+<div class="row k3"><div class="lab">③ 문맥 관련성</div><div class="tr"><div class="bar r"><i style="width:56%"></i><span>RAGAS 70%</span></div><div class="bar"><i style="width:50.4%"></i><span>GPT 점수 63%</span></div><div class="bar"><i style="width:41.6%"></i><span>GPT 순위 52%</span></div></div></div>
+</div>
+<h2>표 2~4. 좋은 예 vs 나쁜 예</h2>
+<p class="key">논문 부록의 예시예요. 같은 질문에 대해 점수가 높게 나와야 할 것(좋은 예)과 낮게 나와야 할 것(나쁜 예)을 나란히 보여 줘요.</p>
+<div class="grid">
+<div class="c k1"><h3>① 충실도</h3><p class="how"><b>뜻:</b> 답이 찾아온 문서에 있는 내용만 말했나? (지어내지 않았나)</p><p class="q">질문: 영화 오펜하이머 감독과 주연은?<br>문서: "놀란이 감독… 킬리언 머피가 오펜하이머 역"<br>→ 답이 문서 내용과 같나?</p><p class="ex g"><strong>좋은 답</strong>"놀란 감독, 킬리언 머피 주연"</p><p class="ex b"><strong>나쁜 답</strong>"캐머런 감독, 톰 크루즈 주연"</p></div>
+<div class="c k2"><h3>② 답변 관련성</h3><p class="how"><b>뜻:</b> 답이 물어본 것에 딱 맞게 답했나? (빠짐·딴소리 없이)</p><p class="q">질문: PSLV-C56 로켓 발사 날짜·시간·장소는?<br>→ 답이 물어본 세 가지를 다 말했나?</p><p class="ex g"><strong>좋은 답</strong>"7월 30일 06:30, 사티시 다완 우주센터"</p><p class="ex b"><strong>나쁜 답</strong>"날짜는 안 나와요. 이 임무는 중요한…"</p></div>
+<div class="c k3"><h3>③ 문맥 관련성</h3><p class="how"><b>뜻:</b> 검색해 온 문서가 질문에 필요한 내용만 담았나? (잡다한 것 없이)</p><p class="q">질문: 침나바이 시계탑은 언제 완공, 누구 이름?<br>→ 검색해 온 문서에 필요한 문장만 있나?</p><p class="ex g"><strong>좋은 문서</strong>완공 연도와 이름 2문장만</p><p class="ex b"><strong>나쁜 문서</strong>같은 2문장 + 건축 양식, 트램, 공사비…</p></div>
+</div>
+
+<div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
+<p class="goal">목표: 직접 구현할 수 있을 만큼. 우리 평가셋 코드(evalset-gen)를 만들 때만 보면 돼요.</p>
+<table><thead><tr><th>지표</th><th>LLM에게 시키는 일</th><th>점수 계산</th></tr></thead><tbody>
+<tr class="k1"><td class="k1">① 충실도</td><td>답을 짧은 주장으로 쪼갠 뒤, 주장마다 "문서에 있나?" Yes/No</td><td>Yes 수 ÷ 주장 수</td></tr>
+<tr class="k2"><td class="k2">② 답변 관련성</td><td>답만 보고 질문을 n개 거꾸로 만들기</td><td>원래 질문과 임베딩 유사도 평균</td></tr>
+<tr class="k3"><td class="k3">③ 문맥 관련성</td><td>문서에서 답에 꼭 필요한 문장만 그대로 뽑기</td><td>뽑은 문장 수 ÷ 전체 문장 수</td></tr>
+</tbody></table>
+<h2>실험은 이렇게</h2>
+<ul>
+<li>2022년 이후 위키백과 50쪽 → ChatGPT로 질문 1개씩, 답 1개씩 생성</li>
+<li>비교용 나쁜 것: 문서 없이 답하기(①), 일부러 덜 답하기(②), 관련 덜한 문장 붙이기(③)</li>
+<li>사람 2명이 둘 중 나은 쪽 고름 (일치율 90~95%)</li>
+<li>채점 모델: gpt-3.5-turbo-16k, 임베딩: text-embedding-ada-002</li>
+</ul>
+<h2>기억할 것</h2>
+<ul>
+<li><b>충실도 95%</b>는 믿고 써도 돼요. <b>문맥 관련성 70%</b>는 약해요. 문서가 길면 LLM이 잘 못 골라요.</li>
+<li>"몇 점?" 한 번에 묻기보다 <b>잘게 쪼개 Yes/No로</b> 물으면 훨씬 정확해요.</li>
+</ul>
+<h2>논문 밖 이야기 (추정)</h2>
+<ul class="note">
+<li>폐쇄망 모델로는 점수가 다를 수 있어요. 50건, 영어뿐이라 규모도 작아요.</li>
+<li>RAGAS는 채점 방법이에요. 평가 질문 만들기는 다음 논문들이 더 다뤄요.</li>
+</ul>
+<p class="note">건너뛴 것: 관련 연구(2장), 수식 표기.</p>
+</main>
+</body></html>
