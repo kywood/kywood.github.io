@@ -843,7 +843,9 @@ setTimeout(function(){
             .then(function(r){ return r.ok?r.json():[]; })
             .then(function(comments){
               (Array.isArray(comments)?comments:[]).forEach(function(c){
-                if(!item.answer && /^김실장 답변/.test((c.body||'').trim())){
+                // 공개 저장소라 누구나 댓글을 달 수 있으니 저장소 주인·협업자 댓글만 답변으로 인정한다.
+                var trusted=/^(OWNER|MEMBER|COLLABORATOR)$/.test(c.author_association||'');
+                if(!item.answer && trusted && /^김실장 답변/.test((c.body||'').trim())){
                   item.answer=c.body.trim().replace(/^김실장 답변[:：]?\s*/,'');
                 }
               });
