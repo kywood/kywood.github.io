@@ -3,7 +3,7 @@
  * 그대로 지시로 넣어 3번 읽기 페이지 한 장을 만든다. 만든 페이지는 상황판 GitHub 토큰으로 hub/papers/에 올리고
  * index.json 목록에 붙인다 (커밋 한 번).
  * - Claude 키: localStorage hub.bot.key (묻기 봇과 같은 키). GitHub 토큰: 상황판이 저장한 hub.token.
- * - 같은 사이트에 키가 저장돼 있으므로, 만든 페이지는 스크립트를 쓸 수 없게 정리하고 CSP를 박아 올린다.
+ * - 같은 사이트에 키가 저장돼 있으므로, 만든 페이지는 스크립트를 지우고 CSP를 박아 올린다. 허용하는 스크립트는 묻기 봇(../bot.js) 하나.
  */
 (function () {
   'use strict';
@@ -18,7 +18,10 @@
   var PRICE = {in: 4, out: 20, cacheRead: 0.2, cacheWrite: 5, search: 0.01}; // 달러/100만 토큰, 검색은 회당
   var KRW = 1450;
   var MAX_ROUNDS = 12;
-  var CSP = "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; " +
+  // 만든 페이지에서 돌 수 있는 스크립트는 상황판 묻기 봇(bot.js) 파일 하나뿐이다. 봇이 부르는 곳만 연결을 연다.
+  var BOT_URL = new URL('../bot.js', location.href).href;
+  var CSP = "default-src 'none'; script-src " + BOT_URL + "; connect-src 'self' https://api.anthropic.com https://api.github.com; " +
+    "style-src 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; " +
     "font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src data:; base-uri 'none'; form-action 'none'";
 
   var store = {
@@ -335,6 +338,7 @@
     back.innerHTML = '<a href="./" style="color:#2347e6;text-decoration:none" target="_self">‹ 논문 분석 목록</a>';
     doc.body.prepend(back);
     if (!doc.documentElement.getAttribute('lang')) doc.documentElement.setAttribute('lang', 'ko');
+    var bot = doc.createElement('script'); bot.src = '../bot.js'; bot.defer = true; doc.body.appendChild(bot); // 묻기 봇 (CSP가 이 파일만 허용)
     return '<!doctype html>\n' + doc.documentElement.outerHTML + '\n';
   }
 

@@ -12,6 +12,9 @@
   var BASE = new URL('.', (SCRIPT && SCRIPT.src) || location.href); // .../hub/
   var REPORTS = new URL('daily/reports/', BASE);
   var ON_DAILY = /\/daily\/?/.test(location.pathname.replace(BASE.pathname, '/'));
+  var PAPERS = new URL('papers/', BASE);
+  var ON_PAPERS = /^\/papers\//.test(location.pathname.replace(BASE.pathname, '/'));
+  var PAPER_SLUG = ON_PAPERS ? (location.pathname.match(/\/papers\/([a-z0-9-]+)\.html$/) || [])[1] || '' : '';
   var GH = 'https://api.github.com';
   var API = 'https://api.anthropic.com/v1/messages';
   var MODEL = 'claude-opus-5-5';
@@ -176,6 +179,7 @@
     if (s.type === 'day') return {d: true, t: '이 화면 · ' + shortDate(s.date) + ' 보고'};
     if (s.type === 'item') return {d: true, t: '항목 · ' + shortDate(s.date) + ' ' + s.title};
     if (s.type === 'issue') return {d: false, t: '항목 · ' + s.repo + ' #' + s.number};
+    if (s.type === 'paper') return {d: true, t: '이 논문 · ' + s.name};
     return null;
   }
   function scopeKey(s) { return JSON.stringify(s); }
@@ -184,14 +188,15 @@
     var l = scopeLabel(scope);
     $('scope').innerHTML = l
       ? '<span class="pin' + (l.d ? ' d' : '') + '"><span>' + esc(l.t) + '</span><button type="button" id="unpin" aria-label="범위 풀고 전체로">✕</button></span>'
-      : '<span class="pin all">전체</span><span class="hint">프로젝트와 일일 보고 모두</span>';
-    $('q').placeholder = scope.type === 'all' ? '아무거나 물어보세요' : scope.type === 'day' ? '이 날 보고에 대해 물어보세요' : '이 항목에 대해 물어보세요';
+      : '<span class="pin all">전체</span><span class="hint">프로젝트, 일일 보고, 논문 분석</span>';
+    $('q').placeholder = scope.type === 'all' ? '아무거나 물어보세요' : scope.type === 'day' ? '이 날 보고에 대해 물어보세요' : scope.type === 'paper' ? '이 논문에 대해 물어보세요' : '이 항목에 대해 물어보세요';
   }
   var SUGG = {
     all: ['내 결정이 필요한 것', '오늘 보고 요약', '머지 대기 많은 곳'],
     day: ['세 줄 요약', '내 사업에 쓸 만한 것', '어제와 달라진 점'],
     item: ['쉽게 설명', '원문 요약', '관련 소식 더 찾기', '왜 중요해?'],
-    issue: ['뭘 정하면 돼?', '지금 어디까지 됐어?', '관련 PR 상태']
+    issue: ['뭘 정하면 돼?', '지금 어디까지 됐어?', '관련 PR 상태'],
+    paper: ['더 쉽게 설명', '우리 RAG 평가에 쓸 점', '다른 논문과 비교', '용어 풀어 줘']
   };
   function renderSugg() {
     $('sugg').innerHTML = (SUGG[scope.type] || []).map(function (t) { return '<button type="button">' + esc(t) + '</button>'; }).join('');
@@ -200,8 +205,9 @@
   function scopeContext() {
     var k = scopeKey(scope), first = k !== lastScopeSent;
     lastScopeSent = k;
-    var lines = ['오늘: ' + today() + ', 보고 있는 화면: ' + (ON_DAILY ? '일일 보고' + (currentDate() ? ' ' + currentDate() : '') : '개발 상황판')];
-    if (scope.type === 'all') lines.push('범위: 전체 (프로젝트 이슈·PR과 일일 보고 모두)');
+    var lines = ['오늘: ' + today() + ', 보고 있는 화면: ' + (ON_DAILY ? '일일 보고' + (currentDate() ? ' ' + currentDate() : '') : PAPER_SLUG ? '논문 분석 페이지 ' + PAPER_SLUG : ON_PAPERS ? '논문 분석 목록' : '개발 상황판')];
+    if (scope.type === 'all') lines.push('범위: 전체 (프로젝트 이슈·PR, 일일 보고, 논문 분석 모두)');
+    if (scope.type === 'paper') lines.push('범위: 논문 분석 페이지 "' + scope.name + '" (slug ' + scope.slug + '). 이 논문 이야기로 받는다. read_paper로 페이지를 먼저 읽는다.');
     if (scope.type === 'day') lines.push('범위: ' + scope.date + ' 일일 보고. 이 보고를 먼저 보고 답한다.');
     if (scope.type === 'issue') lines.push('범위: 이슈·PR ' + scope.owner + '/' + scope.repo + ' #' + scope.number + ' "' + scope.title + '"' + (first ? '\n' + scope.url : ''));
     if (scope.type === 'item') {
@@ -215,6 +221,7 @@
   function open(s) {
     if (s) setScope(s);
     else if (!opened && ON_DAILY && currentDate()) setScope({type: 'day', date: currentDate()});
+    else if (!opened && PAPER_SLUG) setScope({type: 'paper', slug: PAPER_SLUG, name: (document.title || PAPER_SLUG).replace(/,.*$/, '').trim() || PAPER_SLUG});
     else if (scope.type === 'day' && ON_DAILY && currentDate() && scope.date !== currentDate()) setScope({type: 'day', date: currentDate()});
     else { renderScope(); renderSugg(); }
     opened = true;
@@ -227,7 +234,7 @@
   }
   function showChat() {
     $('setup').hidden = true; $('chat').style.display = 'flex';
-    if (!convo.length && !$('msgs').children.length) $('msgs').innerHTML = '<p class="empty">프로젝트 이슈·PR과 일일 보고에 대해 물어보세요. 범위를 붙들면 그 이야기로 이어서 답해요.</p>';
+    if (!convo.length && !$('msgs').children.length) $('msgs').innerHTML = '<p class="empty">프로젝트 이슈·PR, 일일 보고, 분석한 논문에 대해 물어보세요. 범위를 붙들면 그 이야기로 이어서 답해요.</p>';
     setTimeout(function () { $('q').focus(); }, 50);
   }
 
@@ -323,6 +330,8 @@
       repo: {type: 'string'}, number: {type: 'integer'}, owner: {type: 'string', description: '생략하면 상황판 사용자'}}, required: ['repo', 'number'], additionalProperties: false}},
     {name: 'search_github', description: 'GitHub 이슈·PR 검색(사용자 저장소 안). 스냅샷에 없는 오래된 항목이나 본문 낱말 검색에 쓴다. GitHub 검색 문법을 쓴다 (예: "is:pr is:merged repo:kywood/tesla-mirror 터치").', input_schema: {type: 'object', properties: {query: {type: 'string'}}, required: ['query'], additionalProperties: false}},
     {name: 'list_daily_reports', description: '있는 일일 보고 날짜 목록(최신이 앞).', input_schema: {type: 'object', properties: {}, additionalProperties: false}},
+    {name: 'list_papers', description: '논문 분석 메뉴에 올라간 논문 목록 (slug, 이름, 연도, 출처, 한 줄 요약, 분석일).', input_schema: {type: 'object', properties: {}, additionalProperties: false}},
+    {name: 'read_paper', description: '논문 분석 페이지 하나의 본문(3번 읽기 순서로 정리한 쉬운 한국어). 원 논문 주소는 list_papers에 있다.', input_schema: {type: 'object', properties: {slug: {type: 'string'}}, required: ['slug'], additionalProperties: false}},
     {name: 'read_daily_report', description: '그날 일일 보고 전문(마크다운). 보고는 AI·기술 소식 정리이고 항목마다 원문 링크가 붙어 있다.', input_schema: {type: 'object', properties: {date: {type: 'string', description: 'YYYY-MM-DD'}}, required: ['date'], additionalProperties: false}}
   ];
   var TOOL_LABEL = {
@@ -331,7 +340,9 @@
     get_issue: function (i) { return i.repo + ' #' + i.number + ' 읽음'; },
     search_github: function () { return 'GitHub 검색함'; },
     list_daily_reports: function () { return '일일 보고 날짜 확인'; },
-    read_daily_report: function (i) { return shortDate(i.date) + ' 일일 보고 읽음'; }
+    read_daily_report: function (i) { return shortDate(i.date) + ' 일일 보고 읽음'; },
+    list_papers: function () { return '분석한 논문 목록 확인'; },
+    read_paper: function (i) { return '논문 페이지 읽음 (' + i.slug + ')'; }
   };
 
   function snapshot() { return {items: store.get('hub.items', []), at: store.get('hub.at', '')}; }
@@ -348,6 +359,23 @@
     return {repo: r.repo, number: r.number, kind: r.kind, stage: r.stage, title: r.title, labels: r.labels, prs: r.prs, updated: (r.updated || '').slice(0, 10), closed: r.closed ? r.closed.slice(0, 10) : undefined, url: r.url};
   }
   var RUN = {
+    list_papers: async function () {
+      var r = await fetch(new URL('index.json', PAPERS), {cache: 'no-cache'});
+      if (!r.ok) throw new Error('논문 목록을 읽지 못했어요 (HTTP ' + r.status + ')');
+      return {papers: await r.json()};
+    },
+    read_paper: async function (i) {
+      if (!/^[a-z0-9-]+$/.test(i.slug || '')) throw new Error('slug는 소문자 영어, 숫자, 하이픈이에요.');
+      var r = await fetch(new URL(i.slug + '.html', PAPERS), {cache: 'no-cache'});
+      if (r.status === 404) return {slug: i.slug, note: '그 논문 페이지는 없어요 (올린 지 1분 안이면 아직 반영 전일 수 있어요).'};
+      if (!r.ok) throw new Error('논문 페이지를 읽지 못했어요 (HTTP ' + r.status + ')');
+      var doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+      doc.querySelectorAll('style,script,svg title').forEach(function (e) { e.remove(); });
+      doc.querySelectorAll('td,th').forEach(function (e) { e.append(' | '); });
+      doc.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,tr,br,section,figcaption,text').forEach(function (e) { e.append('\n'); });
+      var text = (doc.body ? doc.body.textContent : '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+      return {slug: i.slug, title: doc.title, text: cut(text, 40000)};
+    },
     get_overview: async function () {
       var s = snapshot();
       if (!s.items.length) return {note: '상황판 스냅샷이 없어요. 상황판을 한 번 열어야 생겨요.'};
@@ -413,9 +441,10 @@
   var SYSTEM = [
     '너는 wood의 개발 상황판과 일일 보고에 붙은 "묻기" 봇이다. 한국어로, 휴대폰에서 읽기 좋게 짧고 분명하게 답한다.',
     '',
-    '자료는 두 가지다.',
+    '자료는 세 가지다.',
     '- 프로젝트: wood의 GitHub 저장소 이슈·PR. get_overview, list_items(상황판 스냅샷), get_issue, search_github로 읽는다.',
     '- 일일 보고: 날마다 올라오는 AI·기술 소식 정리. list_daily_reports, read_daily_report로 읽는다. 항목의 원문 링크는 web_fetch가 있으면 열어 읽을 수 있다.',
+    '- 논문 분석: wood가 읽으려는 논문을 3번 읽기 순서로 쉽게 정리한 페이지. list_papers, read_paper로 읽는다. 페이지에 없는 세부는 list_papers의 원 논문 주소를 web_fetch로 읽는다. wood는 논문을 어려워하니 특히 쉬운 말로 답한다.',
     '- 웹: web_search가 있으면 보고와 원문만으로 모자란 최신 소식, 비교, 배경을 웹에서 찾는다. 프로젝트 질문에는 쓰지 않는다. 검색마다 요금이 붙으니 필요할 때만 쓴다.',
     '',
     '규칙',
@@ -585,7 +614,7 @@
     el.stop = function () { clearInterval(tick); el.remove(); };
     return el;
   }
-  var DOING = {read_daily_report: '보고 읽는 중', list_daily_reports: '보고 찾는 중', get_issue: '이슈·PR 보는 중', list_items: '이슈·PR 보는 중', get_overview: '상황판 보는 중', search_github: 'GitHub 찾는 중'};
+  var DOING = {list_papers: '논문 목록 보는 중', read_paper: '논문 읽는 중', read_daily_report: '보고 읽는 중', list_daily_reports: '보고 찾는 중', get_issue: '이슈·PR 보는 중', list_items: '이슈·PR 보는 중', get_overview: '상황판 보는 중', search_github: 'GitHub 찾는 중'};
 
   // ---------- 이벤트 ----------
   $('fab').addEventListener('click', function () { open(); });
