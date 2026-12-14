@@ -7,6 +7,7 @@
     "source": "arXiv 2309.15217",
     "url": "https://arxiv.org/abs/2309.15217",
     "one_line": "정답 없이 LLM이 RAG를 세 갈래로 채점하는 방법",
-    "date": "2026-12-15"
+    "date": "2026-12-15",
+    "v": "b9d7e48"
   }
 ]
