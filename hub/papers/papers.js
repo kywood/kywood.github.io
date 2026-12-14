@@ -41,7 +41,7 @@
   async function loadList() {
     var list = [];
     try {
-      var r = await fetch('index.json', {cache: 'no-cache'});
+      var r = await fetch('index.json?t=' + Date.now(), {cache: 'no-cache'});
       if (r.ok) list = await r.json();
     } catch (e) {}
     var recent = [];
@@ -53,11 +53,14 @@
     render();
   }
 
+  // 사이트(GitHub Pages)가 페이지를 10분쯤 캐시해서, 다시 만든 페이지가 예전 것으로 보일 수 있다. 올린 시각을 붙여 새로 받게 한다.
+  function pageUrl(p) { return encodeURIComponent(p.slug) + '.html' + (p.v ? '?v=' + encodeURIComponent(p.v) : ''); }
+
   function render() {
     $('lh').textContent = papers.length ? '분석한 논문 ' + papers.length + '편' : '분석한 논문';
     $('papers').innerHTML = papers.length ? papers.map(function (p) {
       var sub = [p.year, p.source].filter(Boolean).join(' · ');
-      return '<a class="card" href="' + encodeURIComponent(p.slug) + '.html">' +
+      return '<a class="card" href="' + pageUrl(p) + '">' +
         '<div class="n">' + esc(p.name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>' +
         (p.one_line ? '<div class="o">' + esc(p.one_line) + '</div>' : '') +
         '<div class="m"><span>' + esc(shortDate(p.date)) + ' 분석</span>' +
@@ -422,7 +425,7 @@
       var entry = {
         slug: slugOf(p), name: p.name.trim(), title: String(p.title).trim(), year: String(p.year || '').trim(),
         source: String(p.source || '').trim(), url: /^https?:\/\//.test(p.url || '') ? p.url : '',
-        one_line: String(p.one_line || '').trim(), date: today()
+        one_line: String(p.one_line || '').trim(), date: today(), v: Date.now().toString(36)
       };
       var list = await publish(entry, clean(p.html));
       var recent = [];
@@ -431,7 +434,7 @@
       try { sessionStorage.setItem('hub.papers.recent', JSON.stringify(recent)); } catch (e) {}
       fresh[entry.slug] = true;
       papers = list; render();
-      $('open').href = encodeURIComponent(entry.slug) + '.html';
+      $('open').href = pageUrl(entry);
       $('open').classList.remove('hidden');
       endProg(true, entry.name + ' 페이지를 올렸어요', '요금 ' + won(acc) + (acc.s ? ' · 검색 ' + acc.s + '회' : '') + ' · 사이트에 반영되기까지 1분쯤 걸려요');
       $('q').value = '';
