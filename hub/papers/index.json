@@ -1,5 +1,16 @@
 [
   {
+    "slug": "datamorgana",
+    "name": "DataMorgana",
+    "title": "Generating Diverse Q&A Benchmarks for RAG Evaluation with DataMorgana",
+    "year": "2025",
+    "source": "arXiv 2501.12789",
+    "url": "https://arxiv.org/abs/2501.12789",
+    "one_line": "질문 종류·사용자 종류를 섞어 다양한 RAG 평가 질문 만들기",
+    "date": "2026-12-15",
+    "v": "mxniaots"
+  },
+  {
     "slug": "know-your-rag",
     "name": "Know Your RAG",
     "title": "Know Your RAG: Dataset Taxonomy and Generation Strategies for Evaluating RAG Systems",
