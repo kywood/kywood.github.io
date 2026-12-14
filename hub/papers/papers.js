@@ -76,18 +76,26 @@
     var d = new Date(t);
     return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
+  // 정렬: 분석일 / 발표일 두 버튼. 누른 버튼을 다시 누르면 ▼(최신 먼저)와 ▲(오래된 것 먼저)가 번갈아 바뀐다.
   var SORTS = {
-    at: {name: '분석한 순', cmp: function (a, b) { return atOf(b) - atOf(a); }},
-    pubNew: {name: '논문 최신순', cmp: function (a, b) { return (pubOf(b) || '').localeCompare(pubOf(a) || '') || atOf(b) - atOf(a); }},
-    pubOld: {name: '논문 오래된순', cmp: function (a, b) { return (pubOf(a) || '9').localeCompare(pubOf(b) || '9') || atOf(b) - atOf(a); }}
+    at: {name: '분석일', key: function (p) { return atOf(p); }},
+    pub: {name: '발표일', key: function (p) { return pubOf(p) || ''; }}
   };
-  var sortBy = SORTS[store.get('hub.papers.sort', 'at')] ? store.get('hub.papers.sort', 'at') : 'at';
+  var sort = (function () { var v = store.get('hub.papers.sort2', null); return v && SORTS[v.k] && (v.d === 1 || v.d === -1) ? v : {k: 'at', d: -1}; })();
+  function cmp(a, b) {
+    var x = SORTS[sort.k].key(a), y = SORTS[sort.k].key(b);
+    var c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y));
+    return c * sort.d || atOf(b) - atOf(a);
+  }
 
   function render() {
     $('lh').textContent = papers.length ? '분석한 논문 ' + papers.length + '편' : '분석한 논문';
-    $('sort').innerHTML = Object.keys(SORTS).map(function (k) { return '<button type="button" data-k="' + k + '" aria-pressed="' + (k === sortBy) + '">' + SORTS[k].name + '</button>'; }).join('');
+    $('sort').innerHTML = Object.keys(SORTS).map(function (k) {
+      var on = k === sort.k, arrow = on ? (sort.d < 0 ? '▼' : '▲') : '▼';
+      return '<button type="button" data-k="' + k + '" aria-pressed="' + on + '" title="' + (on ? (sort.d < 0 ? '최신 먼저 · 누르면 오래된 것 먼저' : '오래된 것 먼저 · 누르면 최신 먼저') : SORTS[k].name + '순으로') + '">' + SORTS[k].name + ' <span class="ar">' + arrow + '</span></button>';
+    }).join('');
     $('sort').hidden = papers.length < 2;
-    var list = papers.slice().sort(SORTS[sortBy].cmp);
+    var list = papers.slice().sort(cmp);
     $('papers').innerHTML = list.length ? list.map(function (p) {
       var pub = pubLabel(pubOf(p)), at = atLabel(atOf(p), p);
       return '<a class="card" href="' + pageUrl(p) + '">' +
@@ -478,8 +486,10 @@
 
   $('ask').addEventListener('submit', function (e) { e.preventDefault(); run($('q').value); });
   $('sort').addEventListener('click', function (e) {
-    var k = e.target.getAttribute && e.target.getAttribute('data-k');
-    if (k && SORTS[k]) { sortBy = k; store.set('hub.papers.sort', k); render(); }
+    var btn = e.target.closest && e.target.closest('button[data-k]'), k = btn && btn.getAttribute('data-k');
+    if (!k || !SORTS[k]) return;
+    sort = k === sort.k ? {k: k, d: -sort.d} : {k: k, d: -1};
+    store.set('hub.papers.sort2', sort); render();
   });
   $('stop').addEventListener('click', function () { if (prog.ctrl) prog.ctrl.abort(); });
   $('keys').addEventListener('click', function () { var s = $('setup'); if (s.classList.contains('hidden')) showSetup(null, true); else s.classList.add('hidden'); });
