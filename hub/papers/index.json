@@ -6,7 +6,7 @@
     "year": "2023",
     "source": "arXiv 2309.15217",
     "url": "https://arxiv.org/abs/2309.15217",
-    "one_line": "정답지 없이 LLM에게 세 가지를 물어 RAG 품질을 채점하는 법",
+    "one_line": "정답지 없이 LLM에게 세 가지를 물어 RAG를 채점하는 법",
     "date": "2026-12-15"
   }
 ]
