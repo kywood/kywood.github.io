@@ -20,7 +20,8 @@
   var KRW = 1450;
   var MAX_ROUNDS = 10;
 
-  var K = {key: 'hub.bot.key', fetch: 'hub.bot.fetch', search: 'hub.bot.search'};
+  // 웹 검색은 처음엔 꺼 두었다가 사용자 요청(12/14)으로 기본 켬. 예전의 꺼짐 저장값을 이어받지 않도록 키 이름을 바꿨다.
+  var K = {key: 'hub.bot.key', fetch: 'hub.bot.fetch', search: 'hub.bot.web'};
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -75,6 +76,7 @@
     '.m.a ul,.m.a ol{margin:0 0 8px;padding-left:20px}' +
     '.m.err{align-self:flex-start;background:var(--warn);color:var(--warnink);font-size:13.5px}' +
     '.src{display:block;font-size:12px;color:var(--mut);margin-top:6px}' +
+    '.srcs{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px}.srcs span{color:var(--mut);font-weight:700}.srcs a{color:var(--acc);text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.cost{display:block;font-size:11px;color:var(--mut);margin-top:4px;text-align:right}' +
     '.tg{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 6px;margin-right:4px;color:#fff;background:var(--acc);vertical-align:1px}' +
     '.tg.d{background:var(--day)}' +
@@ -151,7 +153,7 @@
   var SUGG = {
     all: ['내 결정이 필요한 것', '오늘 보고 요약', '머지 대기 많은 곳'],
     day: ['세 줄 요약', '내 사업에 쓸 만한 것', '어제와 달라진 점'],
-    item: ['쉽게 설명', '원문 요약', '왜 중요해?'],
+    item: ['쉽게 설명', '원문 요약', '관련 소식 더 찾기', '왜 중요해?'],
     issue: ['뭘 정하면 돼?', '지금 어디까지 됐어?', '관련 PR 상태']
   };
   function renderSugg() {
@@ -205,7 +207,7 @@
       '<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="' + (has ? '저장됨. 바꾸려면 새 키 입력' : 'sk-ant-…') + '">' +
       '<label class="l">보고만으로 모자랄 때</label>' +
       '<label class="tgl"><input type="checkbox" id="optFetch"' + (store.get(K.fetch, true) ? ' checked' : '') + '><span>원문 기사 읽기<small>항목의 원문 링크를 열어 읽어요. 추가 요금은 없고 기사 길이만큼 질문 요금이 늘어요.</small></span></label>' +
-      '<label class="tgl"><input type="checkbox" id="optSearch"' + (store.get(K.search, false) ? ' checked' : '') + '><span>웹 검색<small>관련 소식을 웹에서 찾아요. 검색 1번에 약 15원이 더 붙어요.</small></span></label>' +
+      '<label class="tgl"><input type="checkbox" id="optSearch"' + (store.get(K.search, true) ? ' checked' : '') + '><span>웹 검색<small>보고에 없는 최신 소식이나 비교를 웹에서 찾아요. 검색 1번에 약 15원이 더 붙어요.</small></span></label>' +
       '<ul class="info">' +
       '<li>키는 <b>이 기기의 이 브라우저에만</b> 저장되고, 공개 페이지 코드나 저장소에는 들어가지 않아요. 질문할 때 이 브라우저가 Anthropic으로 바로 보내요.</li>' +
       '<li>프로젝트 질문에서는 봇이 읽은 <b>비공개 저장소의 이슈·PR 내용이 Anthropic으로 전송</b>돼요.</li>' +
@@ -377,6 +379,7 @@
     '자료는 두 가지다.',
     '- 프로젝트: wood의 GitHub 저장소 이슈·PR. get_overview, list_items(상황판 스냅샷), get_issue, search_github로 읽는다.',
     '- 일일 보고: 날마다 올라오는 AI·기술 소식 정리. list_daily_reports, read_daily_report로 읽는다. 항목의 원문 링크는 web_fetch가 있으면 열어 읽을 수 있다.',
+    '- 웹: web_search가 있으면 보고와 원문만으로 모자란 최신 소식, 비교, 배경을 웹에서 찾는다. 프로젝트 질문에는 쓰지 않는다. 검색마다 요금이 붙으니 필요할 때만 쓴다.',
     '',
     '규칙',
     '- 사용자 질문 앞의 <context>는 오늘 날짜, 보고 있는 화면, 지금 붙든 범위다. 범위가 항목이나 날짜면 그 이야기로 받고, 범위 밖 자료는 질문이 분명히 요구할 때만 찾는다. 범위가 전체면 질문에 맞는 자료를 고른다.',
@@ -392,7 +395,7 @@
   function tools() {
     var t = TOOLS.slice();
     if (store.get(K.fetch, true)) t.push({type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 3, max_content_tokens: 20000});
-    if (store.get(K.search, false)) t.push({type: 'web_search_20260318', name: 'web_search', max_uses: 3});
+    if (store.get(K.search, true)) t.push({type: 'web_search_20260318', name: 'web_search', max_uses: 3});
     return t;
   }
 
@@ -481,6 +484,8 @@
     var startLen = convo.length;
     convo.push({role: 'user', content: [{type: 'text', text: scopeContext() + text}]});
     var acc = {in: 0, out: 0, cr: 0, cw: 0, s: 0};
+    var sources = [];
+    var addSrc = function (url, title) { if (/^https?:\/\//.test(url || '') && !sources.some(function (x) { return x.url === url; })) sources.push({url: url, title: title || hostOf(url)}); };
     var wait = add('tool run', '생각하는 중');
     try {
       for (var round = 0; round < MAX_ROUNDS; round++) {
@@ -488,7 +493,8 @@
         costOf(res.usage, acc);
         convo.push({role: 'assistant', content: res.content});
         res.content.forEach(function (b) {
-          if (b.type === 'server_tool_use' && b.name === 'web_fetch') add('tool', '원문 읽음' + (hostOf(b.input && b.input.url) ? ' (' + esc(hostOf(b.input.url)) + ')' : ''));
+          if (b.type === 'server_tool_use' && b.name === 'web_fetch') { add('tool', '원문 읽음' + (hostOf(b.input && b.input.url) ? ' (' + esc(hostOf(b.input.url)) + ')' : '')); addSrc(b.input && b.input.url); }
+          if (b.type === 'text' && b.citations) b.citations.forEach(function (c) { addSrc(c.url, c.title); });
           if (b.type === 'server_tool_use' && b.name === 'web_search') add('tool', '웹 검색: ' + esc((b.input && b.input.query) || ''));
         });
         if (res.stop_reason === 'refusal') { wait.remove(); add('m err', '이 질문에는 답할 수 없다고 해요. 다르게 물어봐 주세요.'); break; }
@@ -516,7 +522,8 @@
         var txt = res.content.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
         if (res.stop_reason === 'max_tokens') txt += '\n\n(답이 길어 중간에 끊겼어요)';
         var el = add('m a', md(txt || '답이 비어 있어요.'));
-        el.insertAdjacentHTML('beforeend', '<span class="cost">' + won(acc) + (res.model && res.model !== MODEL ? ' · ' + esc(res.model) : '') + '</span>');
+        if (sources.length) el.insertAdjacentHTML('beforeend', '<div class="srcs"><span>출처</span>' + sources.slice(0, 6).map(function (x) { return '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(String(x.title).slice(0, 40)) + '</a>'; }).join('') + '</div>');
+        el.insertAdjacentHTML('beforeend', '<span class="cost">' + (acc.s ? '웹 검색 ' + acc.s + '번 포함 · ' : '') + won(acc) + (res.model && res.model !== MODEL ? ' · ' + esc(res.model) : '') + '</span>');
         break;
       }
       if (round >= MAX_ROUNDS) { wait.remove(); add('m err', '찾아볼 게 너무 많아 멈췄어요. 범위를 좁혀 다시 물어봐 주세요.'); convo.length = startLen; lastScopeSent = ''; }
