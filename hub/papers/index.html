@@ -66,6 +66,8 @@ h2{font-size:22px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
 .sort[hidden]{display:none}
 .sort button{border:0;background:none;border-radius:999px;padding:0 11px;min-height:32px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
 .sort button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.sort .ar{font-size:10px;margin-left:2px;opacity:.45}
+.sort button[aria-pressed=true] .ar{opacity:1;color:var(--brand)}
 .card .m .pub{color:var(--ink);font-weight:600}
 .card{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:9px;text-decoration:none;color:inherit}
 .card:hover{border-color:var(--brand)}
@@ -123,7 +125,7 @@ h2{font-size:22px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
     <div id="papers"><div class="empty">불러오는 중…</div></div>
   </section>
 </main>
-<script src="papers.js?v=6" defer></script>
+<script src="papers.js?v=7" defer></script>
 <script src="../bot.js" defer></script>
 </body>
 </html>
