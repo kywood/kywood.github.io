@@ -49,8 +49,6 @@ ul{padding-left:20px;margin:0}li{margin:4px 0}
 table{border-collapse:collapse;width:100%;font-size:15px}
 td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-align:left;vertical-align:top}
 @media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
-tr.has-eg>td{border-bottom:0}
-tr.egrow>td{padding:0 0 10px}
 .eg{margin:2px 0 6px;padding:10px 12px;background:var(--card);border-left:4px solid var(--m,var(--mute));border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.55}
 .eg .h{display:block;margin:0 0 4px;font-size:12px;font-weight:700;color:var(--mute)}
 .eg p{margin:0 0 3px;display:grid;grid-template-columns:62px 1fr;gap:6px}
@@ -58,6 +56,29 @@ tr.egrow>td{padding:0 0 10px}
 .eg p.s{margin-top:6px}
 .eg .ar{display:block;color:var(--mute);font-size:13px;margin:4px 0 4px 8px}
 .eg .y{color:var(--ok)}.eg .n{color:var(--bad)}.eg small{color:var(--mute);font-size:13px}
+.egs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:14px 0 8px}
+.egs .eg{margin:0}
+.eg .t{display:block;font-weight:700;color:var(--m,var(--ink));margin:0 0 6px;font-size:15px}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:14px 0 8px}
+.fg{background:var(--card);border-top:5px solid var(--m);border-radius:10px;padding:12px 12px 14px;font-size:14px;line-height:1.45}
+.fg .t{display:block;font-weight:700;color:var(--m);font-size:15px;margin:0 0 10px}
+.fg .nd{background:var(--bg);border:1.5px solid light-dark(#d1d5db,#4b5563);border-radius:8px;padding:7px 10px}
+.fg .nd b{display:block;font-size:11.5px;color:var(--mute);font-weight:700;margin-bottom:1px}
+.fg .row{display:flex;gap:8px}.fg .row>*{flex:1}
+.fg .go{display:flex;align-items:center;gap:6px;margin:4px 0 4px 14px;color:var(--mute);font-size:12.5px}
+.fg .go:before{content:"";width:2px;height:22px;background:var(--m);border-radius:2px;flex:none}
+.fg .go i{font-style:normal;background:var(--m);color:var(--bg);font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px}
+.fg .ck{border-width:2px}.fg .ck.y{border-color:var(--ok)}.fg .ck.n{border-color:var(--bad);border-style:dashed}
+.fg .ck em{font-style:normal;font-weight:800;font-size:12.5px;display:block;margin-top:3px}.fg .ck.y em{color:var(--ok)}.fg .ck.n em{color:var(--bad)}
+.fg .sc{display:flex;align-items:center;gap:10px;margin-top:2px}
+.fg .sc strong{font-size:26px;color:var(--m);line-height:1;white-space:nowrap}
+.k0{--m:var(--mute)}
+.fg .sc small{color:var(--mute);font-size:12.5px}
+.fg .blk{display:flex;gap:3px}.fg .blk span{width:18px;height:18px;border-radius:4px;background:light-dark(#e5e7eb,#374151)}.fg .blk span.on{background:var(--m)}
+.fg .br{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:12.5px}
+.fg .br u{display:block;height:10px;border-radius:5px;background:var(--m);text-decoration:none}
+.fg .sn{display:grid;gap:3px}.fg .sn span{font-size:12.5px;padding:3px 8px;border-radius:5px;background:var(--bg);border:1px solid light-dark(#e5e7eb,#374151);color:var(--mute)}
+.fg .sn span.on{border:2px solid var(--m);color:var(--ink);font-weight:600}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
 <div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">질문 분류</b>: 어떤 모양의 질문을 만들까? 짧은 사실인지 열린 질문인지 같은 걸 정해요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">사용자 분류</b>: 누가 묻는 질문일까? 환자인지 의사인지 같은 걸 정해요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">거르기</b>: 만든 질문이 조건에 맞나? 안 맞는 후보는 버려요.</p><p style="margin:0 0 3px"><b>다양성</b>: 만든 질문들이 서로 얼마나 다른가? 비슷한 질문만 잔뜩 나오지 않았는지 봐요.</p></div>
@@ -111,13 +132,18 @@ tr.egrow>td{padding:0 0 10px}
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
 <p class="goal">목표: 직접 구현할 수 있을 만큼. 우리 평가셋 코드(evalset-gen)에 질문 다양성을 넣을 때만 보면 돼요.</p>
-<p class="note eg-note" style="margin:-8px 0 12px;font-size:13px">표 아래 예시는 이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
 <table><thead><tr><th>설정</th><th>프롬프트에 들어가는 것</th><th>고르는 법</th></tr></thead><tbody>
-<tr class="k1 has-eg"><td class="k1">① 질문 분류</td><td>"질문은 반드시 [범주 설명]이어야 한다" 줄. 기본 4분류: 사실성(2), 사연 유무(2), 말투(짧은 말·긴 말·짧은 검색어·긴 검색어), 문서와 단어 비슷/다름(2)</td><td>분류마다 비율대로 1개씩 → 2×2×4×2 = 32가지 조합</td></tr><tr class="egrow k1"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>뽑은 조합</b><span>사실 질문 · 사연 없음 · 짧은 검색어 · 문서와 다른 단어</span></p><span class="ar">↓ 이 줄들을 프롬프트에 넣고 질문을 만들어요</span><p class="s"><b>만든 질문</b><span>"A라인 결함 비율" <small>(문서엔 "불량률"이라고 쓰여 있어요)</small></span></p></div></td></tr>
-<tr class="k2 has-eg"><td class="k2">② 사용자 분류</td><td>"질문은 [사용자 설명]인 사람이 한 것처럼" 줄. 기본은 전문가/초보, 분야에 맞게 새로 정의</td><td>비율대로 1개 (기본 50:50)</td></tr><tr class="egrow k2"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>뽑은 사용자</b><span>신입 사원(초보)</span></p><p><b>만든 질문</b><span>"A라인 불량이 뭐가 문제였어요?"</span></p><p class="s"><b>다른 사용자</b><span>품질 담당(전문가) → "A라인 3월 불량률과 근본 원인"</span></p></div></td></tr>
-<tr class="k3 has-eg"><td class="k3">③ 거르기</td><td>(프롬프트 밖) 후보 3개가 문서 없이도 읽히나, 뽑은 범주에 맞나, 답이 문서와 맞나 확인</td><td>통과한 것 중 1개 무작위</td></tr><tr class="egrow k3"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>후보 1</b><span>"이 라인 불량률은?" → 문서 없이는 "이 라인"이 뭔지 몰라요 → 버림</span></p><p><b>후보 2</b><span>"A라인 불량률이 얼마였는지 알려 주세요" → 짧은 검색어가 아니에요 → 버림</span></p><p><b>후보 3</b><span>"A라인 결함 비율" → 통과</span></p><p class="s"><b>결과</b><span>통과한 것 중 무작위 1개 = 후보 3</span></p></div></td></tr>
+<tr class="k1"><td class="k1">① 질문 분류</td><td>"질문은 반드시 [범주 설명]이어야 한다" 줄. 기본 4분류: 사실성(2), 사연 유무(2), 말투(짧은 말·긴 말·짧은 검색어·긴 검색어), 문서와 단어 비슷/다름(2)</td><td>분류마다 비율대로 1개씩 → 2×2×4×2 = 32가지 조합</td></tr>
+<tr class="k2"><td class="k2">② 사용자 분류</td><td>"질문은 [사용자 설명]인 사람이 한 것처럼" 줄. 기본은 전문가/초보, 분야에 맞게 새로 정의</td><td>비율대로 1개 (기본 50:50)</td></tr>
+<tr class="k3"><td class="k3">③ 거르기</td><td>(프롬프트 밖) 후보 3개가 문서 없이도 읽히나, 뽑은 범주에 맞나, 답이 문서와 맞나 확인</td><td>통과한 것 중 1개 무작위</td></tr>
 </tbody></table>
-<p class="key">설정 파일(JSON)은 범주마다 name, probability(비율), description(설명)만 적어요. 설명은 프롬프트에 그대로 들어가요. 프롬프트 뼈대는 "사용자 흉내를 내서 문서 속 사실로 질문 n개를 만들어라, 문서나 저자는 말하지 마라, JSON으로 답해라" + 문서 + 사용자 줄 + 질문 줄이에요. 범주가 매번 바뀌니 프롬프트도 매번 달라요.</p>
+<h2>예시로 보기</h2>
+<p class="note eg-note" style="margin:-4px 0 0;font-size:13px">이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
+<div class="fig">
+<div class="fg k1"><span class="t">① 질문 분류</span><div class="row"><div class="nd">사실 질문</div><div class="nd">사연 없음</div></div><div class="row"><div class="nd">짧은 검색어</div><div class="nd">문서와 다른 단어</div></div><div class="go"><i>LLM</i>뽑은 조합을 프롬프트에 넣고 만들기</div><div class="nd"><b>만든 질문</b>"A라인 결함 비율"<em style="font-style:normal;color:var(--mute);font-size:12.5px;display:block">문서엔 "불량률"이라고 쓰여 있어요</em></div></div>
+<div class="fg k2"><span class="t">② 사용자 분류</span><div class="row"><div class="nd"><b>초보</b>신입 사원</div><div class="nd"><b>전문가</b>품질 담당</div></div><div class="go"><i>LLM</i>누가 묻는지 넣고 만들기</div><div class="row"><div class="nd">"A라인 불량이 뭐가 문제였어요?"</div><div class="nd">"A라인 3월 불량률과 근본 원인"</div></div></div>
+<div class="fg k3"><span class="t">③ 거르기</span><div class="go">후보 3개 확인</div><div class="nd ck n">"이 라인 불량률은?" · "이 라인"이 뭔지 몰라요<em>✗ 버림</em></div><div class="nd ck n">"A라인 불량률이 얼마였는지 알려 주세요" · 짧은 검색어가 아니에요<em>✗ 버림</em></div><div class="nd ck y">"A라인 결함 비율"<em>✓ 통과</em></div><div class="go">통과한 것 중 무작위 1개</div><div class="nd"><b>결과</b>"A라인 결함 비율"</div></div>
+</div>
 <h2>실험은 이렇게</h2>
 <ul>
 <li>말뭉치 2개: 코로나 논문 147편(사람 질문 2019개인 COVID-QA와 같은 문서), 위키백과 지문 2682개(NQ-open 질문 2889개)</li>

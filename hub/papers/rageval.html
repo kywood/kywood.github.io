@@ -49,8 +49,6 @@ ul{padding-left:20px;margin:0}li{margin:4px 0}
 table{border-collapse:collapse;width:100%;font-size:15px}
 td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-align:left;vertical-align:top}
 @media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
-tr.has-eg>td{border-bottom:0}
-tr.egrow>td{padding:0 0 10px}
 .eg{margin:2px 0 6px;padding:10px 12px;background:var(--card);border-left:4px solid var(--m,var(--mute));border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.55}
 .eg .h{display:block;margin:0 0 4px;font-size:12px;font-weight:700;color:var(--mute)}
 .eg p{margin:0 0 3px;display:grid;grid-template-columns:62px 1fr;gap:6px}
@@ -58,6 +56,29 @@ tr.egrow>td{padding:0 0 10px}
 .eg p.s{margin-top:6px}
 .eg .ar{display:block;color:var(--mute);font-size:13px;margin:4px 0 4px 8px}
 .eg .y{color:var(--ok)}.eg .n{color:var(--bad)}.eg small{color:var(--mute);font-size:13px}
+.egs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:14px 0 8px}
+.egs .eg{margin:0}
+.eg .t{display:block;font-weight:700;color:var(--m,var(--ink));margin:0 0 6px;font-size:15px}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:14px 0 8px}
+.fg{background:var(--card);border-top:5px solid var(--m);border-radius:10px;padding:12px 12px 14px;font-size:14px;line-height:1.45}
+.fg .t{display:block;font-weight:700;color:var(--m);font-size:15px;margin:0 0 10px}
+.fg .nd{background:var(--bg);border:1.5px solid light-dark(#d1d5db,#4b5563);border-radius:8px;padding:7px 10px}
+.fg .nd b{display:block;font-size:11.5px;color:var(--mute);font-weight:700;margin-bottom:1px}
+.fg .row{display:flex;gap:8px}.fg .row>*{flex:1}
+.fg .go{display:flex;align-items:center;gap:6px;margin:4px 0 4px 14px;color:var(--mute);font-size:12.5px}
+.fg .go:before{content:"";width:2px;height:22px;background:var(--m);border-radius:2px;flex:none}
+.fg .go i{font-style:normal;background:var(--m);color:var(--bg);font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px}
+.fg .ck{border-width:2px}.fg .ck.y{border-color:var(--ok)}.fg .ck.n{border-color:var(--bad);border-style:dashed}
+.fg .ck em{font-style:normal;font-weight:800;font-size:12.5px;display:block;margin-top:3px}.fg .ck.y em{color:var(--ok)}.fg .ck.n em{color:var(--bad)}
+.fg .sc{display:flex;align-items:center;gap:10px;margin-top:2px}
+.fg .sc strong{font-size:26px;color:var(--m);line-height:1;white-space:nowrap}
+.k0{--m:var(--mute)}
+.fg .sc small{color:var(--mute);font-size:12.5px}
+.fg .blk{display:flex;gap:3px}.fg .blk span{width:18px;height:18px;border-radius:4px;background:light-dark(#e5e7eb,#374151)}.fg .blk span.on{background:var(--m)}
+.fg .br{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:12.5px}
+.fg .br u{display:block;height:10px;border-radius:5px;background:var(--m);text-decoration:none}
+.fg .sn{display:grid;gap:3px}.fg .sn span{font-size:12.5px;padding:3px 8px;border-radius:5px;background:var(--bg);border:1px solid light-dark(#e5e7eb,#374151);color:var(--mute)}
+.fg .sn span.on{border:2px solid var(--m);color:var(--ink);font-weight:600}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
 <div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b>핵심 사항</b>: 정답을 3~5개 사실로 쪼갠 것이에요. 채점은 이걸 하나씩 맞춰 봐요.</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">완전성</b>: 핵심 사항을 맞게 말했나? 빠뜨린 사실이 없는지 봐요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">환각</b>: 핵심 사항과 다르게 말했나? 틀린 말을 지어냈는지 봐요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">무관</b>: 핵심 사항을 아예 안 다뤘나? 엉뚱한 얘기만 했는지 봐요.</p></div>
@@ -117,15 +138,22 @@ tr.egrow>td{padding:0 0 10px}
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
 <p class="goal">목표: 직접 구현할 수 있을 만큼. 우리 평가셋 코드(evalset-gen)에서 질문을 만들거나 채점할 때만 보면 돼요.</p>
-<p class="note eg-note" style="margin:-8px 0 12px;font-size:13px">표 아래 예시는 이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
 <table><thead><tr><th>지표</th><th>LLM에게 시키는 일</th><th>점수 계산</th></tr></thead><tbody>
-<tr class="has-eg"><td>준비: 핵심 사항</td><td>정답을 3~5개 사실로 쪼개기 (GPT-4o, 예시 4개 넣은 프롬프트)</td><td>점수 없음, 채점의 기준이 됨</td></tr><tr class="egrow"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>정답</b><span>"지난달 불량률은 3%, 주원인은 원자재 불량, 대책은 납품 업체 교체."</span></p><span class="ar">↓ LLM이 정답을 사실 단위로 쪼개요</span><p><b>핵심 사항</b><span>① 불량률 3% · ② 주원인은 원자재 불량 · ③ 대책은 업체 교체</span></p></div></td></tr>
-<tr class="k1 has-eg"><td class="k1">① 완전성</td><td>핵심 사항마다 답과 비교해 맞음 / 무관 / 틀림 중 하나로 판정</td><td>"맞음" 수 ÷ 핵심 사항 수</td></tr><tr class="egrow k1"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>답 a</b><span>"불량률은 3%이고, 주원인은 장비 노후화다."</span></p><span class="ar">↓ 핵심 사항마다 답과 비교해요</span><p><b>①</b><span>불량률 3% → <b class="y">맞음</b></span></p><p><b>②</b><span>원자재 불량 ↔ 장비 노후화 → <b class="n">틀림</b></span></p><p><b>③</b><span>업체 교체 → 답이 안 다룸 → <b>무관</b></span></p><p class="s"><b>점수</b><span>맞음 1개 ÷ 핵심 사항 3개 = <b>0.33</b></span></p></div></td></tr>
-<tr class="k2 has-eg"><td class="k2">② 환각</td><td>위와 같은 판정 (사실이 부딪힐 때만 틀림)</td><td>"틀림" 수 ÷ 핵심 사항 수</td></tr><tr class="egrow k2"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>같은 판정</b><span>위의 맞음 1 · 틀림 1 · 무관 1</span></p><p class="s"><b>점수</b><span>틀림 1개 ÷ 3개 = <b>0.33</b> <small>(낮을수록 좋아요)</small></span></p></div></td></tr>
-<tr class="k3 has-eg"><td class="k3">③ 무관</td><td>위와 같은 판정</td><td>1 − 완전성 − 환각</td></tr><tr class="egrow k3"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>같은 판정</b><span>위의 맞음 1 · 틀림 1 · 무관 1</span></p><p class="s"><b>점수</b><span>1 − 0.33 − 0.33 = <b>0.33</b> <small>(③ 대책을 빠뜨린 몫)</small></span></p></div></td></tr>
+<tr><td>준비: 핵심 사항</td><td>정답을 3~5개 사실로 쪼개기 (GPT-4o, 예시 4개 넣은 프롬프트)</td><td>점수 없음, 채점의 기준이 됨</td></tr>
+<tr class="k1"><td class="k1">① 완전성</td><td>핵심 사항마다 답과 비교해 맞음 / 무관 / 틀림 중 하나로 판정</td><td>"맞음" 수 ÷ 핵심 사항 수</td></tr>
+<tr class="k2"><td class="k2">② 환각</td><td>위와 같은 판정 (사실이 부딪힐 때만 틀림)</td><td>"틀림" 수 ÷ 핵심 사항 수</td></tr>
+<tr class="k3"><td class="k3">③ 무관</td><td>위와 같은 판정</td><td>1 − 완전성 − 환각</td></tr>
 <tr><td>재현율(Recall)</td><td>LLM 안 씀. 정답 근거의 문장이 검색 결과에 다 들어 있나 봄</td><td>다 찾은 근거 수 ÷ 근거 수</td></tr>
 <tr><td>유효 정보율(EIR)</td><td>LLM 안 씀. 찾아온 글 중 쓸모 있는 부분 비율</td><td>맞힌 근거 문장 단어 수 ÷ 찾아온 글 전체 단어 수</td></tr>
 </tbody></table>
+<h2>예시로 보기</h2>
+<p class="note eg-note" style="margin:-4px 0 0;font-size:13px">이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
+<div class="fig">
+<div class="fg k0"><span class="t">준비: 핵심 사항</span><div class="nd"><b>정답</b>"지난달 불량률은 3%, 주원인은 원자재 불량, 대책은 납품 업체 교체."</div><div class="go"><i>LLM</i>사실 단위로 쪼개기</div><div class="row"><div class="nd">① 불량률 3%</div><div class="nd">② 원인 원자재</div><div class="nd">③ 대책 업체 교체</div></div></div>
+<div class="fg k1"><span class="t">① 완전성</span><div class="nd"><b>답 a</b>"불량률은 3%이고, 주원인은 장비 노후화다."</div><div class="go"><i>LLM</i>핵심 사항마다 답과 비교</div><div class="row"><div class="nd ck y">① 불량률 3%<em>✓ 맞음</em></div><div class="nd ck n">② 원자재 ↔ 장비<em>✗ 틀림</em></div><div class="nd ck">③ 업체 교체<em style="color:var(--mute)">– 무관</em></div></div><div class="go">세기</div><div class="sc"><strong>0.33</strong><span class="blk"><span class="on"></span><span></span><span></span></span><small>맞음 1 ÷ 핵심 사항 3</small></div></div>
+<div class="fg k2"><span class="t">② 환각</span><div class="nd">위 판정: 맞음 1 · 틀림 1 · 무관 1</div><div class="go">틀림만 세기</div><div class="sc"><strong>0.33</strong><span class="blk"><span class="on"></span><span></span><span></span></span><small>틀림 1 ÷ 3 · 낮을수록 좋아요</small></div></div>
+<div class="fg k3"><span class="t">③ 무관</span><div class="nd">위 판정: 맞음 1 · 틀림 1 · 무관 1</div><div class="go">남은 몫</div><div class="sc"><strong>0.33</strong><span class="blk"><span class="on"></span><span></span><span></span></span><small>1 − 0.33 − 0.33 · 대책을 빠뜨린 몫</small></div></div>
+</div>
 <h2>실험은 이렇게</h2>
 <ul>
 <li>DragonBall 데이터: 금융·법·의료 × 중국어·영어, 문서 216개, 질문 6,711개 (사실, 요약, 다단계 추론, 문서 합치기, 숫자 비교, 시간 순서, 답 없음 7가지)</li>
