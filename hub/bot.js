@@ -3,6 +3,8 @@
  * - Claude API를 이 브라우저에서 바로 부른다. 키는 localStorage(hub.bot.key)에만 있고 이 파일에는 없다.
  * - GitHub 토큰은 상황판이 저장한 hub.token을 그대로 쓴다. 조회(GET)만 하고 아무것도 바꾸지 않는다.
  * - 범위: 전체 / 그날 보고 / 보고 항목 하나 / 이슈·PR 하나. 대화창 위에 표시되고 ✕로 전체로 돌아간다.
+ * - 서버 모드(kywood.github.io가 아닌 곳, 예: wood-hub.pages.dev): 키·토큰은 서버(/api)에만 있고, 기기마다 암호를 한 번 넣는다.
+ *   window.hubUnlock()이 암호 창을 띄우고, 상황판과 논문 분석 화면도 이걸 쓴다.
  */
 (function () {
   'use strict';
@@ -15,8 +17,9 @@
   var PAPERS = new URL('papers/', BASE);
   var ON_PAPERS = /^\/papers\//.test(location.pathname.replace(BASE.pathname, '/'));
   var PAPER_SLUG = ON_PAPERS ? (location.pathname.match(/\/papers\/([a-z0-9-]+)\.html$/) || [])[1] || '' : '';
-  var GH = 'https://api.github.com';
-  var API = 'https://api.anthropic.com/v1/messages';
+  var SERVER = location.hostname !== 'kywood.github.io';
+  var GH = SERVER ? '/api/gh' : 'https://api.github.com';
+  var API = SERVER ? '/api/claude' : 'https://api.anthropic.com/v1/messages';
   var MODEL = 'claude-opus-5-5';
   // 어림 요금(달러, 100만 토큰당)과 환율. 답 아래 "약 N원" 표시에만 쓴다.
   var PRICE = {in: 4, out: 20, cacheRead: 0.2, cacheWrite: 5, search: 0.01};
@@ -121,6 +124,11 @@
     '.tool{align-self:flex-start;font-size:12.5px;color:var(--mut);padding-left:4px}' +
     '.tool::before{content:"✓ ";color:var(--ok)}.tool.run::before{content:"… "}' +
     '.empty{color:var(--mut);font-size:14px;text-align:center;margin:auto 8px}' +
+    '.lock{position:fixed;inset:0;z-index:60;background:rgba(10,14,28,.55);display:flex;align-items:center;justify-content:center;padding:16px}' +
+    '.lkbox{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;width:min(360px,100%);box-shadow:0 12px 40px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:10px}' +
+    '.lkbox>svg{color:var(--acc)}.lkrow{display:flex;gap:8px}.lkrow .btn{flex:1;min-height:44px}' +
+    '.lkbox .msg:empty{display:none}.lkbox h3{margin:0;font-size:18px}.lkbox p{margin:0;font-size:13.5px;color:var(--mut)}.lkbox .msg{color:var(--day);min-height:1em}' +
+    '.lkbox input{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--zone);color:var(--ink)}' +
     '.sugg{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0;scrollbar-width:none}' +
     '.sugg button{flex:none;font-size:13px;border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;cursor:pointer;min-height:36px}' +
     '.inp{display:flex;gap:8px;padding:10px 12px 12px;align-items:flex-end}' +
@@ -226,7 +234,7 @@
     else { renderScope(); renderSugg(); }
     opened = true;
     $('panel').hidden = false; $('dim').hidden = false; $('fab').hidden = true;
-    if (!store.get(K.key, '')) showSetup(); else showChat();
+    if (!hasKey()) showSetup(); else showChat();
   }
   function close() {
     $('panel').hidden = true; $('dim').hidden = true; $('fab').hidden = false; $('menu').hidden = true;
@@ -239,9 +247,11 @@
   }
 
   // ---------- 키와 설정 ----------
-  function ghToken() { return store.get('hub.token', ''); }
+  function ghToken() { return SERVER ? 'server' : store.get('hub.token', ''); }
+  function hasKey() { return SERVER || !!store.get(K.key, ''); }
   function showSetup(msg) {
     $('chat').style.display = 'none'; $('setup').hidden = false;
+    if (SERVER) return showServerSetup(msg);
     var has = !!store.get(K.key, ''), tok = !!ghToken();
     $('setup').innerHTML =
       '<h3>' + (has ? '키와 설정' : '봇 준비 (처음 한 번)') + '</h3>' +
@@ -263,7 +273,27 @@
       '<p class="msg" id="setMsg">' + esc(msg || '') + '</p>';
     setTimeout(function () { $('key').focus(); }, 50);
   }
+  // 서버 모드: 키는 서버에 있으니 켜고 끄는 것과 오늘 쓴 요금만 보여 준다.
+  function showServerSetup(msg) {
+    $('setup').innerHTML =
+      '<h3>설정</h3>' +
+      '<label class="l">보고만으로 모자랄 때</label>' +
+      '<label class="tgl"><input type="checkbox" id="optFetch"' + (store.get(K.fetch, true) ? ' checked' : '') + '><span>원문 기사 읽기<small>항목의 원문 링크를 열어 읽어요.</small></span></label>' +
+      '<label class="tgl"><input type="checkbox" id="optSearch"' + (store.get(K.search, true) ? ' checked' : '') + '><span>웹 검색<small>보고에 없는 최신 소식이나 비교를 웹에서 찾아요. 검색 1번에 약 15원이 더 붙어요.</small></span></label>' +
+      '<ul class="info">' +
+      '<li>Claude 키와 GitHub 토큰은 <b>서버에만</b> 있어요. 이 기기에는 암호를 넣었다는 표시만 남아요.</li>' +
+      '<li id="usage">오늘 쓴 요금을 불러오는 중…</li>' +
+      '<li>봇은 읽기만 해요. 이슈를 닫거나 머지하지 않아요.</li>' +
+      '</ul>' +
+      '<div class="row"><button class="btn pri" type="button" id="save">저장</button><button class="btn" type="button" id="back">돌아가기</button><button class="btn" type="button" id="signout">이 기기 잠그기</button></div>' +
+      '<p class="msg" id="setMsg">' + esc(msg || '') + '</p>';
+    fetch('/api/usage', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; }).then(function (u) {
+      var el = $('usage'); if (!el) return;
+      el.innerHTML = u ? '오늘(한국 시간) 쓴 요금 <b>' + u.usd.toFixed(2) + '달러</b> / 하루 한도 ' + u.limit + '달러' : '이 기기는 아직 잠겨 있어요. 질문하면 암호를 물어요.';
+    }).catch(function () {});
+  }
   function saveSetup() {
+    if (SERVER) { store.set(K.fetch, $('optFetch').checked); store.set(K.search, $('optSearch').checked); showChat(); return; }
     var k = $('key').value.trim();
     if (!k && !store.get(K.key, '')) { $('setMsg').textContent = 'Claude API 키를 넣어 주세요.'; return; }
     if (k && !/^sk-ant-/.test(k)) { $('setMsg').textContent = 'Claude API 키는 보통 sk-ant- 로 시작해요. 다시 확인해 주세요.'; return; }
@@ -350,9 +380,12 @@
   async function gh(path) {
     var tok = ghToken();
     if (!tok) throw new Error('GitHub 토큰이 없어요. 상황판에서 GitHub를 먼저 연결해야 프로젝트를 볼 수 있어요.');
-    var r = await fetch(GH + path, {headers: {Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}});
+    var h = {Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
+    if (!SERVER) h.Authorization = 'Bearer ' + tok;
+    var r = await fetch(GH + path, {headers: h});
     var j = await r.json().catch(function () { return null; });
-    if (!r.ok) throw new Error((j && j.message) || ('GitHub HTTP ' + r.status));
+    if (SERVER && isLocked(r, j)) { if (await hubUnlock()) return gh(path); throw new Error('이 기기에서 암호를 넣어야 프로젝트를 볼 수 있어요.'); }
+    if (!r.ok) throw new Error((j && (j.message || (j.error && j.error.message))) || ('GitHub HTTP ' + r.status));
     return j;
   }
   function row(r) {
@@ -465,16 +498,15 @@
     return t;
   }
 
+  function claudeHeaders(key) {
+    var h = {'content-type': 'application/json', 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01'};
+    if (!SERVER) { h['x-api-key'] = key; h['anthropic-dangerous-direct-browser-access'] = 'true'; }
+    return h;
+  }
   async function callClaude() {
     var r = await fetch(API, {
       method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': store.get(K.key, ''),
-        'anthropic-version': '2026-10-21',
-        'anthropic-beta': 'server-side-fallback-2026-07-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
+      headers: claudeHeaders(store.get(K.key, '')),
       body: JSON.stringify({
         model: MODEL,
         max_tokens: 16000,
@@ -487,8 +519,10 @@
       })
     });
     var j = await r.json().catch(function () { return null; });
+    if (SERVER && isLocked(r, j)) { if (await hubUnlock()) return callClaude(); throw new Error('이 기기에서 암호를 넣어야 물어볼 수 있어요.'); }
     if (!r.ok) {
       var m = j && j.error && j.error.message;
+      if (SERVER && j && j.error && /^hub_/.test(j.error.type)) { var se = new Error(m); se.status = r.status; throw se; }
       var e = new Error(r.status === 401 ? 'Claude API 키가 맞지 않아요. ⋯ 메뉴의 "키와 설정"에서 다시 넣어 주세요.'
         : r.status === 429 ? '요청이 많아 잠시 막혔어요. 조금 뒤에 다시 물어봐 주세요.'
         : r.status === 529 || r.status >= 500 ? 'Claude 서버가 바빠요. 조금 뒤에 다시 물어봐 주세요.'
@@ -544,7 +578,7 @@
 
   async function ask(text) {
     if (busy || !text.trim()) return;
-    if (!store.get(K.key, '')) { showSetup('먼저 Claude API 키를 넣어 주세요.'); return; }
+    if (!hasKey()) { showSetup('먼저 Claude API 키를 넣어 주세요.'); return; }
     busy = true; $('send').disabled = true;
     add('m u', esc(text));
     var startLen = convo.length;
@@ -598,7 +632,7 @@
       wait.stop();
       add('m err', esc(e.message || String(e)));
       convo.length = startLen; lastScopeSent = ''; // 실패한 질문은 대화에서 빼서 다음 질문이 깨지지 않게 한다
-      if (e.status === 401) store.del(K.key);
+      if (e.status === 401 && !SERVER) store.del(K.key);
     } finally {
       wait.stop(); busy = false; $('send').disabled = false; $('msgs').scrollTop = $('msgs').scrollHeight;
     }
@@ -616,6 +650,43 @@
   }
   var DOING = {list_papers: '논문 목록 보는 중', read_paper: '논문 읽는 중', read_daily_report: '보고 읽는 중', list_daily_reports: '보고 찾는 중', get_issue: '이슈·PR 보는 중', list_items: '이슈·PR 보는 중', get_overview: '상황판 보는 중', search_github: 'GitHub 찾는 중'};
 
+  // ---------- 서버 모드 암호 ----------
+  // 서버가 401 + error.type hub_locked 를 주면 이 기기에서 암호를 한 번 받는다. 성공하면 서버가 1년짜리 쿠키를 준다.
+  function isLocked(r, j) { return r.status === 401 && j && j.error && j.error.type === 'hub_locked'; }
+  var unlocking = null;
+  function hubUnlock() {
+    if (unlocking) return unlocking;
+    unlocking = new Promise(function (resolve) {
+      var lk = document.createElement('div');
+      lk.className = 'lock';
+      lk.setAttribute('role', 'dialog'); lk.setAttribute('aria-modal', 'true'); lk.setAttribute('aria-labelledby', 'lkT');
+      lk.innerHTML = '<form class="lkbox">' + hudIcon(44) + '<h3 id="lkT">이 기기 열기</h3>' +
+        '<p>상황판과 묻기 봇은 암호를 아는 기기에서만 열려요. 이 브라우저에서는 처음 한 번만 넣으면 돼요.</p>' +
+        '<input type="password" id="lkP" autocomplete="current-password" aria-label="암호" placeholder="암호" required>' +
+        '<div class="lkrow"><button class="btn pri" type="submit">열기</button><button class="btn" type="button" id="lkX">나중에</button></div>' +
+        '<p class="msg" id="lkM" role="alert"></p></form>';
+      sh.appendChild(lk);
+      var inp = lk.querySelector('#lkP'), msg = lk.querySelector('#lkM'), btn = lk.querySelector('button');
+      setTimeout(function () { inp.focus(); }, 30);
+      var done = function (ok) { lk.remove(); unlocking = null; resolve(ok); };
+      lk.querySelector('#lkX').addEventListener('click', function () { done(false); });
+      lk.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); done(false); } });
+      lk.querySelector('form').addEventListener('submit', async function (e) {
+        e.preventDefault(); btn.disabled = true; msg.textContent = '';
+        try {
+          var r = await fetch('/api/login', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({password: inp.value})});
+          var j = await r.json().catch(function () { return null; });
+          if (r.ok) { done(true); return; }
+          msg.textContent = (j && j.error && j.error.message) || ('열지 못했어요 (HTTP ' + r.status + ')');
+          inp.select();
+        } catch (err) { msg.textContent = '서버에 닿지 못했어요. 인터넷 연결을 확인해 주세요.'; }
+        btn.disabled = false;
+      });
+    });
+    return unlocking;
+  }
+  if (SERVER) window.hubUnlock = hubUnlock;
+
   // ---------- 이벤트 ----------
   $('fab').addEventListener('click', function () { open(); });
   $('close').addEventListener('click', close);
@@ -629,6 +700,7 @@
     if (id === 'save') saveSetup();
     if (id === 'back') showChat();
     if (id === 'forget') { store.del(K.key); showSetup('키를 지웠어요.'); }
+    if (id === 'signout') fetch('/api/logout', {method: 'POST'}).then(function () { showSetup('이 기기를 잠갔어요. 다음에 쓸 때 암호를 다시 물어요.'); });
   });
   $('setup').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'key') saveSetup(); });
   $('scope').addEventListener('click', function (e) { if (e.target.id === 'unpin') { setScope({type: 'all'}); $('q').focus(); } });

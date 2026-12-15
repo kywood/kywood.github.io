@@ -1,0 +1,30 @@
+import {json, fail, authed, login, logout, locked, claude, github, db, paperList, savePaper, spentToday, limitUsd, kstDay} from '../../lib/server.js';
+
+// /api/* : 서버 일. 논문 목록 보기만 암호 없이 열리고, 나머지는 기기 암호가 필요하다.
+export async function onRequest(ctx) {
+  const {request: req, env} = ctx;
+  const url = new URL(req.url);
+  const parts = Array.isArray(ctx.params.path) ? ctx.params.path : [];
+  const head = parts[0] || '', rest = parts.slice(1).join('/');
+  try {
+    if (head === 'login' && req.method === 'POST') return await login(req, env);
+    if (head === 'logout' && req.method === 'POST') return logout();
+    if (head === 'papers' && req.method === 'GET') {
+      const d = await db(env);
+      if (!d) return fail('hub_setup', '서버에 DB(D1)가 아직 연결되지 않았어요.', 503);
+      return json(await paperList(d, env, url.origin));
+    }
+    if (!(await authed(req, env))) return locked();
+    if (head === 'me') return json({ok: true});
+    if (head === 'usage') {
+      const d = await db(env);
+      return json({day: kstDay(), limit: limitUsd(env), ...(d ? await spentToday(d) : {usd: 0, calls: 0})});
+    }
+    if (head === 'claude' && req.method === 'POST') return await claude(req, env, ctx);
+    if (head === 'gh' && rest) return await github(req, env, rest);
+    if (head === 'papers' && req.method === 'POST') return await savePaper(req, env, url.origin);
+    return fail('not_found_error', '없는 주소예요.', 404);
+  } catch (e) {
+    return fail('api_error', '서버 오류: ' + (e && e.message || e), 500);
+  }
+}

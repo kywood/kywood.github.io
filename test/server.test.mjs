@@ -1,0 +1,216 @@
+// 서버(lib/server.js, functions/api)를 실제 SQLite로 흉내 낸 D1 위에서 돌린다.  실행: node --test test/
+import {test, beforeEach} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import * as S from '../lib/server.js';
+import {onRequest as api} from '../functions/api/[[path]].js';
+import {onRequestGet as paperRoute} from '../functions/hub/papers/[name].js';
+
+// D1과 같은 모양(prepare/bind/first/all/run, batch)의 작은 가짜
+function fakeD1() {
+  const sql = new DatabaseSync(':memory:');
+  const stmt = (q, args = []) => ({
+    bind: (...a) => stmt(q, a),
+    first: async (col) => { const r = sql.prepare(q).get(...args); return r == null ? null : col ? r[col] : r; },
+    all: async () => ({results: sql.prepare(q).all(...args)}),
+    run: async () => { sql.prepare(q).run(...args); return {success: true}; },
+    _exec: () => sql.prepare(q).run(...args)
+  });
+  return {prepare: (q) => stmt(q), batch: async (list) => list.map((s) => s._exec()), _sql: sql};
+}
+
+const ORIGIN = 'https://wood-hub.pages.dev';
+const STATIC = {
+  '/hub/papers/index.json': JSON.stringify([{slug: 'ragas', name: 'RAGAS', at: '2026-12-14'}, {slug: 'ares', name: 'ARES'}]),
+  '/hub/papers/ragas': '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src https://kywood.github.io/hub/bot.js; connect-src \'self\'">RAGAS',
+  '/hub/papers/ares': 'ARES page'
+};
+let env, upstream, calls, waits;
+beforeEach(() => {
+  env = {
+    DB: fakeD1(), HUB_PASSWORD: 'pw-123', ANTHROPIC_API_KEY: 'sk-ant-server', GITHUB_TOKEN: 'ghp_server',
+    ASSETS: {fetch: async (r) => { const p = new URL(r.url).pathname; return STATIC[p] ? new Response(STATIC[p]) : new Response('no', {status: 404}); }}
+  };
+  calls = []; waits = [];
+  upstream = null;
+  globalThis.fetch = async (url, init) => { calls.push({url: String(url), init}); return upstream(String(url), init); };
+});
+
+function ctx(path, {method = 'GET', body, cookie, headers = {}} = {}) {
+  const h = new Headers({'cf-connecting-ip': '1.2.3.4', ...headers});
+  if (cookie) h.set('cookie', cookie);
+  const request = new Request(ORIGIN + path, {method, headers: h, body: body == null ? undefined : typeof body === 'string' ? body : JSON.stringify(body)});
+  const segs = path.split('?')[0].replace(/^\/api\/?/, '').split('/').filter(Boolean);
+  return {request, env, params: {path: segs}, waitUntil: (p) => waits.push(p), next: async () => new Response('static:' + path, {headers: {'content-type': 'text/plain'}})};
+}
+async function loginCookie() {
+  const r = await api(ctx('/api/login', {method: 'POST', body: {password: 'pw-123'}}));
+  assert.equal(r.status, 200);
+  return r.headers.get('set-cookie').split(';')[0];
+}
+const errType = async (r) => (await r.json()).error.type;
+
+
+// ---------- 암호 ----------
+test('틀린 암호는 401 hub_locked', async () => {
+  const r = await api(ctx('/api/login', {method: 'POST', body: {password: 'nope'}}));
+  assert.equal(r.status, 401);
+  assert.equal(await errType(r), 'hub_locked');
+});
+
+test('하루에 10번 틀리면 맞는 암호도 막는다', async () => {
+  for (let i = 0; i < 10; i++) await api(ctx('/api/login', {method: 'POST', body: {password: 'x'}}));
+  const r = await api(ctx('/api/login', {method: 'POST', body: {password: 'pw-123'}}));
+  assert.equal(r.status, 429);
+});
+
+test('맞는 암호는 HttpOnly·Secure 쿠키를 주고, 그 쿠키로 /api/me가 열린다', async () => {
+  const r = await api(ctx('/api/login', {method: 'POST', body: {password: 'pw-123'}}));
+  const sc = r.headers.get('set-cookie');
+  assert.match(sc, /HttpOnly/); assert.match(sc, /Secure/); assert.match(sc, /SameSite=Strict/);
+  const me = await api(ctx('/api/me', {cookie: sc.split(';')[0]}));
+  assert.equal(me.status, 200);
+});
+
+test('쿠키를 고치거나 암호가 바뀌면 다시 잠긴다', async () => {
+  const c = await loginCookie();
+  assert.equal((await api(ctx('/api/me', {cookie: c.slice(0, -2) + 'xx'}))).status, 401);
+  env.HUB_PASSWORD = 'changed';
+  assert.equal((await api(ctx('/api/me', {cookie: c}))).status, 401);
+});
+
+test('쿠키 없이 Claude·GitHub·논문 저장은 잠겨 있다', async () => {
+  for (const [p, m] of [['/api/claude', 'POST'], ['/api/gh/user', 'GET'], ['/api/papers', 'POST'], ['/api/usage', 'GET']]) {
+    const r = await api(ctx(p, {method: m, body: m === 'POST' ? {} : undefined}));
+    assert.equal(r.status, 401, p);
+  }
+  assert.equal(calls.length, 0);
+});
+
+// ---------- Claude와 하루 한도 ----------
+const MSG = {model: 'claude-opus-5-5', max_tokens: 10, messages: [{role: 'user', content: 'hi'}]};
+
+test('Claude 요청에 서버 키를 붙이고, 브라우저가 보낸 키는 버린다', async () => {
+  const c = await loginCookie();
+  upstream = () => new Response(JSON.stringify({model: 'claude-opus-5-5', usage: {input_tokens: 1000, output_tokens: 1000}}), {headers: {'content-type': 'application/json'}});
+  const r = await api(ctx('/api/claude', {method: 'POST', body: MSG, cookie: c, headers: {'x-api-key': 'sk-ant-browser'}}));
+  assert.equal(r.status, 200);
+  assert.equal(calls[0].init.headers['x-api-key'], 'sk-ant-server');
+});
+
+test('응답 usage로 오늘 요금을 쌓는다 (입력 1000·출력 1000 = 0.024달러)', async () => {
+  const c = await loginCookie();
+  upstream = () => new Response(JSON.stringify({model: 'claude-opus-5-5', usage: {input_tokens: 1000, output_tokens: 1000}}));
+  await api(ctx('/api/claude', {method: 'POST', body: MSG, cookie: c}));
+  const u = await (await api(ctx('/api/usage', {cookie: c}))).json();
+  assert.equal(u.limit, 5);
+  assert.ok(Math.abs(u.usd - 0.024) < 1e-9, String(u.usd));
+});
+
+test('스트림 응답도 끝까지 읽어 usage를 센다 (검색 2번 포함)', async () => {
+  const c = await loginCookie();
+  const sse = 'event: message_start\ndata: {"type":"message_start","message":{"model":"claude-opus-5-5","usage":{"input_tokens":2000,"output_tokens":1}}}\n\n' +
+    'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"usage"}}\n\n' +
+    'event: message_delta\ndata: {"type":"message_delta","delta":{},"usage":{"output_tokens":500,"server_tool_use":{"web_search_requests":2}}}\n\n';
+  upstream = () => new Response(sse, {headers: {'content-type': 'text/event-stream'}});
+  const r = await api(ctx('/api/claude', {method: 'POST', body: {...MSG, stream: true}, cookie: c}));
+  assert.equal(await r.text(), sse); // 브라우저는 원본 스트림을 그대로 받는다
+  await Promise.all(waits);
+  const u = await (await api(ctx('/api/usage', {cookie: c}))).json();
+  assert.ok(Math.abs(u.usd - (2000 * 4 + 500 * 20) / 1e6 - 0.02) < 1e-9, String(u.usd));
+});
+
+test('오늘 한도를 넘었으면 Claude를 부르지 않고 429 hub_budget', async () => {
+  const c = await loginCookie();
+  env.DAILY_LIMIT_USD = '5';
+  await S.db(env);
+  await env.DB.prepare('INSERT INTO usage (day, usd, calls) VALUES (?, 5.01, 9)').bind(S.kstDay()).run();
+  upstream = () => assert.fail('부르면 안 됨');
+  const r = await api(ctx('/api/claude', {method: 'POST', body: MSG, cookie: c}));
+  assert.equal(r.status, 429);
+  assert.equal(await errType(r), 'hub_budget');
+});
+
+test('요금표에 없는 모델은 받지 않는다', async () => {
+  const c = await loginCookie();
+  const r = await api(ctx('/api/claude', {method: 'POST', body: {...MSG, model: 'claude-fable-5-2'}, cookie: c}));
+  assert.equal(r.status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test('대체 모델이 답하면 그 모델 값, 모르는 모델이면 비싼 값으로 센다', () => {
+  const u = {input_tokens: 1e6, output_tokens: 0};
+  assert.equal(S.costOf('claude-opus-4-8', u), 5);
+  assert.equal(S.costOf('claude-mystery', u), 10);
+});
+
+test('서버 키가 틀리면 401을 그대로 넘기지 않고 hub_setup으로 알린다 (암호 창과 헷갈리지 않게)', async () => {
+  const c = await loginCookie();
+  upstream = () => new Response('{"type":"error","error":{"type":"authentication_error"}}', {status: 401});
+  const r = await api(ctx('/api/claude', {method: 'POST', body: MSG, cookie: c}));
+  assert.equal(r.status, 502);
+  assert.equal(await errType(r), 'hub_setup');
+});
+
+test('DB가 아직 없으면 Claude는 막는다 (한도를 셀 수 없어서)', async () => {
+  const c = await loginCookie();
+  delete env.DB;
+  const r = await api(ctx('/api/claude', {method: 'POST', body: MSG, cookie: c}));
+  assert.equal(r.status, 503);
+});
+
+// ---------- GitHub ----------
+test('GitHub 요청에 서버 토큰을 붙이고 다음 쪽 링크를 /api/gh로 바꾼다', async () => {
+  const c = await loginCookie();
+  upstream = () => new Response('[]', {headers: {'content-type': 'application/json', link: '<https://api.github.com/user/repos?page=2>; rel="next"'}});
+  const r = await api(ctx('/api/gh/user/repos?per_page=100', {cookie: c}));
+  assert.equal(calls[0].url, 'https://api.github.com/user/repos?per_page=100');
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer ghp_server');
+  assert.equal(r.headers.get('link'), '<' + ORIGIN + '/api/gh/user/repos?page=2>; rel="next"');
+});
+
+// ---------- 논문 ----------
+test('논문 목록은 암호 없이 열리고, 처음 열 때 정적 논문을 DB로 옮긴다', async () => {
+  const r = await api(ctx('/api/papers'));
+  assert.equal(r.status, 200);
+  assert.deepEqual((await r.json()).map((p) => p.slug), ['ragas', 'ares']);
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM papers').first('n');
+  assert.equal(n, 2);
+});
+
+test('새로 만든 논문은 목록 맨 앞에 들어가고, 같은 slug는 덮어쓴다', async () => {
+  const c = await loginCookie();
+  await api(ctx('/api/papers', {method: 'POST', cookie: c, body: {entry: {slug: 'new-one', name: 'New'}, html: '<p>new</p>'}}));
+  const r = await api(ctx('/api/papers', {method: 'POST', cookie: c, body: {entry: {slug: 'ares', name: 'ARES v2'}, html: '<p>ares2</p>'}}));
+  const list = await r.json();
+  assert.deepEqual(list.map((p) => p.slug), ['ares', 'new-one', 'ragas']);
+  assert.equal(list[0].name, 'ARES v2');
+});
+
+test('잘못된 slug는 저장하지 않는다', async () => {
+  const c = await loginCookie();
+  const r = await api(ctx('/api/papers', {method: 'POST', cookie: c, body: {entry: {slug: '../x'}, html: 'x'}}));
+  assert.equal(r.status, 400);
+});
+
+test('논문 페이지 주소는 DB에서 주고, 묻기 봇 주소를 지금 사이트로 고친다', async () => {
+  const r = await paperRoute({...ctx('/hub/papers/ragas.html'), params: {name: 'ragas.html'}});
+  const t = await r.text();
+  assert.match(t, /script-src https:\/\/wood-hub\.pages\.dev\/hub\/bot\.js;/);
+  assert.doesNotMatch(t, /kywood\.github\.io/);
+});
+
+test('index.json은 DB 목록, papers.js·example은 정적 파일로 넘긴다', async () => {
+  const j = await paperRoute({...ctx('/hub/papers/index.json'), params: {name: 'index.json'}});
+  assert.equal((await j.json()).length, 2);
+  for (const name of ['papers.js', 'example.html', 'index.html']) {
+    const r = await paperRoute({...ctx('/hub/papers/' + name), params: {name}});
+    assert.equal(await r.text(), 'static:/hub/papers/' + name);
+  }
+});
+
+test('DB가 없으면 논문 페이지는 정적 파일로 넘긴다', async () => {
+  delete env.DB;
+  const r = await paperRoute({...ctx('/hub/papers/ragas.html'), params: {name: 'ragas.html'}});
+  assert.equal(await r.text(), 'static:/hub/papers/ragas.html');
+});
