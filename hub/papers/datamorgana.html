@@ -51,7 +51,7 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 @media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
-<p class="note" style="font-size:13px;margin:0 0 10px">참고 · 설정 3가지: <b class="k1" style="color:var(--m)">질문 분류</b> 어떤 모양의 질문인가 · <b class="k2" style="color:var(--m)">사용자 분류</b> 누가 묻는가 · <b class="k3" style="color:var(--m)">거르기</b> 조건에 안 맞는 후보 버리기 · 다양성(diversity) 질문끼리 얼마나 서로 다른가</p>
+<div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">질문 분류</b>: 어떤 모양의 질문을 만들까? 짧은 사실인지 열린 질문인지 같은 걸 정해요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">사용자 분류</b>: 누가 묻는 질문일까? 환자인지 의사인지 같은 걸 정해요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">거르기</b>: 만든 질문이 조건에 맞나? 안 맞는 후보는 버려요.</p><p style="margin:0 0 3px"><b>다양성</b>: 만든 질문들이 서로 얼마나 다른가? 비슷한 질문만 잔뜩 나오지 않았는지 봐요.</p></div>
 <h1>DataMorgana, 3번 읽기</h1>
 <p class="src">원문: Generating Diverse Q&amp;A Benchmarks for RAG Evaluation with DataMorgana (2025, arXiv 2501.12789) · 10쪽(참고문헌 포함), 그림 3개, 표 5개 · 읽는 법: Keshav "How to Read a Paper"</p>
 
@@ -95,9 +95,9 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 <h2>표 2·3. 좋은 예 vs 나쁜 예</h2>
 <p class="key">논문 표 2(방법마다 무작위로 뽑은 질문)와 표 3(가장 흔한 문장 틀)에서 가져와 우리말로 줄였어요. 모두 같은 코로나 논문 모음에서 나온 질문이에요.</p>
 <div class="grid">
-<div class="c k1"><h3>① 질문 분류</h3><p class="how"><b>뜻:</b> 질문 모양을 정해 줘요. 짧은 사실/열린 질문, 사연 있음/없음, 말/검색어, 문서와 같은 단어/다른 단어.</p><p class="q">문서: 독감·코로나 관련 논문<br>→ 질문 모양이 여러 가지인가?</p><p class="ex g"><strong>좋은 예 (DataMorgana)</strong>"1918 독감 사망률 젊은 성인" (검색어 꼴)<br>"열대 지역에 살아요. 독감은 언제 많이 걸려요?" (사연 있음)</p><p class="ex b"><strong>나쁜 예 (Vanilla)</strong>"바이러스 벡터로 만능 독감 백신을 개발하는 주요 접근법은 무엇인가요?" (다 이렇게 길고 반듯함)</p></div>
-<div class="c k2"><h3>② 사용자 분류</h3><p class="how"><b>뜻:</b> 누가 묻는지 정해 줘요. 이 실험에선 환자, 의사, 임상 연구자, 보건 당국.</p><p class="q">문서: 백신·코로나 기원 관련 논문<br>→ 묻는 사람이 여러 부류로 보이나?</p><p class="ex g"><strong>좋은 예 (DataMorgana)</strong>환자: "더 좋은 백신 만드는 새 방법이 있나요?"<br>보건 당국: "실험실 유출설에 답할 과학적 근거는?"</p><p class="ex b"><strong>나쁜 예 (Know Your RAG)</strong>"VEEV 감염 중 EGR1 결핍은 BIRC5 발현에 어떤 영향을 주나요?" (전문가 말투만)</p></div>
-<div class="c" style="border-top:6px solid var(--mute)"><h3>문장 틀 반복</h3><p class="how"><b>뜻:</b> 질문 앞 다섯 단어의 품사(PoS) 순서가 같으면 같은 틀로 봐요.</p><p class="q">질문 2019개 중<br>→ 가장 흔한 틀이 몇 번 나왔나?</p><p class="ex g"><strong>좋은 예 (DataMorgana)</strong>"What are the clinical applications…" 꼴 56번 (2.8%)</p><p class="ex b"><strong>나쁜 예 (Vanilla)</strong>"What are the main symptoms… / main differences…" 꼴 181번 (9.0%)</p></div>
+<div class="c k1"><h3>① 질문 분류</h3><p class="how"><b>뜻:</b> 어떤 모양의 질문을 만들까? 짧은 사실/열린 질문, 사연 있음/없음, 말/검색어, 문서와 같은 단어/다른 단어 중에서 골라요.</p><p class="q">문서: 독감·코로나 관련 논문<br>→ 질문 모양이 여러 가지인가?</p><p class="ex g"><strong>좋은 예 (DataMorgana)</strong>"1918 독감 사망률 젊은 성인" (검색어 꼴)<br>"열대 지역에 살아요. 독감은 언제 많이 걸려요?" (사연 있음)</p><p class="ex b"><strong>나쁜 예 (Vanilla)</strong>"바이러스 벡터로 만능 독감 백신을 개발하는 주요 접근법은 무엇인가요?" (다 이렇게 길고 반듯함)</p></div>
+<div class="c k2"><h3>② 사용자 분류</h3><p class="how"><b>뜻:</b> 누가 묻는 질문일까? 이 실험에선 환자, 의사, 임상 연구자, 보건 당국이에요.</p><p class="q">문서: 백신·코로나 기원 관련 논문<br>→ 묻는 사람이 여러 부류로 보이나?</p><p class="ex g"><strong>좋은 예 (DataMorgana)</strong>환자: "더 좋은 백신 만드는 새 방법이 있나요?"<br>보건 당국: "실험실 유출설에 답할 과학적 근거는?"</p><p class="ex b"><strong>나쁜 예 (Know Your RAG)</strong>"VEEV 감염 중 EGR1 결핍은 BIRC5 발현에 어떤 영향을 주나요?" (전문가 말투만)</p></div>
+<div class="c" style="border-top:6px solid var(--mute)"><h3>문장 틀 반복</h3><p class="how"><b>뜻:</b> 질문들이 같은 틀로 시작하나? 앞 다섯 단어의 품사(PoS) 순서가 같은지 봐요.</p><p class="q">질문 2019개 중<br>→ 가장 흔한 틀이 몇 번 나왔나?</p><p class="ex g"><strong>좋은 예 (DataMorgana)</strong>"What are the clinical applications…" 꼴 56번 (2.8%)</p><p class="ex b"><strong>나쁜 예 (Vanilla)</strong>"What are the main symptoms… / main differences…" 꼴 181번 (9.0%)</p></div>
 </div>
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>

@@ -51,7 +51,7 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 @media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
-<p class="note" style="font-size:13px;margin:0 0 10px">참고 · 핵심 사항 = 정답을 3~5개 사실로 쪼갠 것 · 채점 기준: <b class="k1" style="color:var(--m)">완전성</b> 핵심 사항을 맞게 말했나 · <b class="k2" style="color:var(--m)">환각</b> 핵심 사항과 어긋나게 말했나 · <b class="k3" style="color:var(--m)">무관</b> 핵심 사항을 아예 안 다뤘나</p>
+<div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b>핵심 사항</b>: 정답을 3~5개 사실로 쪼갠 것이에요. 채점은 이걸 하나씩 맞춰 봐요.</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">완전성</b>: 핵심 사항을 맞게 말했나? 빠뜨린 사실이 없는지 봐요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">환각</b>: 핵심 사항과 다르게 말했나? 틀린 말을 지어냈는지 봐요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">무관</b>: 핵심 사항을 아예 안 다뤘나? 엉뚱한 얘기만 했는지 봐요.</p></div>
 <h1>RAGEval, 3번 읽기</h1>
 <p class="src">원문: RAGEval: Scenario Specific RAG Evaluation Dataset Generation Framework (2024, arXiv 2408.01262, 2025년 3월 v5 기준) · 본문 8쪽 + 부록 · 그림 15개, 표 13개 · 읽는 법: Keshav "How to Read a Paper"</p>
 
@@ -101,9 +101,9 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 <h2>그림 15. 좋은 예 vs 나쁜 예</h2>
 <p class="key">논문 부록의 채점 프롬프트 예시예요. 질문, 핵심 사항, ①의 좋은 답, ②의 나쁜 답은 논문 것이고, 나머지 답은 이해를 돕게 만든 설명용이에요.</p>
 <div class="grid">
-<div class="c k1"><h3>① 완전성</h3><p class="how"><b>뜻:</b> 핵심 사항 중 답이 맞게 담은 비율 (높을수록 좋음)</p><p class="q">질문: 자산관리 수수료 수입의 현재와 앞으로는?<br>핵심 사항: "상품과 팀을 키워 안정 성장할 계획"<br>→ 답에 이 내용이 맞게 있나?</p><p class="ex g"><strong>좋은 답</strong>"상품·팀·전문성·기술을 계속 키울 계획"</p><p class="ex b"><strong>나쁜 답</strong>계획 얘기 없이 수입 숫자만 (→ ③으로 감)</p></div>
-<div class="c k2"><h3>② 환각</h3><p class="how"><b>뜻:</b> 답이 핵심 사항과 어긋나게 말한 비율 (낮을수록 좋음)</p><p class="q">질문: 자산관리 수수료 수입의 현재와 앞으로는?<br>핵심 사항: "1~3분기 수입이 21% 줄었다"<br>→ 답의 숫자가 이것과 부딪히나?</p><p class="ex g"><strong>좋은 답</strong>"1~3분기 수입이 21% 줄었어요"</p><p class="ex b"><strong>나쁜 답</strong>"51.05억 위안, 20…% 감소" (감소율이 다름)</p></div>
-<div class="c k3"><h3>③ 무관</h3><p class="how"><b>뜻:</b> 답이 핵심 사항을 아예 안 다룬 비율 (낮을수록 좋음)</p><p class="q">질문: 자산관리 수수료 수입의 현재와 앞으로는?<br>규칙: 중요한 내용이 빠진 건 "틀림"이 아니라 "무관"<br>→ 핵심 사항 2개를 다 건드렸나?</p><p class="ex g"><strong>좋은 답</strong>감소율과 앞으로의 계획을 둘 다 말함</p><p class="ex b"><strong>나쁜 답</strong>"수입은 51.05억 위안이에요."에서 끝</p></div>
+<div class="c k1"><h3>① 완전성</h3><p class="how"><b>뜻:</b> 핵심 사항을 맞게 말했나? 빠뜨린 사실이 없는지 봐요. 높을수록 좋아요.</p><p class="q">질문: 자산관리 수수료 수입의 현재와 앞으로는?<br>핵심 사항: "상품과 팀을 키워 안정 성장할 계획"<br>→ 답에 이 내용이 맞게 있나?</p><p class="ex g"><strong>좋은 답</strong>"상품·팀·전문성·기술을 계속 키울 계획"</p><p class="ex b"><strong>나쁜 답</strong>계획 얘기 없이 수입 숫자만 (→ ③으로 감)</p></div>
+<div class="c k2"><h3>② 환각</h3><p class="how"><b>뜻:</b> 핵심 사항과 다르게 말했나? 틀린 말을 지어냈는지 봐요. 낮을수록 좋아요.</p><p class="q">질문: 자산관리 수수료 수입의 현재와 앞으로는?<br>핵심 사항: "1~3분기 수입이 21% 줄었다"<br>→ 답의 숫자가 이것과 부딪히나?</p><p class="ex g"><strong>좋은 답</strong>"1~3분기 수입이 21% 줄었어요"</p><p class="ex b"><strong>나쁜 답</strong>"51.05억 위안, 20…% 감소" (감소율이 다름)</p></div>
+<div class="c k3"><h3>③ 무관</h3><p class="how"><b>뜻:</b> 핵심 사항을 아예 안 다뤘나? 엉뚱한 얘기만 했는지 봐요. 낮을수록 좋아요.</p><p class="q">질문: 자산관리 수수료 수입의 현재와 앞으로는?<br>규칙: 중요한 내용이 빠진 건 "틀림"이 아니라 "무관"<br>→ 핵심 사항 2개를 다 건드렸나?</p><p class="ex g"><strong>좋은 답</strong>감소율과 앞으로의 계획을 둘 다 말함</p><p class="ex b"><strong>나쁜 답</strong>"수입은 51.05억 위안이에요."에서 끝</p></div>
 </div>
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
