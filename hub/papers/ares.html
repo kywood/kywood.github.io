@@ -51,7 +51,7 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 @media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
-<p class="note" style="font-size:13px;margin:0 0 10px">참고 · 채점 기준: <b class="k1" style="color:var(--m)">문맥 관련성</b> 찾아온 문서가 질문에 맞나 · <b class="k2" style="color:var(--m)">답변 충실도</b> 문서에 없는 말을 지어내지 않았나 · <b class="k3" style="color:var(--m)">답변 관련성</b> 질문에 맞게 답했나 · <b>판사</b> 예/아니오로 채점하는 작은 모델 · <b>PPI</b> 사람 라벨 조금으로 판사 점수를 보정</p>
+<div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">문맥 관련성</b>: 찾아온 문서가 질문에 맞나? 그 문서로 답할 수 있는지 봐요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">답변 충실도</b>: 문서에 있는 말만 했나? 지어내거나 문서와 반대로 말하지 않았는지 봐요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">답변 관련성</b>: 물어본 것에 맞게 답했나? 딴소리가 없는지 봐요.</p><p style="margin:0 0 3px"><b>판사</b>: 답이 좋은지 예/아니오로 채점하는 작은 AI예요.</p><p style="margin:0 0 3px"><b>PPI</b>: 사람이 채점한 몇백 개로 판사 점수의 치우침을 바로잡는 계산이에요.</p></div>
 <h1>ARES, 3번 읽기</h1>
 <p class="src">원문: ARES: An Automated Evaluation Framework for Retrieval-Augmented Generation Systems (2023, arXiv 2311.09476) · 본문 9쪽(부록 포함 17쪽) · 그림 3개, 표 7개 · 읽는 법: Keshav "How to Read a Paper"</p>
 
@@ -102,9 +102,9 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 <h2>표 7. 좋은 예 vs 나쁜 예</h2>
 <p class="key">논문 부록 표 7의 예시예요(1 = 맞음, 0 = 틀림). 충실도 예시는 논문에 없어서, 대신 판사 훈련용 나쁜 답을 만드는 법을 넣었어요.</p>
 <div class="grid">
-<div class="c k1"><h3>① 문맥 관련성</h3><p class="how"><b>뜻:</b> 찾아온 문서로 질문에 답할 수 있나?</p><p class="q">판사가 보는 것: 질문 + 문서</p><p class="ex g"><strong>좋은 문서 (1)</strong>질문: 멈춘 공이 어떻게 위치 에너지를 가지나?<br>문서: "역학적 에너지는 운동이나 위치의 에너지…"</p><p class="ex b"><strong>나쁜 문서 (0)</strong>질문: 푸시킨 죽음을 다룬 2006년 영화와 주연은?<br>문서: 아인슈타인의 뉴욕 방문 이야기</p></div>
-<div class="c k2"><h3>② 답변 충실도</h3><p class="how"><b>뜻:</b> 답이 문서에 없는 말이나 반대되는 말을 하지 않았나?</p><p class="q">판사가 보는 것: 질문 + 문서 + 답<br>→ 훈련용 예는 이렇게 만들어요</p><p class="ex g"><strong>좋은 답</strong>그 문서를 보고 만든 원래 답</p><p class="ex b"><strong>약한 나쁜 답</strong>다른 문단에서 만든 답을 가져옴</p><p class="ex b"><strong>강한 나쁜 답</strong>문서와 반대되는 답을 일부러 만들게 함</p></div>
-<div class="c k3"><h3>③ 답변 관련성</h3><p class="how"><b>뜻:</b> 답이 물어본 것에 맞게 답했나?</p><p class="q">판사가 보는 것: 질문 + 문서 + 답</p><p class="ex g"><strong>좋은 답 (1)</strong>질문: 지미 스튜어트 같은 조용한 신뢰감을 주는 사람은?<br>문서: 변호사 프레드 루니 이야기 → 답 "프레드 루니"</p><p class="ex b"><strong>나쁜 답 (0)</strong>질문: 의사를 죽이기 전 의붓아버지는 어디 있었나?<br>문서: 워싱턴주 퓨젓사운드 시설 → 답 "로스앤젤레스" (문서는 맞고 답이 틀림)</p></div>
+<div class="c k1"><h3>① 문맥 관련성</h3><p class="how"><b>뜻:</b> 찾아온 문서가 질문에 맞나? 그 문서로 답할 수 있는지 봐요.</p><p class="q">판사가 보는 것: 질문 + 문서</p><p class="ex g"><strong>좋은 문서 (1)</strong>질문: 멈춘 공이 어떻게 위치 에너지를 가지나?<br>문서: "역학적 에너지는 운동이나 위치의 에너지…"</p><p class="ex b"><strong>나쁜 문서 (0)</strong>질문: 푸시킨 죽음을 다룬 2006년 영화와 주연은?<br>문서: 아인슈타인의 뉴욕 방문 이야기</p></div>
+<div class="c k2"><h3>② 답변 충실도</h3><p class="how"><b>뜻:</b> 문서에 있는 말만 했나? 지어내거나 문서와 반대로 말하지 않았는지 봐요.</p><p class="q">판사가 보는 것: 질문 + 문서 + 답<br>→ 훈련용 예는 이렇게 만들어요</p><p class="ex g"><strong>좋은 답</strong>그 문서를 보고 만든 원래 답</p><p class="ex b"><strong>약한 나쁜 답</strong>다른 문단에서 만든 답을 가져옴</p><p class="ex b"><strong>강한 나쁜 답</strong>문서와 반대되는 답을 일부러 만들게 함</p></div>
+<div class="c k3"><h3>③ 답변 관련성</h3><p class="how"><b>뜻:</b> 물어본 것에 맞게 답했나? 딴소리가 없는지 봐요.</p><p class="q">판사가 보는 것: 질문 + 문서 + 답</p><p class="ex g"><strong>좋은 답 (1)</strong>질문: 지미 스튜어트 같은 조용한 신뢰감을 주는 사람은?<br>문서: 변호사 프레드 루니 이야기 → 답 "프레드 루니"</p><p class="ex b"><strong>나쁜 답 (0)</strong>질문: 의사를 죽이기 전 의붓아버지는 어디 있었나?<br>문서: 워싱턴주 퓨젓사운드 시설 → 답 "로스앤젤레스" (문서는 맞고 답이 틀림)</p></div>
 </div>
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>

@@ -37,6 +37,9 @@ svg{width:100%;height:auto;display:block}
 .key b{color:var(--hot)}
 ul{padding-left:20px;margin:0}li{margin:4px 0}
 .note{font-size:14px;color:var(--mute)}
+.terms{line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px}
+.terms p{margin:0 0 3px}
+.terms .th{font-size:12px;font-weight:700;margin-bottom:4px}
 .k1{--m:var(--c1)}.k2{--m:var(--c2)}.k3{--m:var(--c3)}
 .acc text{fill:var(--ink)}.acc circle{fill:var(--m)}.acc circle+text{fill:#fff}.acc path{stroke:var(--m);fill:none}
 .c.k1,.c.k2,.c.k3{border-top:6px solid var(--m)}
@@ -52,7 +55,7 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 @media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
 </style></head><body>
 <main>
-<p class="note" style="font-size:13px;margin:0 0 10px">참고 · 채점 기준: <b class="k1" style="color:var(--m)">충실도</b> 문서에 있는 말만 했나 · <b class="k2" style="color:var(--m)">답변 관련성</b> 물어본 것에 맞게 답했나 · <b class="k3" style="color:var(--m)">문맥 관련성</b> 검색을 잘했나</p>
+<div class="note terms"><p class="th">먼저 알아 둘 말</p><p><b class="k1" style="color:var(--m)">충실도</b>: 찾아온 문서에 있는 말만 했나? 지어낸 말이 없는지 봐요.</p><p><b class="k2" style="color:var(--m)">답변 관련성</b>: 물어본 것에 딱 맞게 답했나? 빠짐없이 답했는지 봐요.</p><p><b class="k3" style="color:var(--m)">문맥 관련성</b>: 찾아온 문서에 필요한 문장만 있나? 군더더기가 없는지 봐요.</p></div>
 <h1>RAGAS, 3번 읽기</h1>
 <p class="src">원문: Ragas: Automated Evaluation of Retrieval Augmented Generation (2023, arXiv 2309.15217) · 본문 5쪽 · 읽는 법: Keshav "How to Read a Paper"</p>
 
@@ -94,9 +97,9 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 <h2>표 2~4. 좋은 예 vs 나쁜 예</h2>
 <p class="key">논문 부록의 예시예요. 같은 질문에 대해 점수가 높게 나와야 할 것(좋은 예)과 낮게 나와야 할 것(나쁜 예)을 나란히 보여 줘요.</p>
 <div class="grid">
-<div class="c k1"><h3>① 충실도</h3><p class="how"><b>뜻:</b> 답이 찾아온 문서에 있는 내용만 말했나? (지어내지 않았나)</p><p class="q">질문: 영화 오펜하이머 감독과 주연은?<br>문서: "놀란이 감독… 킬리언 머피가 오펜하이머 역"<br>→ 답이 문서 내용과 같나?</p><p class="ex g"><strong>좋은 답</strong>"놀란 감독, 킬리언 머피 주연"</p><p class="ex b"><strong>나쁜 답</strong>"캐머런 감독, 톰 크루즈 주연"</p></div>
-<div class="c k2"><h3>② 답변 관련성</h3><p class="how"><b>뜻:</b> 답이 물어본 것에 딱 맞게 답했나? (빠짐·딴소리 없이)</p><p class="q">질문: PSLV-C56 로켓 발사 날짜·시간·장소는?<br>→ 답이 물어본 세 가지를 다 말했나?</p><p class="ex g"><strong>좋은 답</strong>"7월 30일 06:30, 사티시 다완 우주센터"</p><p class="ex b"><strong>나쁜 답</strong>"날짜는 안 나와요. 이 임무는 중요한…"</p></div>
-<div class="c k3"><h3>③ 문맥 관련성</h3><p class="how"><b>뜻:</b> 검색해 온 문서가 질문에 필요한 내용만 담았나? (잡다한 것 없이)</p><p class="q">질문: 침나바이 시계탑은 언제 완공, 누구 이름?<br>→ 검색해 온 문서에 필요한 문장만 있나?</p><p class="ex g"><strong>좋은 문서</strong>완공 연도와 이름 2문장만</p><p class="ex b"><strong>나쁜 문서</strong>같은 2문장 + 건축 양식, 트램, 공사비…</p></div>
+<div class="c k1"><h3>① 충실도</h3><p class="how"><b>뜻:</b> 찾아온 문서에 있는 말만 했나? 지어낸 말이 없는지 봐요.</p><p class="q">질문: 영화 오펜하이머 감독과 주연은?<br>문서: "놀란이 감독… 킬리언 머피가 오펜하이머 역"<br>→ 답이 문서 내용과 같나?</p><p class="ex g"><strong>좋은 답</strong>"놀란 감독, 킬리언 머피 주연"</p><p class="ex b"><strong>나쁜 답</strong>"캐머런 감독, 톰 크루즈 주연"</p></div>
+<div class="c k2"><h3>② 답변 관련성</h3><p class="how"><b>뜻:</b> 물어본 것에 딱 맞게 답했나? 빠짐없이 답했는지 봐요.</p><p class="q">질문: PSLV-C56 로켓 발사 날짜·시간·장소는?<br>→ 답이 물어본 세 가지를 다 말했나?</p><p class="ex g"><strong>좋은 답</strong>"7월 30일 06:30, 사티시 다완 우주센터"</p><p class="ex b"><strong>나쁜 답</strong>"날짜는 안 나와요. 이 임무는 중요한…"</p></div>
+<div class="c k3"><h3>③ 문맥 관련성</h3><p class="how"><b>뜻:</b> 찾아온 문서에 필요한 문장만 있나? 군더더기가 없는지 봐요.</p><p class="q">질문: 침나바이 시계탑은 언제 완공, 누구 이름?<br>→ 검색해 온 문서에 필요한 문장만 있나?</p><p class="ex g"><strong>좋은 문서</strong>완공 연도와 이름 2문장만</p><p class="ex b"><strong>나쁜 문서</strong>같은 2문장 + 건축 양식, 트램, 공사비…</p></div>
 </div>
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>

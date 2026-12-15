@@ -54,7 +54,7 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 td.k4{color:var(--m);font-weight:700}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
-<p class="note" style="font-size:13px;margin:0 0 10px">참고 · 질문 유형: <b class="k1" style="color:var(--m)">단일 사실</b> 답이 문서에 값 하나로 있음 · <b class="k2" style="color:var(--m)">요약</b> 답이 문서에 여러 조각으로 있음 · <b class="k3" style="color:var(--m)">추론</b> 문서에서 이끌어 내야 함 · <b class="k4" style="color:var(--m)">답 없음</b> 문서로 답 못 함 · Recall@5 정답 문서가 검색 상위 5개에 든 비율</p>
+<div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">단일 사실</b>: 답이 문서에 값 하나로 있나? 숫자·이름 하나로 딱 답하는 질문이에요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">요약</b>: 답이 문서 여러 곳에 흩어져 있나? 조각을 모아야 하는 질문이에요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">추론</b>: 문서에 답이 그대로는 없나? 문서 내용으로 이끌어 내야 하는 질문이에요.</p><p style="margin:0 0 3px"><b class="k4" style="color:var(--m)">답 없음</b>: 문서로는 답할 수 없나? "모른다"고 해야 맞는 질문이에요.</p><p style="margin:0 0 3px"><b>Recall@5</b>: 정답 문서가 검색 상위 5개 안에 들었나? 검색이 잘 찾는지 봐요.</p></div>
 <h1>Know Your RAG, 3번 읽기</h1>
 <p class="src">원문: Know Your RAG: Dataset Taxonomy and Generation Strategies for Evaluating RAG Systems (2024, arXiv 2411.19710, IBM Research) · 본문 약 7쪽 + 부록 · 그림 5개, 표 6개 · 읽는 법: Keshav "How to Read a Paper"</p>
 
@@ -108,9 +108,9 @@ td.k4{color:var(--m);font-weight:700}
 <h2>표 1 · 부록 F. 좋은 예 vs 나쁜 예</h2>
 <p class="key">논문 표 1, 4장, 부록 F의 예시예요. ①은 주제(theme)를 넣고 뺐을 때의 질문, ②는 완전한 답과 덜 완전한 답, ③은 추론을 시켰을 때 나와야 할 질문과 잘못 나온 질문이에요.</p>
 <div class="grid">
-<div class="c k1"><h3>① 단일 사실</h3><p class="how"><b>뜻:</b> 답이 문서에 그대로 있고, 값 하나예요. 반만 맞는 답이 없어요.</p><p class="q">문서: 파리 위키백과 첫 문단<br>진술: "파리 인구는 2023년 1월 기준 약 210만 명"<br>→ 이 진술로 어떤 질문을 만드나?</p><p class="ex g"><strong>좋은 질문</strong>"파리 인구는?" (위키 전체에서도 찾아짐)</p><p class="ex b"><strong>나쁜 질문</strong>"이 도시 인구는?" (주제를 빼면 이렇게 모호해져요)</p></div>
-<div class="c k2"><h3>② 요약</h3><p class="how"><b>뜻:</b> 답이 문서에 있지만 여러 조각이에요. 줄이면 일부만 맞아요.</p><p class="q">문서: 기기 목록과 연결 방식<br>질문: USB 케이블을 쓰는 기기는?<br>→ 답이 목록을 다 담았나?</p><p class="ex g"><strong>완전한 답</strong>목록에서 USB를 쓰는 기기 전부</p><p class="ex b"><strong>덜 완전한 답</strong>그중 일부만 (틀리진 않지만 부분 정답)</p></div>
-<div class="c k3"><h3>③ 추론</h3><p class="how"><b>뜻:</b> 답이 문서에 직접 없지만, 문서 내용으로 이끌어 낼 수 있어요.</p><p class="q">문서: 파리 위키백과 첫 문단<br>결론 진술: "인구와 GDP가 커서 파리는 EU의 경제 중심지"<br>→ 추론 질문이 나왔나?</p><p class="ex g"><strong>좋은 질문</strong>"EU에서 파리의 역할은?"</p><p class="ex b"><strong>나쁜 질문</strong>"프랑스의 수도는?" (추론을 시켰는데 사실 질문이 나옴)</p></div>
+<div class="c k1"><h3>① 단일 사실</h3><p class="how"><b>뜻:</b> 답이 문서에 값 하나로 있나? 숫자·이름 하나로 딱 답하는 질문이에요. 반만 맞는 답이 없어요.</p><p class="q">문서: 파리 위키백과 첫 문단<br>진술: "파리 인구는 2023년 1월 기준 약 210만 명"<br>→ 이 진술로 어떤 질문을 만드나?</p><p class="ex g"><strong>좋은 질문</strong>"파리 인구는?" (위키 전체에서도 찾아짐)</p><p class="ex b"><strong>나쁜 질문</strong>"이 도시 인구는?" (주제를 빼면 이렇게 모호해져요)</p></div>
+<div class="c k2"><h3>② 요약</h3><p class="how"><b>뜻:</b> 답이 문서 여러 곳에 흩어져 있나? 조각을 모아야 하는 질문이에요. 줄이면 일부만 맞아요.</p><p class="q">문서: 기기 목록과 연결 방식<br>질문: USB 케이블을 쓰는 기기는?<br>→ 답이 목록을 다 담았나?</p><p class="ex g"><strong>완전한 답</strong>목록에서 USB를 쓰는 기기 전부</p><p class="ex b"><strong>덜 완전한 답</strong>그중 일부만 (틀리진 않지만 부분 정답)</p></div>
+<div class="c k3"><h3>③ 추론</h3><p class="how"><b>뜻:</b> 문서에 답이 그대로는 없나? 문서 내용으로 이끌어 내야 하는 질문이에요.</p><p class="q">문서: 파리 위키백과 첫 문단<br>결론 진술: "인구와 GDP가 커서 파리는 EU의 경제 중심지"<br>→ 추론 질문이 나왔나?</p><p class="ex g"><strong>좋은 질문</strong>"EU에서 파리의 역할은?"</p><p class="ex b"><strong>나쁜 질문</strong>"프랑스의 수도는?" (추론을 시켰는데 사실 질문이 나옴)</p></div>
 </div>
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>

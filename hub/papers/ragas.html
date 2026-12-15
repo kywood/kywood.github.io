@@ -51,7 +51,7 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 @media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
-<p class="note" style="font-size:13px;margin:0 0 10px">참고 · 채점 기준 세 가지: <b class="k1" style="color:var(--m)">충실도</b> 찾아온 문서에 있는 말만 했나 · <b class="k2" style="color:var(--m)">답변 관련성</b> 물어본 것에 딱 맞게 답했나 · <b class="k3" style="color:var(--m)">문맥 관련성</b> 필요한 문장만 찾아왔나</p>
+<div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">충실도</b>: 찾아온 문서에 있는 말만 했나? 지어낸 말이 없는지 봐요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">답변 관련성</b>: 물어본 것에 딱 맞게 답했나? 빠짐없이 답했는지 봐요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">문맥 관련성</b>: 찾아온 문서에 필요한 문장만 있나? 군더더기가 없는지 봐요.</p></div>
 <h1>RAGAS, 3번 읽기</h1>
 <p class="src">원문: Ragas: Automated Evaluation of Retrieval Augmented Generation (2023, arXiv 2309.15217, v2 2025) · 전체 8쪽(본문 5쪽) · 그림 0개, 표 4개 · 읽는 법: Keshav "How to Read a Paper"</p>
 
@@ -93,9 +93,9 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 <h2>표 2~4. 좋은 예 vs 나쁜 예</h2>
 <p class="key">부록 A에 실린 WikiEval 예시예요. 같은 질문에 점수가 높아야 할 쪽(좋은 예)과 낮아야 할 쪽(나쁜 예)을 나란히 놓았어요.</p>
 <div class="grid">
-<div class="c k1"><h3>① 충실도</h3><p class="how"><b>뜻:</b> 답에 담긴 주장을 찾아온 문서에서 끌어낼 수 있나? (지어낸 말 없이)</p><p class="q">질문: 영화 오펜하이머의 감독과 오펜하이머 역 배우는?<br>문서: "크리스토퍼 놀란이 쓰고 감독… 킬리언 머피가 오펜하이머 역"</p><p class="ex g"><strong>좋은 답</strong>"놀란이 감독, 킬리언 머피가 주연"</p><p class="ex b"><strong>나쁜 답</strong>"제임스 캐머런이 감독, 톰 크루즈가 주연"</p></div>
-<div class="c k2"><h3>② 답변 관련성</h3><p class="how"><b>뜻:</b> 질문에 바로, 빠짐없이 답했나? (사실 여부는 안 따져요)</p><p class="q">질문: PSLV-C56 임무의 발사 날짜·시간, 발사 장소는?<br>→ 물어본 세 가지를 다 말했나?</p><p class="ex g"><strong>좋은 답</strong>"2023년 7월 30일 06:30(인도 시간), 사티시 다완 우주센터"</p><p class="ex b"><strong>나쁜 답</strong>"날짜·시간은 안 나와 있어요. 이 임무는 인도에 중요한…"</p></div>
-<div class="c k3"><h3>③ 문맥 관련성</h3><p class="how"><b>뜻:</b> 찾아온 문서가 답에 필요한 내용만 담았나? (군더더기 없이)</p><p class="q">질문: 침나바이 시계탑은 언제 완공됐고, 누구 이름을 땄나?<br>→ 찾아온 문서에 필요한 문장만 있나?</p><p class="ex g"><strong>좋은 문서</strong>위치, 1896년 완공, 왕비 이름 2문장</p><p class="ex b"><strong>나쁜 문서</strong>같은 2문장 + 건축 양식, 개관한 사람, 마차 철도, 공사비…</p></div>
+<div class="c k1"><h3>① 충실도</h3><p class="how"><b>뜻:</b> 찾아온 문서에 있는 말만 했나? 지어낸 말이 없는지 봐요.</p><p class="q">질문: 영화 오펜하이머의 감독과 오펜하이머 역 배우는?<br>문서: "크리스토퍼 놀란이 쓰고 감독… 킬리언 머피가 오펜하이머 역"</p><p class="ex g"><strong>좋은 답</strong>"놀란이 감독, 킬리언 머피가 주연"</p><p class="ex b"><strong>나쁜 답</strong>"제임스 캐머런이 감독, 톰 크루즈가 주연"</p></div>
+<div class="c k2"><h3>② 답변 관련성</h3><p class="how"><b>뜻:</b> 물어본 것에 딱 맞게 답했나? 빠짐없이 답했는지 봐요. 맞는 말인지는 따로 안 봐요.</p><p class="q">질문: PSLV-C56 임무의 발사 날짜·시간, 발사 장소는?<br>→ 물어본 세 가지를 다 말했나?</p><p class="ex g"><strong>좋은 답</strong>"2023년 7월 30일 06:30(인도 시간), 사티시 다완 우주센터"</p><p class="ex b"><strong>나쁜 답</strong>"날짜·시간은 안 나와 있어요. 이 임무는 인도에 중요한…"</p></div>
+<div class="c k3"><h3>③ 문맥 관련성</h3><p class="how"><b>뜻:</b> 찾아온 문서에 필요한 문장만 있나? 군더더기가 없는지 봐요.</p><p class="q">질문: 침나바이 시계탑은 언제 완공됐고, 누구 이름을 땄나?<br>→ 찾아온 문서에 필요한 문장만 있나?</p><p class="ex g"><strong>좋은 문서</strong>위치, 1896년 완공, 왕비 이름 2문장</p><p class="ex b"><strong>나쁜 문서</strong>같은 2문장 + 건축 양식, 개관한 사람, 마차 철도, 공사비…</p></div>
 </div>
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
