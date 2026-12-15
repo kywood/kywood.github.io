@@ -82,6 +82,8 @@ td.k4{color:var(--m);font-weight:700}
 .fg .br u{display:block;height:10px;border-radius:5px;background:var(--m);text-decoration:none}
 .fg .sn{display:grid;gap:3px}.fg .sn span{font-size:12.5px;padding:3px 8px;border-radius:5px;background:var(--bg);border:1px solid light-dark(#e5e7eb,#374151);color:var(--mute)}
 .fg .sn span.on{border:2px solid var(--m);color:var(--ink);font-weight:600}
+.fg .t .pr{font-weight:500;font-size:13px;color:var(--mute);margin-left:6px;white-space:normal}
+.fg .t .pr code{font:700 12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--m);color:var(--bg);border-radius:4px;padding:1px 6px;margin-right:5px;white-space:nowrap}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
 <div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">단일 사실</b>: 답이 문서에 값 하나로 있나? 숫자·이름 하나로 딱 답하는 질문이에요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">요약</b>: 답이 문서 여러 곳에 흩어져 있나? 조각을 모아야 하는 질문이에요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">추론</b>: 문서에 답이 그대로는 없나? 문서 내용으로 이끌어 내야 하는 질문이에요.</p><p style="margin:0 0 3px"><b class="k4" style="color:var(--m)">답 없음</b>: 문서로는 답할 수 없나? "모른다"고 해야 맞는 질문이에요.</p><p style="margin:0 0 3px"><b>Recall@5</b>: 정답 문서가 검색 상위 5개 안에 들었나? 검색이 잘 찾는지 봐요.</p></div>
@@ -154,10 +156,10 @@ td.k4{color:var(--m);font-weight:700}
 <h2>예시로 보기</h2>
 <p class="note eg-note" style="margin:-4px 0 0;font-size:13px">이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
 <div class="fig">
-<div class="fg k1"><span class="t">① 단일 사실</span><div class="nd"><b>문서 c</b>"A라인 지난달 불량률은 3%였다. 주원인은 원자재 불량이었다. 그래서 납품 업체를 바꿨다."</div><div class="go"><i>LLM</i>사실 하나짜리 진술 뽑기</div><div class="nd"><b>진술</b>"A라인 지난달 불량률은 3%"</div><div class="go"><i>LLM</i>질문 만들기</div><div class="row"><div class="nd"><b>만든 질문</b>"A라인 지난달 불량률은?"</div><div class="nd"><b>답</b>"3%" 하나</div></div></div>
-<div class="fg k2"><span class="t">② 요약</span><div class="sn"><span class="on">불량률 3%</span><span class="on">원인은 원자재</span><span class="on">대책은 업체 교체</span></div><div class="go"><i>LLM</i>진술을 묶어 요약 진술 만들기</div><div class="row"><div class="nd"><b>만든 질문</b>"A라인 불량 문제는 어떻게 처리됐나?"</div><div class="nd"><b>답</b>여러 조각</div></div></div>
-<div class="fg k3"><span class="t">③ 추론</span><div class="sn"><span class="on">원인은 원자재</span><span class="on">업체를 바꿨다</span></div><div class="go"><i>LLM</i>문서에 그대로는 없는 결론 이끌어 내기</div><div class="nd"><b>결론</b>"원인이 원자재라 장비를 바꿀 필요는 없었다"</div><div class="go"><i>LLM</i>질문 만들기</div><div class="nd"><b>만든 질문</b>"A라인 장비를 바꿔야 했나?"</div></div>
-<div class="fg k4"><span class="t">답 없음</span><div class="nd"><b>질문</b>"B라인 불량률은?"</div><div class="go"><i>LLM</i>분류해 보기</div><div class="nd ck n">문서에 없고 이끌어 낼 수도 없어요<em>✗ 걸러 냄</em></div></div>
+<div class="fg k1"><span class="t">① 단일 사실<span class="pr"><code>c → q</code>사실 하나로 질문 만들기</span></span><div class="nd"><b>문서 c</b>"A라인 지난달 불량률은 3%였다. 주원인은 원자재 불량이었다. 그래서 납품 업체를 바꿨다."</div><div class="go"><i>LLM</i>사실 하나짜리 진술 뽑기</div><div class="nd"><b>진술</b>"A라인 지난달 불량률은 3%"</div><div class="go"><i>LLM</i>질문 만들기</div><div class="row"><div class="nd"><b>만든 질문</b>"A라인 지난달 불량률은?"</div><div class="nd"><b>답</b>"3%" 하나</div></div></div>
+<div class="fg k2"><span class="t">② 요약<span class="pr"><code>c → q</code>여러 사실을 묶어 질문 만들기</span></span><div class="sn"><span class="on">불량률 3%</span><span class="on">원인은 원자재</span><span class="on">대책은 업체 교체</span></div><div class="go"><i>LLM</i>진술을 묶어 요약 진술 만들기</div><div class="row"><div class="nd"><b>만든 질문</b>"A라인 불량 문제는 어떻게 처리됐나?"</div><div class="nd"><b>답</b>여러 조각</div></div></div>
+<div class="fg k3"><span class="t">③ 추론<span class="pr"><code>c → q</code>문서에서 이끌어 낸 결론으로 질문 만들기</span></span><div class="sn"><span class="on">원인은 원자재</span><span class="on">업체를 바꿨다</span></div><div class="go"><i>LLM</i>문서에 그대로는 없는 결론 이끌어 내기</div><div class="nd"><b>결론</b>"원인이 원자재라 장비를 바꿀 필요는 없었다"</div><div class="go"><i>LLM</i>질문 만들기</div><div class="nd"><b>만든 질문</b>"A라인 장비를 바꿔야 했나?"</div></div>
+<div class="fg k4"><span class="t">답 없음<span class="pr"><code>q ↔ c</code>문서로 답 못 하는 질문 걸러 내기</span></span><div class="nd"><b>질문</b>"B라인 불량률은?"</div><div class="go"><i>LLM</i>분류해 보기</div><div class="nd ck n">문서에 없고 이끌어 낼 수도 없어요<em>✗ 걸러 냄</em></div></div>
 </div>
 <h2>실험은 이렇게</h2>
 <ul>

@@ -79,6 +79,8 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 .fg .br u{display:block;height:10px;border-radius:5px;background:var(--m);text-decoration:none}
 .fg .sn{display:grid;gap:3px}.fg .sn span{font-size:12.5px;padding:3px 8px;border-radius:5px;background:var(--bg);border:1px solid light-dark(#e5e7eb,#374151);color:var(--mute)}
 .fg .sn span.on{border:2px solid var(--m);color:var(--ink);font-weight:600}
+.fg .t .pr{font-weight:500;font-size:13px;color:var(--mute);margin-left:6px;white-space:normal}
+.fg .t .pr code{font:700 12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--m);color:var(--bg);border-radius:4px;padding:1px 6px;margin-right:5px;white-space:nowrap}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
 <div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">질문 분류</b>: 어떤 모양의 질문을 만들까? 짧은 사실인지 열린 질문인지 같은 걸 정해요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">사용자 분류</b>: 누가 묻는 질문일까? 환자인지 의사인지 같은 걸 정해요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">거르기</b>: 만든 질문이 조건에 맞나? 안 맞는 후보는 버려요.</p><p style="margin:0 0 3px"><b>다양성</b>: 만든 질문들이 서로 얼마나 다른가? 비슷한 질문만 잔뜩 나오지 않았는지 봐요.</p></div>
@@ -140,9 +142,9 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 <h2>예시로 보기</h2>
 <p class="note eg-note" style="margin:-4px 0 0;font-size:13px">이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
 <div class="fig">
-<div class="fg k1"><span class="t">① 질문 분류</span><div class="row"><div class="nd">사실 질문</div><div class="nd">사연 없음</div></div><div class="row"><div class="nd">짧은 검색어</div><div class="nd">문서와 다른 단어</div></div><div class="go"><i>LLM</i>뽑은 조합을 프롬프트에 넣고 만들기</div><div class="nd"><b>만든 질문</b>"A라인 결함 비율"<em style="font-style:normal;color:var(--mute);font-size:12.5px;display:block">문서엔 "불량률"이라고 쓰여 있어요</em></div></div>
-<div class="fg k2"><span class="t">② 사용자 분류</span><div class="row"><div class="nd"><b>초보</b>신입 사원</div><div class="nd"><b>전문가</b>품질 담당</div></div><div class="go"><i>LLM</i>누가 묻는지 넣고 만들기</div><div class="row"><div class="nd">"A라인 불량이 뭐가 문제였어요?"</div><div class="nd">"A라인 3월 불량률과 근본 원인"</div></div></div>
-<div class="fg k3"><span class="t">③ 거르기</span><div class="go">후보 3개 확인</div><div class="nd ck n">"이 라인 불량률은?" · "이 라인"이 뭔지 몰라요<em>✗ 버림</em></div><div class="nd ck n">"A라인 불량률이 얼마였는지 알려 주세요" · 짧은 검색어가 아니에요<em>✗ 버림</em></div><div class="nd ck y">"A라인 결함 비율"<em>✓ 통과</em></div><div class="go">통과한 것 중 무작위 1개</div><div class="nd"><b>결과</b>"A라인 결함 비율"</div></div>
+<div class="fg k1"><span class="t">① 질문 분류<span class="pr"><code>→ q</code>질문 모양을 골라 프롬프트에 넣기</span></span><div class="row"><div class="nd">사실 질문</div><div class="nd">사연 없음</div></div><div class="row"><div class="nd">짧은 검색어</div><div class="nd">문서와 다른 단어</div></div><div class="go"><i>LLM</i>뽑은 조합을 프롬프트에 넣고 만들기</div><div class="nd"><b>만든 질문</b>"A라인 결함 비율"<em style="font-style:normal;color:var(--mute);font-size:12.5px;display:block">문서엔 "불량률"이라고 쓰여 있어요</em></div></div>
+<div class="fg k2"><span class="t">② 사용자 분류<span class="pr"><code>→ q</code>묻는 사람을 골라 프롬프트에 넣기</span></span><div class="row"><div class="nd"><b>초보</b>신입 사원</div><div class="nd"><b>전문가</b>품질 담당</div></div><div class="go"><i>LLM</i>누가 묻는지 넣고 만들기</div><div class="row"><div class="nd">"A라인 불량이 뭐가 문제였어요?"</div><div class="nd">"A라인 3월 불량률과 근본 원인"</div></div></div>
+<div class="fg k3"><span class="t">③ 거르기<span class="pr"><code>q ↔ c</code>조건에 안 맞는 후보 버리기</span></span><div class="go">후보 3개 확인</div><div class="nd ck n">"이 라인 불량률은?" · "이 라인"이 뭔지 몰라요<em>✗ 버림</em></div><div class="nd ck n">"A라인 불량률이 얼마였는지 알려 주세요" · 짧은 검색어가 아니에요<em>✗ 버림</em></div><div class="nd ck y">"A라인 결함 비율"<em>✓ 통과</em></div><div class="go">통과한 것 중 무작위 1개</div><div class="nd"><b>결과</b>"A라인 결함 비율"</div></div>
 </div>
 <h2>실험은 이렇게</h2>
 <ul>
