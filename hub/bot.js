@@ -16,7 +16,7 @@
   var ON_DAILY = /\/daily\/?/.test(location.pathname.replace(BASE.pathname, '/'));
   var PAPERS = new URL('papers/', BASE);
   var ON_PAPERS = /^\/papers\//.test(location.pathname.replace(BASE.pathname, '/'));
-  var PAPER_SLUG = ON_PAPERS ? (location.pathname.match(/\/papers\/([a-z0-9-]+)\.html$/) || [])[1] || '' : '';
+  var PAPER_SLUG = ON_PAPERS ? ((location.pathname.match(/\/papers\/([a-z0-9-]+)(?:\.html)?$/) || [])[1] || '').replace(/^(index|example)$/, '') : '';
   var SERVER = location.hostname !== 'kywood.github.io';
   var GH = SERVER ? '/api/gh' : 'https://api.github.com';
   var API = SERVER ? '/api/claude' : 'https://api.anthropic.com/v1/messages';
@@ -700,7 +700,9 @@
     if (id === 'save') saveSetup();
     if (id === 'back') showChat();
     if (id === 'forget') { store.del(K.key); showSetup('키를 지웠어요.'); }
-    if (id === 'signout') fetch('/api/logout', {method: 'POST'}).then(function () { showSetup('이 기기를 잠갔어요. 다음에 쓸 때 암호를 다시 물어요.'); });
+    if (id === 'signout') fetch('/api/logout', {method: 'POST'})
+      .then(function (r) { if (!r.ok) throw new Error(); showSetup('이 기기를 잠갔어요. 다음에 쓸 때 암호를 다시 물어요.'); })
+      .catch(function () { $('setMsg').textContent = '잠그지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; });
   });
   $('setup').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'key') saveSetup(); });
   $('scope').addEventListener('click', function (e) { if (e.target.id === 'unpin') { setScope({type: 'all'}); $('q').focus(); } });

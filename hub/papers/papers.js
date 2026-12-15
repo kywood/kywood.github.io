@@ -380,7 +380,7 @@
 
   function slugOf(p) {
     var s = String(p.slug || p.name || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-    if (!s || s === 'index' || s === 'papers') s = 'paper-' + Date.now().toString(36);
+    if (!s || s === 'index' || s === 'papers' || s === 'example') s = 'paper-' + Date.now().toString(36);
     return s;
   }
 

@@ -562,7 +562,7 @@ async function load() {
   $('#refresh').disabled = true;
   if (!items.length) $('#finding').textContent = '불러오는 중';
   try {
-    if (!me) { me = await gh('/user'); store.set('hub.me', {login: me.login}); }
+    if (!me) { me = await gh('/user'); store.set('hub.me', {login: me.login}); loadHub(); } // 처음 여는 기기: start()의 loadHub는 me가 없어 그냥 돌아갔다
     const u = me.login;
     const t0 = performance.now();
     let iss, prs, merged, closed, how;

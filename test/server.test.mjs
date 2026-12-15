@@ -216,3 +216,62 @@ test('DB가 없으면 논문 페이지는 정적 파일로 넘긴다', async () 
   const r = await paperRoute({...ctx('/hub/papers/ragas.html'), params: {name: 'ragas.html'}});
   assert.equal(await r.text(), 'static:/hub/papers/ragas.html');
 });
+
+// ---------- 코드 리뷰 반영 ----------
+test('스트림을 중간에 끊어도 시작할 때 잡아 둔 요금이 남는다 (한도를 못 피한다)', async () => {
+  const c = await loginCookie();
+  upstream = () => new Response(new ReadableStream({start(ctl) { ctl.error(new Error('client gone')); }}), {headers: {'content-type': 'text/event-stream'}});
+  await api(ctx('/api/claude', {method: 'POST', body: {...MSG, stream: true, max_tokens: 16000}, cookie: c}));
+  await Promise.allSettled(waits);
+  const u = await (await api(ctx('/api/usage', {cookie: c}))).json();
+  assert.ok(u.usd >= 16000 * 20 / 1e6, String(u.usd));
+});
+
+test('동시에 여러 요청이 와도 잡아 둔 요금 때문에 한도를 크게 넘지 않는다', async () => {
+  const c = await loginCookie();
+  await S.db(env);
+  await env.DB.prepare('INSERT INTO usage (day, usd, calls) VALUES (?, 4.0, 1)').bind(S.kstDay()).run();
+  let release; const gate = new Promise((r) => { release = r; });
+  upstream = async () => { await gate; return new Response(JSON.stringify({model: 'claude-opus-5-5', usage: {input_tokens: 10, output_tokens: 10}})); };
+  const big = {...MSG, max_tokens: 64000}; // 잡아 둘 요금 1.28달러
+  const first = api(ctx('/api/claude', {method: 'POST', body: big, cookie: c}));
+  await new Promise((r) => setTimeout(r, 20));
+  const second = await api(ctx('/api/claude', {method: 'POST', body: big, cookie: c}));
+  assert.equal(second.status, 429);
+  release(); assert.equal((await first).status, 200);
+});
+
+test('저장소에 나중에 추가된 정적 논문도 목록에 들어온다', async () => {
+  await api(ctx('/api/papers'));
+  STATIC['/hub/papers/index.json'] = JSON.stringify([{slug: 'late', name: 'Late'}, ...JSON.parse(STATIC['/hub/papers/index.json'])]);
+  STATIC['/hub/papers/late'] = 'late page';
+  try {
+    const list = await (await api(ctx('/api/papers'))).json();
+    assert.ok(list.some((p) => p.slug === 'late'));
+  } finally { STATIC['/hub/papers/index.json'] = JSON.stringify(JSON.parse(STATIC['/hub/papers/index.json']).slice(1)); delete STATIC['/hub/papers/late']; }
+});
+
+test('index·example·papers 같은 예약된 이름은 저장하지 않는다', async () => {
+  const c = await loginCookie();
+  for (const slug of ['index', 'example', 'papers']) {
+    const r = await api(ctx('/api/papers', {method: 'POST', cookie: c, body: {entry: {slug}, html: 'x'}}));
+    assert.equal(r.status, 400, slug);
+  }
+});
+
+test('목록 페이지(index.html)에는 논문용 CSP를 걸지 않는다', async () => {
+  const r = await paperRoute({...ctx('/hub/papers/index.html'), params: {name: 'index.html'}, next: async () => new Response('<html>', {headers: {'content-type': 'text/html'}})});
+  assert.equal(r.headers.get('content-security-policy'), null);
+});
+
+test('DB가 오류를 내면 논문 페이지는 정적 파일로 넘긴다', async () => {
+  env.DB.prepare = () => { throw new Error('d1 down'); };
+  const r = await paperRoute({...ctx('/hub/papers/ragas.html'), params: {name: 'ragas.html'}});
+  assert.equal(r.status, 200);
+});
+
+test('Claude 요청 본문이 객체가 아니면 400', async () => {
+  const c = await loginCookie();
+  const r = await api(ctx('/api/claude', {method: 'POST', body: 'null', cookie: c}));
+  assert.equal(r.status, 400);
+});
