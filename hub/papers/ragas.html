@@ -49,6 +49,15 @@ ul{padding-left:20px;margin:0}li{margin:4px 0}
 table{border-collapse:collapse;width:100%;font-size:15px}
 td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-align:left;vertical-align:top}
 @media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
+tr.has-eg>td{border-bottom:0}
+tr.egrow>td{padding:0 0 10px}
+.eg{margin:2px 0 6px;padding:10px 12px;background:var(--card);border-left:4px solid var(--m,var(--mute));border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.55}
+.eg .h{display:block;margin:0 0 4px;font-size:12px;font-weight:700;color:var(--mute)}
+.eg p{margin:0 0 3px;display:grid;grid-template-columns:62px 1fr;gap:6px}
+.eg p>b:first-child{font-size:12px;color:var(--m,var(--ink));padding-top:2px}
+.eg p.s{margin-top:6px}
+.eg .ar{display:block;color:var(--mute);font-size:13px;margin:4px 0 4px 8px}
+.eg .y{color:var(--ok)}.eg .n{color:var(--bad)}.eg small{color:var(--mute);font-size:13px}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
 <div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">충실도</b>: 찾아온 문서에 있는 말만 했나? 지어낸 말이 없는지 봐요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">답변 관련성</b>: 물어본 것에 딱 맞게 답했나? 빠짐없이 답했는지 봐요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">문맥 관련성</b>: 찾아온 문서에 필요한 문장만 있나? 군더더기가 없는지 봐요.</p></div>
@@ -100,10 +109,11 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
 <p class="goal">목표: 직접 구현할 수 있을 만큼. RAG 채점 코드를 직접 짤 때만 보면 돼요.</p>
+<p class="note eg-note" style="margin:-8px 0 12px;font-size:13px">표 아래 예시는 이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
 <table><thead><tr><th>지표</th><th>LLM에게 시키는 일</th><th>점수 계산</th></tr></thead><tbody>
-<tr class="k1"><td class="k1">① 충실도</td><td>답의 문장마다 짧은 주장으로 쪼개기 → 주장마다 짧은 이유를 붙여 "문서로 뒷받침되나?" Yes/No</td><td>Yes 받은 주장 수 ÷ 전체 주장 수</td></tr>
-<tr class="k2"><td class="k2">② 답변 관련성</td><td>답만 보여 주고 "이 답에 맞는 질문"을 n개 만들기</td><td>만든 질문과 원래 질문의 임베딩 코사인 유사도, n개 평균</td></tr>
-<tr class="k3"><td class="k3">③ 문맥 관련성</td><td>문서에서 답에 도움 될 문장만 고치지 말고 그대로 뽑기 (없으면 "Insufficient Information")</td><td>뽑은 문장 수 ÷ 문서 전체 문장 수</td></tr>
+<tr class="k1 has-eg"><td class="k1">① 충실도</td><td>답의 문장마다 짧은 주장으로 쪼개기 → 주장마다 짧은 이유를 붙여 "문서로 뒷받침되나?" Yes/No</td><td>Yes 받은 주장 수 ÷ 전체 주장 수</td></tr><tr class="egrow k1"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>답 a</b><span>"불량률은 3%이고, 주원인은 장비 노후화다."</span></p><span class="ar">↓ LLM이 답을 주장 단위로 쪼개요</span><p><b>주장 1</b><span>"불량률은 3%" → 문서 c에 있나? <b class="y">Yes</b></span></p><p><b>주장 2</b><span>"주원인은 장비 노후화" → 문서 c에 있나? <b class="n">No</b> <small>(문서엔 원자재 문제라고 나와요)</small></span></p><p class="s"><b>점수</b><span>Yes 1개 ÷ 주장 2개 = <b>0.5</b></span></p></div></td></tr>
+<tr class="k2 has-eg"><td class="k2">② 답변 관련성</td><td>답만 보여 주고 "이 답에 맞는 질문"을 n개 만들기</td><td>만든 질문과 원래 질문의 임베딩 코사인 유사도, n개 평균</td></tr><tr class="egrow k2"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>질문 q</b><span>"지난달 불량률과 원인은?"</span></p><p><b>답 a</b><span>"불량률은 3%이고, 주원인은 장비 노후화다."</span></p><span class="ar">↓ LLM이 답만 보고 질문을 거꾸로 만들어요</span><p><b>만든 질문</b><span>"불량률과 그 원인은?" → 원래 질문과 비슷한 정도 0.9</span></p><p><b>만든 질문</b><span>"장비가 낡았나?" → 0.6</span></p><p class="s"><b>점수</b><span>두 값의 평균 = <b>0.75</b> <small>(빠진 게 많은 답이면 엉뚱한 질문이 나와 점수가 내려가요)</small></span></p></div></td></tr>
+<tr class="k3 has-eg"><td class="k3">③ 문맥 관련성</td><td>문서에서 답에 도움 될 문장만 고치지 말고 그대로 뽑기 (없으면 "Insufficient Information")</td><td>뽑은 문장 수 ÷ 문서 전체 문장 수</td></tr><tr class="egrow k3"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>질문 q</b><span>"지난달 불량률은?"</span></p><p><b>문서 c</b><span>5문장: 불량률 3% · 회의 일정 · 장비 목록 · 담당자 · 다음 달 계획</span></p><span class="ar">↓ LLM이 답에 필요한 문장만 그대로 뽑아요</span><p><b>뽑은 문장</b><span>"지난달 불량률은 3%였다." 1개</span></p><p class="s"><b>점수</b><span>뽑은 1문장 ÷ 전체 5문장 = <b>0.2</b> <small>(군더더기가 많아 낮아요)</small></span></p></div></td></tr>
 </tbody></table>
 <h2>실험은 이렇게</h2>
 <ul>

@@ -49,6 +49,15 @@ ul{padding-left:20px;margin:0}li{margin:4px 0}
 table{border-collapse:collapse;width:100%;font-size:15px}
 td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-align:left;vertical-align:top}
 @media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
+tr.has-eg>td{border-bottom:0}
+tr.egrow>td{padding:0 0 10px}
+.eg{margin:2px 0 6px;padding:10px 12px;background:var(--card);border-left:4px solid var(--m,var(--mute));border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.55}
+.eg .h{display:block;margin:0 0 4px;font-size:12px;font-weight:700;color:var(--mute)}
+.eg p{margin:0 0 3px;display:grid;grid-template-columns:62px 1fr;gap:6px}
+.eg p>b:first-child{font-size:12px;color:var(--m,var(--ink));padding-top:2px}
+.eg p.s{margin-top:6px}
+.eg .ar{display:block;color:var(--mute);font-size:13px;margin:4px 0 4px 8px}
+.eg .y{color:var(--ok)}.eg .n{color:var(--bad)}.eg small{color:var(--mute);font-size:13px}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
 <div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b>핵심 사항</b>: 정답을 3~5개 사실로 쪼갠 것이에요. 채점은 이걸 하나씩 맞춰 봐요.</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">완전성</b>: 핵심 사항을 맞게 말했나? 빠뜨린 사실이 없는지 봐요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">환각</b>: 핵심 사항과 다르게 말했나? 틀린 말을 지어냈는지 봐요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">무관</b>: 핵심 사항을 아예 안 다뤘나? 엉뚱한 얘기만 했는지 봐요.</p></div>
@@ -108,11 +117,12 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
 <p class="goal">목표: 직접 구현할 수 있을 만큼. 우리 평가셋 코드(evalset-gen)에서 질문을 만들거나 채점할 때만 보면 돼요.</p>
+<p class="note eg-note" style="margin:-8px 0 12px;font-size:13px">표 아래 예시는 이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
 <table><thead><tr><th>지표</th><th>LLM에게 시키는 일</th><th>점수 계산</th></tr></thead><tbody>
-<tr><td>준비: 핵심 사항</td><td>정답을 3~5개 사실로 쪼개기 (GPT-4o, 예시 4개 넣은 프롬프트)</td><td>점수 없음, 채점의 기준이 됨</td></tr>
-<tr class="k1"><td class="k1">① 완전성</td><td>핵심 사항마다 답과 비교해 맞음 / 무관 / 틀림 중 하나로 판정</td><td>"맞음" 수 ÷ 핵심 사항 수</td></tr>
-<tr class="k2"><td class="k2">② 환각</td><td>위와 같은 판정 (사실이 부딪힐 때만 틀림)</td><td>"틀림" 수 ÷ 핵심 사항 수</td></tr>
-<tr class="k3"><td class="k3">③ 무관</td><td>위와 같은 판정</td><td>1 − 완전성 − 환각</td></tr>
+<tr class="has-eg"><td>준비: 핵심 사항</td><td>정답을 3~5개 사실로 쪼개기 (GPT-4o, 예시 4개 넣은 프롬프트)</td><td>점수 없음, 채점의 기준이 됨</td></tr><tr class="egrow"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>정답</b><span>"지난달 불량률은 3%, 주원인은 원자재 불량, 대책은 납품 업체 교체."</span></p><span class="ar">↓ LLM이 정답을 사실 단위로 쪼개요</span><p><b>핵심 사항</b><span>① 불량률 3% · ② 주원인은 원자재 불량 · ③ 대책은 업체 교체</span></p></div></td></tr>
+<tr class="k1 has-eg"><td class="k1">① 완전성</td><td>핵심 사항마다 답과 비교해 맞음 / 무관 / 틀림 중 하나로 판정</td><td>"맞음" 수 ÷ 핵심 사항 수</td></tr><tr class="egrow k1"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>답 a</b><span>"불량률은 3%이고, 주원인은 장비 노후화다."</span></p><span class="ar">↓ 핵심 사항마다 답과 비교해요</span><p><b>①</b><span>불량률 3% → <b class="y">맞음</b></span></p><p><b>②</b><span>원자재 불량 ↔ 장비 노후화 → <b class="n">틀림</b></span></p><p><b>③</b><span>업체 교체 → 답이 안 다룸 → <b>무관</b></span></p><p class="s"><b>점수</b><span>맞음 1개 ÷ 핵심 사항 3개 = <b>0.33</b></span></p></div></td></tr>
+<tr class="k2 has-eg"><td class="k2">② 환각</td><td>위와 같은 판정 (사실이 부딪힐 때만 틀림)</td><td>"틀림" 수 ÷ 핵심 사항 수</td></tr><tr class="egrow k2"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>같은 판정</b><span>위의 맞음 1 · 틀림 1 · 무관 1</span></p><p class="s"><b>점수</b><span>틀림 1개 ÷ 3개 = <b>0.33</b> <small>(낮을수록 좋아요)</small></span></p></div></td></tr>
+<tr class="k3 has-eg"><td class="k3">③ 무관</td><td>위와 같은 판정</td><td>1 − 완전성 − 환각</td></tr><tr class="egrow k3"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>같은 판정</b><span>위의 맞음 1 · 틀림 1 · 무관 1</span></p><p class="s"><b>점수</b><span>1 − 0.33 − 0.33 = <b>0.33</b> <small>(③ 대책을 빠뜨린 몫)</small></span></p></div></td></tr>
 <tr><td>재현율(Recall)</td><td>LLM 안 씀. 정답 근거의 문장이 검색 결과에 다 들어 있나 봄</td><td>다 찾은 근거 수 ÷ 근거 수</td></tr>
 <tr><td>유효 정보율(EIR)</td><td>LLM 안 씀. 찾아온 글 중 쓸모 있는 부분 비율</td><td>맞힌 근거 문장 단어 수 ÷ 찾아온 글 전체 단어 수</td></tr>
 </tbody></table>

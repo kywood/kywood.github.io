@@ -52,6 +52,15 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 :root{--c4:light-dark(#6B7280,#9CA3AF)}
 .k4{--m:var(--c4)}
 td.k4{color:var(--m);font-weight:700}
+tr.has-eg>td{border-bottom:0}
+tr.egrow>td{padding:0 0 10px}
+.eg{margin:2px 0 6px;padding:10px 12px;background:var(--card);border-left:4px solid var(--m,var(--mute));border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.55}
+.eg .h{display:block;margin:0 0 4px;font-size:12px;font-weight:700;color:var(--mute)}
+.eg p{margin:0 0 3px;display:grid;grid-template-columns:62px 1fr;gap:6px}
+.eg p>b:first-child{font-size:12px;color:var(--m,var(--ink));padding-top:2px}
+.eg p.s{margin-top:6px}
+.eg .ar{display:block;color:var(--mute);font-size:13px;margin:4px 0 4px 8px}
+.eg .y{color:var(--ok)}.eg .n{color:var(--bad)}.eg small{color:var(--mute);font-size:13px}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
 <div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">단일 사실</b>: 답이 문서에 값 하나로 있나? 숫자·이름 하나로 딱 답하는 질문이에요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">요약</b>: 답이 문서 여러 곳에 흩어져 있나? 조각을 모아야 하는 질문이에요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">추론</b>: 문서에 답이 그대로는 없나? 문서 내용으로 이끌어 내야 하는 질문이에요.</p><p style="margin:0 0 3px"><b class="k4" style="color:var(--m)">답 없음</b>: 문서로는 답할 수 없나? "모른다"고 해야 맞는 질문이에요.</p><p style="margin:0 0 3px"><b>Recall@5</b>: 정답 문서가 검색 상위 5개 안에 들었나? 검색이 잘 찾는지 봐요.</p></div>
@@ -115,11 +124,12 @@ td.k4{color:var(--m);font-weight:700}
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
 <p class="goal">목표: 직접 구현할 수 있을 만큼. 우리 평가셋 코드(evalset-gen)에 질문 유형을 넣을 때만 보면 돼요.</p>
+<p class="note eg-note" style="margin:-8px 0 12px;font-size:13px">표 아래 예시는 이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
 <table><thead><tr><th>유형</th><th>LLM에게 시키는 일 (진술 추출)</th><th>라벨 판정 기준 (분류 프롬프트)</th></tr></thead><tbody>
-<tr class="k1"><td class="k1">① 단일 사실</td><td>문서에서 사실 하나짜리 진술을 최대 5개 뽑기 (서로 독립, 주제 정보 포함)</td><td>완전한 답이 문서에 그대로 있고 값 하나</td></tr>
-<tr class="k2"><td class="k2">② 요약</td><td>사실 진술과 주제를 합쳐 요약 진술 3개 (각각 두 문장 이상의 정보)</td><td>완전한 답이 문서에 그대로 있고 요약·절차·여러 조각</td></tr>
-<tr class="k3"><td class="k3">③ 추론</td><td>사실 진술에 직접 없는 결론 3개 이끌어 내기</td><td>답이 문서에 없지만 추론할 수 있음</td></tr>
-<tr class="k4"><td class="k4">답 없음</td><td>만들지 않음. 생성 결과에서 걸러 냄</td><td>문서에 없고 추론도 안 됨</td></tr>
+<tr class="k1 has-eg"><td class="k1">① 단일 사실</td><td>문서에서 사실 하나짜리 진술을 최대 5개 뽑기 (서로 독립, 주제 정보 포함)</td><td>완전한 답이 문서에 그대로 있고 값 하나</td></tr><tr class="egrow k1"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>문서 c</b><span>"A라인 지난달 불량률은 3%였다. 주원인은 원자재 불량이었다. 그래서 납품 업체를 바꿨다."</span></p><span class="ar">↓ LLM이 사실 하나짜리 진술을 뽑아요</span><p><b>진술</b><span>"A라인 지난달 불량률은 3%"</span></p><p class="s"><b>만든 질문</b><span>"A라인 지난달 불량률은?" → 답은 "3%" 하나</span></p></div></td></tr>
+<tr class="k2 has-eg"><td class="k2">② 요약</td><td>사실 진술과 주제를 합쳐 요약 진술 3개 (각각 두 문장 이상의 정보)</td><td>완전한 답이 문서에 그대로 있고 요약·절차·여러 조각</td></tr><tr class="egrow k2"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><span class="ar">↓ LLM이 사실 진술을 묶어 요약 진술을 만들어요</span><p><b>진술</b><span>"불량률 3%, 원인은 원자재, 대책은 업체 교체"</span></p><p class="s"><b>만든 질문</b><span>"A라인 불량 문제는 어떻게 처리됐나?" → 답이 여러 조각</span></p></div></td></tr>
+<tr class="k3 has-eg"><td class="k3">③ 추론</td><td>사실 진술에 직접 없는 결론 3개 이끌어 내기</td><td>답이 문서에 없지만 추론할 수 있음</td></tr><tr class="egrow k3"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><span class="ar">↓ LLM이 문서에 그대로는 없는 결론을 이끌어 내요</span><p><b>결론</b><span>"원인이 원자재라 장비를 바꿀 필요는 없었다"</span></p><p class="s"><b>만든 질문</b><span>"A라인 장비를 바꿔야 했나?" → 문서에 직접 없지만 이끌어 낼 수 있어요</span></p></div></td></tr>
+<tr class="k4 has-eg"><td class="k4">답 없음</td><td>만들지 않음. 생성 결과에서 걸러 냄</td><td>문서에 없고 추론도 안 됨</td></tr><tr class="egrow k4"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>질문</b><span>"B라인 불량률은?"</span></p><span class="ar">↓ 분류해 보면</span><p class="s"><b>판정</b><span>문서에 없고 이끌어 낼 수도 없어요 → 만든 질문에서 걸러 내요</span></p></div></td></tr>
 </tbody></table>
 <p class="note">마지막 단계: 진술 하나를 무작위로 골라 "이 진술로만 답이 되는 질문 하나, 검색창 말투로" 만들게 해요. 그 진술이 곧 답이에요.</p>
 <h2>실험은 이렇게</h2>

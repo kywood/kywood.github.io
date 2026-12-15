@@ -49,6 +49,15 @@ ul{padding-left:20px;margin:0}li{margin:4px 0}
 table{border-collapse:collapse;width:100%;font-size:15px}
 td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-align:left;vertical-align:top}
 @media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
+tr.has-eg>td{border-bottom:0}
+tr.egrow>td{padding:0 0 10px}
+.eg{margin:2px 0 6px;padding:10px 12px;background:var(--card);border-left:4px solid var(--m,var(--mute));border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.55}
+.eg .h{display:block;margin:0 0 4px;font-size:12px;font-weight:700;color:var(--mute)}
+.eg p{margin:0 0 3px;display:grid;grid-template-columns:62px 1fr;gap:6px}
+.eg p>b:first-child{font-size:12px;color:var(--m,var(--ink));padding-top:2px}
+.eg p.s{margin-top:6px}
+.eg .ar{display:block;color:var(--mute);font-size:13px;margin:4px 0 4px 8px}
+.eg .y{color:var(--ok)}.eg .n{color:var(--bad)}.eg small{color:var(--mute);font-size:13px}
 </style></head><body><div style="max-width:1100px;margin:0 auto;padding:14px 18px 0;font-size:14px;font-weight:600"><a href="./" style="color:var(--mute,#888);text-decoration:none" target="_self">‹ 논문 분석 목록</a></div>
 <main>
 <div class="note terms" style="font-size:14px;line-height:1.55;margin:0 0 12px;padding:10px 12px;border:1px solid light-dark(#e5e7eb,#374151);border-radius:8px"><p style="margin:0 0 4px;font-size:12px;font-weight:700">먼저 알아 둘 말</p><p style="margin:0 0 3px"><b class="k1" style="color:var(--m)">문맥 관련성</b>: 찾아온 문서가 질문에 맞나? 그 문서로 답할 수 있는지 봐요.</p><p style="margin:0 0 3px"><b class="k2" style="color:var(--m)">답변 충실도</b>: 문서에 있는 말만 했나? 지어내거나 문서와 반대로 말하지 않았는지 봐요.</p><p style="margin:0 0 3px"><b class="k3" style="color:var(--m)">답변 관련성</b>: 물어본 것에 맞게 답했나? 딴소리가 없는지 봐요.</p><p style="margin:0 0 3px"><b>판사</b>: 답이 좋은지 예/아니오로 채점하는 작은 AI예요.</p><p style="margin:0 0 3px"><b>PPI</b>: 사람이 채점한 몇백 개로 판사 점수의 치우침을 바로잡는 계산이에요.</p></div>
@@ -109,10 +118,11 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
 <p class="goal">목표: 직접 판사를 훈련해 볼 수 있을 만큼. 우리 RAG를 ARES 방식으로 채점하거나, 평가셋 코드(evalset-gen)에 합성 질문 만들기를 붙일 때만 보면 돼요.</p>
+<p class="note eg-note" style="margin:-8px 0 12px;font-size:13px">표 아래 예시는 이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
 <table><thead><tr><th>지표</th><th>판사에게 시키는 일</th><th>점수 계산</th></tr></thead><tbody>
-<tr class="k1"><td class="k1">① 문맥 관련성 (context relevance)</td><td>질문 + 문서를 보고 "이 문서로 답할 수 있나?" 예/아니오</td><td>예 비율 → PPI로 보정</td></tr>
-<tr class="k2"><td class="k2">② 답변 충실도 (answer faithfulness)</td><td>질문 + 문서 + 답을 보고 "문서에 없는 말·반대되는 말이 있나?" 예/아니오</td><td>예 비율 → PPI로 보정</td></tr>
-<tr class="k3"><td class="k3">③ 답변 관련성 (answer relevance)</td><td>질문 + 문서 + 답을 보고 "답이 질문에 맞나?" 예/아니오</td><td>예 비율 → PPI로 보정</td></tr>
+<tr class="k1 has-eg"><td class="k1">① 문맥 관련성 (context relevance)</td><td>질문 + 문서를 보고 "이 문서로 답할 수 있나?" 예/아니오</td><td>예 비율 → PPI로 보정</td></tr><tr class="egrow k1"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>질문 q</b><span>"지난달 불량률은?"</span></p><p><b>문서 c</b><span>"A라인 지난달 불량률은 3%였다."</span></p><span class="ar">↓ 판사가 묻기: 이 문서로 답할 수 있나?</span><p><b>판정</b><span><b class="y">Yes</b> <small>(문서가 "다음 달 회의 일정"이었다면 <b class="n">No</b>)</small></span></p><p class="s"><b>점수</b><span>100건 중 Yes 80건 = 0.80 → 사람이 채점한 200건과 견줘 판사가 후한 만큼 깎아요 → <b>약 0.76</b> <small>(믿을 범위도 같이 나와요)</small></span></p></div></td></tr>
+<tr class="k2 has-eg"><td class="k2">② 답변 충실도 (answer faithfulness)</td><td>질문 + 문서 + 답을 보고 "문서에 없는 말·반대되는 말이 있나?" 예/아니오</td><td>예 비율 → PPI로 보정</td></tr><tr class="egrow k2"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>문서 c</b><span>"불량률 3%, 주원인은 원자재 불량"</span></p><p><b>답 a</b><span>"불량률은 3%이고, 주원인은 장비 노후화다."</span></p><span class="ar">↓ 판사가 묻기: 문서에 없는 말이나 반대되는 말이 있나?</span><p><b>판정</b><span>있어요 → 충실하지 않음 <b class="n">No</b> <small>("장비 노후화"는 문서에 없어요)</small></span></p><p class="s"><b>점수</b><span>충실한 답의 비율을 세고, 위처럼 PPI로 보정해요</span></p></div></td></tr>
+<tr class="k3 has-eg"><td class="k3">③ 답변 관련성 (answer relevance)</td><td>질문 + 문서 + 답을 보고 "답이 질문에 맞나?" 예/아니오</td><td>예 비율 → PPI로 보정</td></tr><tr class="egrow k3"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>질문 q</b><span>"지난달 불량률은?"</span></p><p><b>답 a</b><span>"장비 점검은 매주 해요."</span></p><span class="ar">↓ 판사가 묻기: 답이 질문에 맞나?</span><p><b>판정</b><span><b class="n">No</b> <small>(맞는 말이어도 물어본 것과 상관없어요)</small></span></p><p class="s"><b>점수</b><span>맞는 답의 비율 → PPI로 보정</span></p></div></td></tr>
 </tbody></table>
 <p class="key">PPI(예측 기반 추론, prediction-powered inference): 사람이 라벨 단 150~300건에서 판사가 얼마나 틀리는지 재고, 라벨 없는 많은 건의 판사 점수를 그만큼 고쳐서 95% 구간을 내요. 구간의 가운데 값으로 순위를 매겨요.</p>
 <h2>실험은 이렇게</h2>
