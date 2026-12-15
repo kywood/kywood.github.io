@@ -3,6 +3,7 @@
  * 그대로 지시로 넣어 3번 읽기 페이지 한 장을 만든다. 만든 페이지는 상황판 GitHub 토큰으로 hub/papers/에 올리고
  * index.json 목록에 붙인다 (커밋 한 번).
  * - Claude 키: localStorage hub.bot.key (묻기 봇과 같은 키). GitHub 토큰: 상황판이 저장한 hub.token.
+ * - 서버 모드(kywood.github.io가 아닌 곳): Claude는 /api/claude, 저장은 /api/papers(D1). 키·토큰은 서버에만 있고 기기마다 암호를 한 번 넣는다.
  * - 같은 사이트에 키가 저장돼 있으므로, 만든 페이지는 스크립트를 지우고 CSP를 박아 올린다. 허용하는 스크립트는 묻기 봇(../bot.js) 하나.
  */
 (function () {
@@ -12,8 +13,9 @@
   var BRANCH = 'main';
   var DIR = 'hub/papers/';
   var SKILL_URL = 'https://raw.githubusercontent.com/kywood/paper-3pass-reade/main/skills/paper-3pass-reader/SKILL.md';
+  var SERVER = location.hostname !== 'kywood.github.io';
   var GH = 'https://api.github.com';
-  var API = 'https://api.anthropic.com/v1/messages';
+  var API = SERVER ? '/api/claude' : 'https://api.anthropic.com/v1/messages';
   var MODEL = 'claude-opus-5-5';
   var PRICE = {in: 4, out: 20, cacheRead: 0.2, cacheWrite: 5, search: 0.01}; // 달러/100만 토큰, 검색은 회당
   var KRW = 1450;
@@ -112,6 +114,7 @@
   // ---------- 키 ----------
   // 묻기 봇에 넣은 키(hub.bot.key)와 상황판 토큰(hub.token)을 그대로 쓴다. 없는 것만 묻는다.
   function showSetup(msg, force) {
+    if (SERVER) return;
     var hasKey = !!store.get('hub.bot.key', ''), hasTok = !!store.get('hub.token', '');
     $('setup').classList.remove('hidden');
     $('keyRow').classList.toggle('hidden', hasKey && !force);
@@ -224,7 +227,7 @@
   async function streamOnce(body, signal, onBlock) {
     var r = await fetch(API, {
       method: 'POST', signal: signal,
-      headers: {
+      headers: SERVER ? {'content-type': 'application/json', 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01'} : {
         'content-type': 'application/json',
         'x-api-key': store.get('hub.bot.key', ''),
         'anthropic-version': '2026-10-21',
@@ -236,6 +239,7 @@
     if (!r.ok) {
       var j = await r.json().catch(function () { return null; });
       var m = j && j.error && j.error.message;
+      if (SERVER && j && j.error && /^hub_/.test(j.error.type)) throw new Error(m); // 암호·하루 한도·서버 설정 문제는 서버 문구 그대로
       throw new Error(r.status === 401 ? 'Claude API 키가 맞지 않아요. "키 설정"에서 다시 넣어 주세요.'
         : r.status === 429 ? '요청이 많아 잠시 막혔어요. 조금 뒤에 다시 해 주세요.'
         : r.status === 529 || r.status >= 500 ? 'Claude 서버가 바빠요. 조금 뒤에 다시 해 주세요.'
@@ -376,7 +380,7 @@
 
   function slugOf(p) {
     var s = String(p.slug || p.name || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-    if (!s || s === 'index' || s === 'papers') s = 'paper-' + Date.now().toString(36);
+    if (!s || s === 'index' || s === 'papers' || s === 'example') s = 'paper-' + Date.now().toString(36);
     return s;
   }
 
@@ -433,6 +437,12 @@
   }
 
   async function publish(entry, html) {
+    if (SERVER) {
+      var pr = await fetch('/api/papers', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({entry: entry, html: html})});
+      var pj = await pr.json().catch(function () { return null; });
+      if (!pr.ok) throw new Error((pj && pj.error && pj.error.message) || '저장하지 못했어요 (HTTP ' + pr.status + ')');
+      return pj;
+    }
     for (var attempt = 0; attempt < 2; attempt++) {
       var ref = await gh('/repos/' + REPO + '/git/ref/heads/' + BRANCH);
       var head = ref.object.sha;
@@ -462,12 +472,24 @@
     }
   }
 
+  // 서버 모드: 이 기기가 암호로 열려 있는지 보고, 아니면 암호 창(bot.js의 hubUnlock)을 띄운다.
+  async function unlocked() {
+    var r = await fetch('/api/me', {cache: 'no-store'}).catch(function () { return null; });
+    if (r && r.ok) return true;
+    for (var i = 0; i < 50 && !window.hubUnlock; i++) await new Promise(function (res) { setTimeout(res, 100); });
+    if (!window.hubUnlock) return false;
+    return window.hubUnlock();
+  }
+
   // ---------- 실행 ----------
   async function run(q) {
     q = q.trim();
     if (!q) return;
-    if (!store.get('hub.bot.key', '')) { showSetup('먼저 Claude API 키를 넣어 주세요. 이 브라우저에만 저장되고, 상황판 "묻기"와 같은 키를 써요.'); $('key').focus(); return; }
-    if (!store.get('hub.token', '')) { showSetup(); return; }
+    if (SERVER) { if (!(await unlocked())) return; }
+    else {
+      if (!store.get('hub.bot.key', '')) { showSetup('먼저 Claude API 키를 넣어 주세요. 이 브라우저에만 저장되고, 상황판 "묻기"와 같은 키를 써요.'); $('key').focus(); return; }
+      if (!store.get('hub.token', '')) { showSetup(); return; }
+    }
     $('go').disabled = true; $('q').disabled = true;
     startProg(q);
     var acc = {in: 0, out: 0, cr: 0, cw: 0, s: 0};
@@ -491,7 +513,7 @@
       papers = list; render();
       $('open').href = pageUrl(entry);
       $('open').classList.remove('hidden');
-      endProg(true, entry.name + ' 페이지를 올렸어요', '요금 ' + won(acc) + (acc.s ? ' · 검색 ' + acc.s + '회' : '') + ' · 사이트에 반영되기까지 1분쯤 걸려요');
+      endProg(true, entry.name + ' 페이지를 올렸어요', '요금 ' + won(acc) + (acc.s ? ' · 검색 ' + acc.s + '회' : '') + (SERVER ? ' · 지금 바로 열 수 있어요' : ' · 사이트에 반영되기까지 1분쯤 걸려요'));
       $('q').value = '';
     } catch (e) {
       if (e.name === 'AbortError') endProg(false, '멈췄어요', acc.out ? '여기까지 요금 ' + won(acc) : '');
@@ -524,7 +546,8 @@
     if (store.get('hub.token', '')) setTimeout(function () { $('setup').classList.add('hidden'); }, 800);
   });
   window.addEventListener('beforeunload', function (e) { if ($('go').disabled) { e.preventDefault(); e.returnValue = ''; } });
-  if (!store.get('hub.bot.key', '') || !store.get('hub.token', '')) showSetup();
+  if (SERVER) { $('keys').classList.add('hidden'); $('keys').previousElementSibling.textContent = '논문 이름, arXiv 번호, 주소 다 돼요 · 서버의 Claude 키로 분석 · 끝나면 요금 표시'; }
+  else if (!store.get('hub.bot.key', '') || !store.get('hub.token', '')) showSetup();
   var cur = document.querySelector('nav a[aria-current=page]');
   if (cur && cur.parentNode.scrollWidth > cur.parentNode.clientWidth) cur.parentNode.scrollLeft = cur.offsetLeft - 16;
   loadList();

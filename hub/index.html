@@ -343,7 +343,9 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
 
 <script>
 {
-const API = 'https://api.github.com';
+// 서버 모드(kywood.github.io가 아닌 곳): GitHub 토큰은 서버에만 있고 /api/gh 가 대신 부른다. 기기마다 암호를 한 번 넣는다(bot.js의 hubUnlock).
+const SERVER = location.hostname !== 'kywood.github.io';
+const API = SERVER ? location.origin + '/api/gh' : 'https://api.github.com';
 const HUB = 'dev-hub';
 const FILE = 'hub.json';
 const STALE = 14;
@@ -376,7 +378,7 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch {} }
 };
 
-let token = store.get('hub.token', '');
+let token = SERVER ? 'server' : store.get('hub.token', '');
 let me = store.get('hub.me', null);
 let items = store.get('hub.items', []);
 let fetchedAt = store.get('hub.at', '');
@@ -396,15 +398,26 @@ function toast(msg) {
   setTimeout(() => t.remove(), 3200);
 }
 
+async function unlock() {
+  for (let i = 0; i < 100 && !window.hubUnlock; i++) await new Promise((res) => setTimeout(res, 100));
+  if (!window.hubUnlock) throw new Error('암호 창을 열지 못했어요. 새로고침해 주세요.');
+  return window.hubUnlock();
+}
 async function gh(path, opt = {}) {
-  const r = await fetch(path.startsWith('http') ? path : API + path, {
+  let url = path.startsWith('http') ? path : API + path;
+  if (SERVER && url.startsWith('https://api.github.com')) url = API + url.slice('https://api.github.com'.length);
+  const r = await fetch(url, {
     method: opt.method || 'GET',
-    headers: {Authorization: 'Bearer ' + token, Accept: opt.accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opt.body ? {'Content-Type': 'application/json'} : {})},
+    headers: {...(SERVER ? {} : {Authorization: 'Bearer ' + token}), Accept: opt.accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opt.body ? {'Content-Type': 'application/json'} : {})},
     body: opt.body ? JSON.stringify(opt.body) : undefined
   });
   if (r.status === 204) return null;
   const j = await r.json().catch(() => null);
-  if (!r.ok) { const e = new Error((j && j.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  if (SERVER && r.status === 401 && j && j.error && j.error.type === 'hub_locked') {
+    if (await unlock()) return gh(path, opt);
+    const e = new Error('이 기기는 잠겨 있어요. 새로고침하면 암호를 다시 물어요.'); e.status = 401; throw e;
+  }
+  if (!r.ok) { const e = new Error((j && (j.message || (j.error && j.error.message))) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
   return j;
 }
 
@@ -549,7 +562,7 @@ async function load() {
   $('#refresh').disabled = true;
   if (!items.length) $('#finding').textContent = '불러오는 중';
   try {
-    if (!me) { me = await gh('/user'); store.set('hub.me', {login: me.login}); }
+    if (!me) { me = await gh('/user'); store.set('hub.me', {login: me.login}); loadHub(); } // 처음 여는 기기: start()의 loadHub는 me가 없어 그냥 돌아갔다
     const u = me.login;
     const t0 = performance.now();
     let iss, prs, merged, closed, how;
@@ -582,7 +595,7 @@ async function load() {
     fetchedAt = new Date().toISOString();
     store.set('hub.items', items); store.set('hub.at', fetchedAt); store.set('hub.prmeta', prMeta);
   } catch (e) {
-    if (e.status === 401) { toast('토큰이 만료됐거나 잘못됐어요. 다시 연결해 주세요.'); logout(); return; }
+    if (e.status === 401 && !SERVER) { toast('토큰이 만료됐거나 잘못됐어요. 다시 연결해 주세요.'); logout(); return; }
     toast('불러오지 못했어요: ' + e.message);
   } finally { $('#refresh').disabled = false; }
   renderAll();
@@ -1383,8 +1396,17 @@ $('#saveTok').addEventListener('click', async () => {
   try { me = await gh('/user'); store.set('hub.me', {login: me.login}); store.set('hub.token', t); location.hash = '#home'; start(); }
   catch (e) { token = ''; $('#tokErr').textContent = '연결하지 못했어요: ' + e.message; }
 });
-function logout() { token = ''; me = null; items = []; for (const k of ['hub.token', 'hub.me', 'hub.items', 'hub.at', 'hub.cfg']) store.del(k); show(); }
-$('#logout').addEventListener('click', async () => { if (await confirmBox('연결을 끊을까요?', '이 기기에 저장된 토큰과 캐시를 지워요. GitHub의 데이터는 그대로예요.', '연결 끊기')) logout(); });
+function logout() {
+  for (const k of ['hub.token', 'hub.me', 'hub.items', 'hub.at', 'hub.cfg']) store.del(k);
+  if (SERVER) { fetch('/api/logout', {method: 'POST'}).finally(() => location.reload()); return; }
+  token = ''; me = null; items = []; show();
+}
+if (SERVER) { $('#logout').previousElementSibling.textContent = 'GitHub 토큰과 Claude 키는 서버에만 있어요. 이 기기는 암호로 열려 있어요.'; $('#logout').textContent = '이 기기 잠그기'; }
+$('#logout').addEventListener('click', async () => {
+  const ok = SERVER ? await confirmBox('이 기기를 잠글까요?', '이 기기의 캐시를 지우고, 다음에 열 때 암호를 다시 물어요.', '잠그기')
+    : await confirmBox('연결을 끊을까요?', '이 기기에 저장된 토큰과 캐시를 지워요. GitHub의 데이터는 그대로예요.', '연결 끊기');
+  if (ok) logout();
+});
 $('#refresh').addEventListener('click', () => { load(); loadHub(); });
 
 function renderAll() { renderFocus(); renderRepoSelect(); renderHome(); renderList(); renderLinks(); if (!$('#v-project').classList.contains('hidden')) renderProject(); }
