@@ -83,6 +83,8 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 .fg .br u{display:block;height:10px;border-radius:5px;background:var(--m);text-decoration:none}
 .fg .sn{display:grid;gap:3px}.fg .sn span{font-size:12.5px;padding:3px 8px;border-radius:5px;background:var(--bg);border:1px solid light-dark(#e5e7eb,#374151);color:var(--mute)}
 .fg .sn span.on{border:2px solid var(--m);color:var(--ink);font-weight:600}
+.fg .t .pr{font-weight:500;font-size:13px;color:var(--mute);margin-left:6px;white-space:normal}
+.fg .t .pr code{font:700 12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--m);color:var(--bg);border-radius:4px;padding:1px 6px;margin-right:5px;white-space:nowrap}
 </style></head><body>
 <main>
 <div class="note terms"><p class="th">먼저 알아 둘 말</p><p><b class="k1" style="color:var(--m)">충실도</b>: 찾아온 문서에 있는 말만 했나? 지어낸 말이 없는지 봐요.</p><p><b class="k2" style="color:var(--m)">답변 관련성</b>: 물어본 것에 딱 맞게 답했나? 빠짐없이 답했는지 봐요.</p><p><b class="k3" style="color:var(--m)">문맥 관련성</b>: 찾아온 문서에 필요한 문장만 있나? 군더더기가 없는지 봐요.</p></div>
@@ -142,7 +144,7 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 <h2>예시로 보기</h2>
 <p class="note eg-note" style="margin:-4px 0 0;font-size:13px">이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
 <div class="fig">
-<div class="fg k1"><span class="t">① 충실도</span>
+<div class="fg k1"><span class="t">① 충실도<span class="pr"><code>c ↔ a</code>답을 문장으로 쪼개서 검증</span></span>
 <div class="nd"><b>답 a</b>"불량률은 3%이고, 주원인은 장비 노후화다."</div>
 <div class="go"><i>LLM</i>주장 단위로 쪼개기</div>
 <div class="row"><div class="nd">"불량률은 3%"</div><div class="nd">"주원인은 장비 노후화"</div></div>
@@ -151,7 +153,7 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 <div class="go">세기</div>
 <div class="sc"><strong>0.5</strong><span class="blk"><span class="on"></span><span></span></span><small>있음 1 ÷ 주장 2</small></div>
 </div>
-<div class="fg k2"><span class="t">② 답변 관련성</span>
+<div class="fg k2"><span class="t">② 답변 관련성<span class="pr"><code>q ↔ a</code>답에서 질문을 거꾸로 만들어 비교</span></span>
 <div class="row"><div class="nd"><b>질문 q</b>"지난달 불량률과 원인은?"</div><div class="nd"><b>답 a</b>"불량률 3%, 주원인은 장비 노후화"</div></div>
 <div class="go"><i>LLM</i>답만 보고 질문을 거꾸로 만들기</div>
 <div class="row"><div class="nd">"불량률과 그 원인은?"</div><div class="nd">"장비가 낡았나?"</div></div>
@@ -160,7 +162,7 @@ td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-
 <div class="go">평균</div>
 <div class="sc"><strong>0.75</strong><small>답이 빠뜨리면 엉뚱한 질문이 나와 내려가요</small></div>
 </div>
-<div class="fg k3"><span class="t">③ 문맥 관련성</span>
+<div class="fg k3"><span class="t">③ 문맥 관련성<span class="pr"><code>q ↔ c</code>문서에서 필요한 문장만 골라 비율 계산</span></span>
 <div class="nd"><b>질문 q</b>"지난달 불량률은?"</div>
 <div class="go"><i>LLM</i>찾아온 문서 c에서 필요한 문장만 뽑기</div>
 <div class="sn"><span class="on">지난달 불량률은 3%였다. ✓</span><span>회의는 매주 화요일이다.</span><span>A라인 장비 목록</span><span>담당자 연락처</span><span>다음 달 계획</span></div>
