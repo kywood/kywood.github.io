@@ -1,4 +1,4 @@
-import {db, paperList, paperHtml, fixPaperCsp, json} from '../../../lib/server.js';
+import {db, paperList, paperHtml, fixPaperCsp, paperCspHeader, json} from '../../../lib/server.js';
 
 // /hub/papers/<slug>(.html) 와 index.json 을 DB에서 내준다. DB에 없거나 DB가 아직 없으면 저장소의 정적 파일로 넘긴다.
 export async function onRequestGet(ctx) {
@@ -10,11 +10,13 @@ export async function onRequestGet(ctx) {
   const m = name.match(/^([a-z0-9-]+)(\.html)?$/);
   if (d && m && m[1] !== 'index' && m[1] !== 'example') {
     const html = await paperHtml(d, env, origin, m[1]);
-    if (html) return new Response(fixPaperCsp(html, origin), {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache'}});
+    if (html) return new Response(fixPaperCsp(html, origin), {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': paperCspHeader(origin), 'x-content-type-options': 'nosniff'}});
   }
   const r = await ctx.next();
   if (m && (r.headers.get('content-type') || '').includes('text/html')) {
-    return new Response(fixPaperCsp(await r.text(), origin), {status: r.status, headers: r.headers});
+    const h = new Headers(r.headers);
+    h.set('content-security-policy', paperCspHeader(origin));
+    return new Response(fixPaperCsp(await r.text(), origin), {status: r.status, headers: h});
   }
   return r;
 }

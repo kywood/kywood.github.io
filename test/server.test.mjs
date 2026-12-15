@@ -198,6 +198,8 @@ test('논문 페이지 주소는 DB에서 주고, 묻기 봇 주소를 지금 �
   const t = await r.text();
   assert.match(t, /script-src https:\/\/wood-hub\.pages\.dev\/hub\/bot\.js;/);
   assert.doesNotMatch(t, /kywood\.github\.io/);
+  // 저장된 HTML과 상관없이 서버가 CSP 헤더를 건다 (스크립트는 묻기 봇 하나만)
+  assert.match(r.headers.get('content-security-policy'), /script-src https:\/\/wood-hub\.pages\.dev\/hub\/bot\.js;/);
 });
 
 test('index.json은 DB 목록, papers.js·example은 정적 파일로 넘긴다', async () => {
