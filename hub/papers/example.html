@@ -53,8 +53,6 @@ ul{padding-left:20px;margin:0}li{margin:4px 0}
 table{border-collapse:collapse;width:100%;font-size:15px}
 td,th{padding:8px 10px;border-bottom:1px solid light-dark(#e5e7eb,#374151);text-align:left;vertical-align:top}
 @media(max-width:600px){.row{grid-template-columns:1fr}.pass span{font-size:20px}}
-tr.has-eg>td{border-bottom:0}
-tr.egrow>td{padding:0 0 10px}
 .eg{margin:2px 0 6px;padding:10px 12px;background:var(--card);border-left:4px solid var(--m,var(--mute));border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.55}
 .eg .h{display:block;margin:0 0 4px;font-size:12px;font-weight:700;color:var(--mute)}
 .eg p{margin:0 0 3px;display:grid;grid-template-columns:62px 1fr;gap:6px}
@@ -62,6 +60,29 @@ tr.egrow>td{padding:0 0 10px}
 .eg p.s{margin-top:6px}
 .eg .ar{display:block;color:var(--mute);font-size:13px;margin:4px 0 4px 8px}
 .eg .y{color:var(--ok)}.eg .n{color:var(--bad)}.eg small{color:var(--mute);font-size:13px}
+.egs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:14px 0 8px}
+.egs .eg{margin:0}
+.eg .t{display:block;font-weight:700;color:var(--m,var(--ink));margin:0 0 6px;font-size:15px}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:14px 0 8px}
+.fg{background:var(--card);border-top:5px solid var(--m);border-radius:10px;padding:12px 12px 14px;font-size:14px;line-height:1.45}
+.fg .t{display:block;font-weight:700;color:var(--m);font-size:15px;margin:0 0 10px}
+.fg .nd{background:var(--bg);border:1.5px solid light-dark(#d1d5db,#4b5563);border-radius:8px;padding:7px 10px}
+.fg .nd b{display:block;font-size:11.5px;color:var(--mute);font-weight:700;margin-bottom:1px}
+.fg .row{display:flex;gap:8px}.fg .row>*{flex:1}
+.fg .go{display:flex;align-items:center;gap:6px;margin:4px 0 4px 14px;color:var(--mute);font-size:12.5px}
+.fg .go:before{content:"";width:2px;height:22px;background:var(--m);border-radius:2px;flex:none}
+.fg .go i{font-style:normal;background:var(--m);color:var(--bg);font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px}
+.fg .ck{border-width:2px}.fg .ck.y{border-color:var(--ok)}.fg .ck.n{border-color:var(--bad);border-style:dashed}
+.fg .ck em{font-style:normal;font-weight:800;font-size:12.5px;display:block;margin-top:3px}.fg .ck.y em{color:var(--ok)}.fg .ck.n em{color:var(--bad)}
+.fg .sc{display:flex;align-items:center;gap:10px;margin-top:2px}
+.fg .sc strong{font-size:26px;color:var(--m);line-height:1;white-space:nowrap}
+.k0{--m:var(--mute)}
+.fg .sc small{color:var(--mute);font-size:12.5px}
+.fg .blk{display:flex;gap:3px}.fg .blk span{width:18px;height:18px;border-radius:4px;background:light-dark(#e5e7eb,#374151)}.fg .blk span.on{background:var(--m)}
+.fg .br{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:12.5px}
+.fg .br u{display:block;height:10px;border-radius:5px;background:var(--m);text-decoration:none}
+.fg .sn{display:grid;gap:3px}.fg .sn span{font-size:12.5px;padding:3px 8px;border-radius:5px;background:var(--bg);border:1px solid light-dark(#e5e7eb,#374151);color:var(--mute)}
+.fg .sn span.on{border:2px solid var(--m);color:var(--ink);font-weight:600}
 </style></head><body>
 <main>
 <div class="note terms"><p class="th">먼저 알아 둘 말</p><p><b class="k1" style="color:var(--m)">충실도</b>: 찾아온 문서에 있는 말만 했나? 지어낸 말이 없는지 봐요.</p><p><b class="k2" style="color:var(--m)">답변 관련성</b>: 물어본 것에 딱 맞게 답했나? 빠짐없이 답했는지 봐요.</p><p><b class="k3" style="color:var(--m)">문맥 관련성</b>: 찾아온 문서에 필요한 문장만 있나? 군더더기가 없는지 봐요.</p></div>
@@ -113,12 +134,41 @@ tr.egrow>td{padding:0 0 10px}
 
 <div class="pass"><b>3회차 · 필요할 때</b><span>세부 내용</span></div>
 <p class="goal">목표: 직접 구현할 수 있을 만큼. 우리 평가셋 코드(evalset-gen)를 만들 때만 보면 돼요.</p>
-<p class="note eg-note" style="margin:-8px 0 12px;font-size:13px">표 아래 예시는 이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
 <table><thead><tr><th>지표</th><th>LLM에게 시키는 일</th><th>점수 계산</th></tr></thead><tbody>
-<tr class="k1 has-eg"><td class="k1">① 충실도</td><td>답을 짧은 주장으로 쪼갠 뒤, 주장마다 "문서에 있나?" Yes/No</td><td>Yes 수 ÷ 주장 수</td></tr><tr class="egrow k1"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>답 a</b><span>"불량률은 3%이고, 주원인은 장비 노후화다."</span></p><span class="ar">↓ LLM이 답을 주장 단위로 쪼개요</span><p><b>주장 1</b><span>"불량률은 3%" → 문서 c에 있나? <b class="y">Yes</b></span></p><p><b>주장 2</b><span>"주원인은 장비 노후화" → 문서 c에 있나? <b class="n">No</b> <small>(문서엔 원자재 문제라고 나와요)</small></span></p><p class="s"><b>점수</b><span>Yes 1개 ÷ 주장 2개 = <b>0.5</b></span></p></div></td></tr>
-<tr class="k2 has-eg"><td class="k2">② 답변 관련성</td><td>답만 보고 질문을 n개 거꾸로 만들기</td><td>원래 질문과 임베딩 유사도 평균</td></tr><tr class="egrow k2"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>질문 q</b><span>"지난달 불량률과 원인은?"</span></p><p><b>답 a</b><span>"불량률은 3%이고, 주원인은 장비 노후화다."</span></p><span class="ar">↓ LLM이 답만 보고 질문을 거꾸로 만들어요</span><p><b>만든 질문</b><span>"불량률과 그 원인은?" → 원래 질문과 비슷한 정도 0.9</span></p><p><b>만든 질문</b><span>"장비가 낡았나?" → 0.6</span></p><p class="s"><b>점수</b><span>두 값의 평균 = <b>0.75</b> <small>(빠진 게 많은 답이면 엉뚱한 질문이 나와 점수가 내려가요)</small></span></p></div></td></tr>
-<tr class="k3 has-eg"><td class="k3">③ 문맥 관련성</td><td>문서에서 답에 꼭 필요한 문장만 그대로 뽑기</td><td>뽑은 문장 수 ÷ 전체 문장 수</td></tr><tr class="egrow k3"><td colspan="3"><div class="eg"><span class="h">예시로 보기</span><p><b>질문 q</b><span>"지난달 불량률은?"</span></p><p><b>문서 c</b><span>5문장: 불량률 3% · 회의 일정 · 장비 목록 · 담당자 · 다음 달 계획</span></p><span class="ar">↓ LLM이 답에 필요한 문장만 그대로 뽑아요</span><p><b>뽑은 문장</b><span>"지난달 불량률은 3%였다." 1개</span></p><p class="s"><b>점수</b><span>뽑은 1문장 ÷ 전체 5문장 = <b>0.2</b> <small>(군더더기가 많아 낮아요)</small></span></p></div></td></tr>
+<tr class="k1"><td class="k1">① 충실도</td><td>답을 짧은 주장으로 쪼갠 뒤, 주장마다 "문서에 있나?" Yes/No</td><td>Yes 수 ÷ 주장 수</td></tr>
+<tr class="k2"><td class="k2">② 답변 관련성</td><td>답만 보고 질문을 n개 거꾸로 만들기</td><td>원래 질문과 임베딩 유사도 평균</td></tr>
+<tr class="k3"><td class="k3">③ 문맥 관련성</td><td>문서에서 답에 꼭 필요한 문장만 그대로 뽑기</td><td>뽑은 문장 수 ÷ 전체 문장 수</td></tr>
 </tbody></table>
+<h2>예시로 보기</h2>
+<p class="note eg-note" style="margin:-4px 0 0;font-size:13px">이해를 도우려고 지어낸 공장 보고 예시예요. 논문에 실린 예가 아니에요.</p>
+<div class="fig">
+<div class="fg k1"><span class="t">① 충실도</span>
+<div class="nd"><b>답 a</b>"불량률은 3%이고, 주원인은 장비 노후화다."</div>
+<div class="go"><i>LLM</i>주장 단위로 쪼개기</div>
+<div class="row"><div class="nd">"불량률은 3%"</div><div class="nd">"주원인은 장비 노후화"</div></div>
+<div class="go"><i>LLM</i>문서 c에 있나?</div>
+<div class="row"><div class="nd ck y">문서: "불량률 3%"<em>✓ 있음</em></div><div class="nd ck n">문서: "원인은 원자재"<em>✗ 없음</em></div></div>
+<div class="go">세기</div>
+<div class="sc"><strong>0.5</strong><span class="blk"><span class="on"></span><span></span></span><small>있음 1 ÷ 주장 2</small></div>
+</div>
+<div class="fg k2"><span class="t">② 답변 관련성</span>
+<div class="row"><div class="nd"><b>질문 q</b>"지난달 불량률과 원인은?"</div><div class="nd"><b>답 a</b>"불량률 3%, 주원인은 장비 노후화"</div></div>
+<div class="go"><i>LLM</i>답만 보고 질문을 거꾸로 만들기</div>
+<div class="row"><div class="nd">"불량률과 그 원인은?"</div><div class="nd">"장비가 낡았나?"</div></div>
+<div class="go">원래 질문 q와 얼마나 비슷한가</div>
+<div class="br"><span>질문 1</span><u style="width:90%"></u><span>0.9</span><span>질문 2</span><u style="width:60%"></u><span>0.6</span></div>
+<div class="go">평균</div>
+<div class="sc"><strong>0.75</strong><small>답이 빠뜨리면 엉뚱한 질문이 나와 내려가요</small></div>
+</div>
+<div class="fg k3"><span class="t">③ 문맥 관련성</span>
+<div class="nd"><b>질문 q</b>"지난달 불량률은?"</div>
+<div class="go"><i>LLM</i>찾아온 문서 c에서 필요한 문장만 뽑기</div>
+<div class="sn"><span class="on">지난달 불량률은 3%였다. ✓</span><span>회의는 매주 화요일이다.</span><span>A라인 장비 목록</span><span>담당자 연락처</span><span>다음 달 계획</span></div>
+<div class="go">세기</div>
+<div class="sc"><strong>0.2</strong><span class="blk"><span class="on"></span><span></span><span></span><span></span><span></span></span><small>뽑은 1 ÷ 전체 5문장</small></div>
+</div>
+</div>
+
 <h2>실험은 이렇게</h2>
 <ul>
 <li>2022년 이후 위키백과 50쪽 → ChatGPT로 질문 1개씩, 답 1개씩 생성</li>

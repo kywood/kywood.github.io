@@ -8,7 +8,7 @@
     "url": "https://arxiv.org/abs/2501.12789",
     "one_line": "질문 종류·사용자 종류를 섞어 다양한 RAG 평가 질문 만들기",
     "date": "2026-12-15",
-    "v": "mxo8nm4d"
+    "v": "mxo8rtz4"
   },
   {
     "slug": "know-your-rag",
@@ -19,7 +19,7 @@
     "url": "https://arxiv.org/abs/2411.19710",
     "one_line": "질문 종류를 나눠 보고 RAG 평가셋을 고르게 만들자",
     "date": "2026-12-15",
-    "v": "mxo8nm4d"
+    "v": "mxo8rtz4"
   },
   {
     "slug": "rageval",
@@ -30,7 +30,7 @@
     "url": "https://arxiv.org/abs/2408.01262",
     "one_line": "가상 문서·질문을 만들어 분야별 RAG를 핵심 사항으로 채점",
     "date": "2026-12-15",
-    "v": "mxo8nm4d"
+    "v": "mxo8rtz4"
   },
   {
     "slug": "ares",
@@ -42,7 +42,7 @@
     "one_line": "합성 데이터로 훈련한 작은 판사가 RAG를 채점하고, 사람 라벨로 보정",
     "date": "2026-12-15",
     "at": "2026-12-14T16:33:09Z",
-    "v": "mxo8nm4d"
+    "v": "mxo8rtz4"
   },
   {
     "slug": "ragas",
@@ -54,6 +54,6 @@
     "one_line": "정답지 없이 LLM으로 RAG를 세 기준으로 채점하는 틀",
     "date": "2026-12-15",
     "at": "2026-12-14T16:28:53Z",
-    "v": "mxo8nm4d"
+    "v": "mxo8rtz4"
   }
 ]
