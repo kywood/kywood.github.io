@@ -136,7 +136,7 @@ const STATUS = {running: "제작 중", done: "완성", failed: "실패", stale: 
 const SCENE = {greeting: "첫인사", briefing: "브리핑", closing: "끝인사"};
 const sceneName = k => { const m = /^item(\d+)$/.exec(k); return m ? `소식${+m[1] + 1}` : (SCENE[k] || k); };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-let list = [], runs = {};
+let list = [], runs = {}, shownPlayer = null;
 
 // 유튜브 주소에서 영상 ID 만 뽑는다 (watch?v=, youtu.be/, shorts/, live/, embed/)
 function ytId(url) {
@@ -164,7 +164,8 @@ function player(b) {
 }
 
 function render(b) {
-  const v = runs[b.date] || {status: "done", stages: [], scenes: {}};
+  const v = Object.assign({status: "done", stages: [], scenes: {}}, runs[b.date]);
+  if (!Array.isArray(v.stages)) v.stages = [];
   document.body.className = "st-" + v.status;
   $("onairText").textContent = b.youtube && v.status === "done" ? "방송" : (STATUS[v.status] || v.status);
   $("what").firstChild.textContent = b.title;
@@ -191,7 +192,9 @@ function render(b) {
   $("yt").textContent = !b.youtube ? "올리기 전" : ytId(b.youtube) ? "일부 공개로 올림" : "주소를 읽지 못했어요";
   $("news").innerHTML = (b.headlines || []).map(h => `<li>${esc(h)}</li>`).join("");
   $("news").parentElement.hidden = !(b.headlines || []).length;
-  $("player").innerHTML = player(b);
+  // 몇 초마다 다시 그려도 보던 영상이 처음으로 돌아가지 않게, 영상이 바뀔 때만 새로 넣는다
+  const p = player(b);
+  if (p !== shownPlayer) { shownPlayer = p; $("player").innerHTML = p; }
 }
 
 function show() {
@@ -201,25 +204,52 @@ function show() {
 }
 
 async function getJSON(path) {
-  const r = await fetch(path, {cache: "no-cache"});
+  const r = await fetch(path, {cache: "no-store"});
   if (!r.ok) throw new Error(path + " " + r.status);
   return r.json();
 }
-(async () => {
+// 방송국 PC가 서버(DB)로 보낸 기록을 읽는다. 서버가 안 되면 저장소에 남은 예전 정적 파일을 읽는다.
+async function load() {
   try {
-    const [bc, rs] = await Promise.all([getJSON("./data/broadcasts.json"), getJSON("./data/runs.json").catch(() => ({runs: {}}))]);
-    list = (bc.broadcasts || []).slice().sort((a, b) => b.date.localeCompare(a.date));
-    runs = rs.runs || {};
-    if (!list.length) { $("main").innerHTML = `<p class="empty">아직 올라온 방송이 없어요.</p>`; $("what").firstChild.textContent = "방송 없음"; return; }
-    $("runSel").innerHTML = list.map(b => `<option value="${esc(b.date)}">${esc(b.date.replaceAll("-", "."))} · ${esc(b.title)}</option>`).join("");
-    $("runSel").addEventListener("change", e => { location.hash = e.target.value; });
-    addEventListener("hashchange", show);
-    show();
+    const d = await getJSON("/api/broadcast");
+    if (!Array.isArray(d.broadcasts)) throw new Error("bad");
+    return d;
   } catch (e) {
-    $("what").firstChild.textContent = "방송 목록을 불러오지 못했어요";
-    $("whatsub").textContent = "잠시 뒤 다시 열어 주세요.";
+    const [bc, rs] = await Promise.all([getJSON("./data/broadcasts.json"), getJSON("./data/runs.json").catch(() => ({runs: {}}))]);
+    return {broadcasts: bc.broadcasts || [], runs: rs.runs || {}};
   }
-})();
+}
+const dayTitle = d => { const p = d.split("-"); return `뉴스 · ${+p[1]}월 ${+p[2]}일`; };
+let timer = null;
+async function tick() {
+  clearTimeout(timer);
+  try {
+    const d = await load();
+    runs = d.runs || {};
+    // 방송 정보가 오기 전에 제작 기록만 먼저 온 날도 목록에 보인다
+    const have = new Set(d.broadcasts.map(b => b.date));
+    list = d.broadcasts.concat(Object.keys(runs).filter(k => !have.has(k)).map(k => ({date: k, title: dayTitle(k)})))
+      .sort((a, b) => b.date.localeCompare(a.date));
+    if (!list.length) { $("what").firstChild.textContent = "방송 없음"; $("whatsub").textContent = "아직 올라온 방송이 없어요."; }
+    else {
+      const opts = list.map(b => `<option value="${esc(b.date)}">${esc(b.date.replaceAll("-", "."))} · ${esc(b.title)}</option>`).join("");
+      if ($("runSel").dataset.opts !== opts) { $("runSel").innerHTML = opts; $("runSel").dataset.opts = opts; }
+      show();
+    }
+  } catch (e) {
+    if (!list.length) {
+      $("what").firstChild.textContent = "방송 목록을 불러오지 못했어요";
+      $("whatsub").textContent = "잠시 뒤 다시 열어 주세요.";
+    }
+  }
+  // 제작 중인 방송이 있으면 5초, 아니면 1분마다 새로 읽는다. 화면이 가려져 있으면 쉰다.
+  const busy = Object.values(runs).some(r => r && r.status === "running");
+  if (!document.hidden) timer = setTimeout(tick, busy ? 5000 : 60000);
+}
+$("runSel").addEventListener("change", e => { location.hash = e.target.value; });
+addEventListener("hashchange", () => list.length && show());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+tick();
 </script>
 </body>
 </html>
