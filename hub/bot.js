@@ -23,6 +23,7 @@
   var PAPERS = new URL('papers/', BASE);
   var ON_PAPERS = /^\/papers\//.test(location.pathname.replace(BASE.pathname, '/'));
   var PAPER_SLUG = ON_PAPERS ? ((location.pathname.match(/\/papers\/([a-z0-9-]+)(?:\.html)?$/) || [])[1] || '').replace(/^(index|example)$/, '') : '';
+  var ON_STUDY = /^\/study\//.test(location.pathname.replace(BASE.pathname, '/'));
   var SERVER = location.hostname !== 'kywood.github.io';
   var GH = SERVER ? '/api/gh' : 'https://api.github.com';
   var API = SERVER ? '/api/claude' : 'https://api.anthropic.com/v1/messages';
@@ -194,6 +195,7 @@
     if (s.type === 'item') return {d: true, t: '항목 · ' + shortDate(s.date) + ' ' + s.title};
     if (s.type === 'issue') return {d: false, t: '항목 · ' + s.repo + ' #' + s.number};
     if (s.type === 'paper') return {d: true, t: '이 논문 · ' + s.name};
+    if (s.type === 'study') return {d: true, t: '이 강의 · ' + s.week + '주차'};
     return null;
   }
   function scopeKey(s) { return JSON.stringify(s); }
@@ -203,14 +205,15 @@
     $('scope').innerHTML = l
       ? '<span class="pin' + (l.d ? ' d' : '') + '"><span>' + esc(l.t) + '</span><button type="button" id="unpin" aria-label="범위 풀고 전체로">✕</button></span>'
       : '<span class="pin all">전체</span><span class="hint">프로젝트, 일일 보고, 논문 분석</span>';
-    $('q').placeholder = scope.type === 'all' ? '아무거나 물어보세요' : scope.type === 'day' ? '이 날 보고에 대해 물어보세요' : scope.type === 'paper' ? '이 논문에 대해 물어보세요' : '이 항목에 대해 물어보세요';
+    $('q').placeholder = scope.type === 'all' ? '아무거나 물어보세요' : scope.type === 'day' ? '이 날 보고에 대해 물어보세요' : scope.type === 'paper' ? '이 논문에 대해 물어보세요' : scope.type === 'study' ? '막힌 단계나 오류 메시지를 붙여 넣어 물어보세요' : '이 항목에 대해 물어보세요';
   }
   var SUGG = {
     all: ['내 결정이 필요한 것', '오늘 보고 요약', '머지 대기 많은 곳'],
     day: ['세 줄 요약', '내 사업에 쓸 만한 것', '어제와 달라진 점'],
     item: ['쉽게 설명', '원문 요약', '관련 소식 더 찾기', '왜 중요해?'],
     issue: ['뭘 정하면 돼?', '지금 어디까지 됐어?', '관련 PR 상태'],
-    paper: ['더 쉽게 설명', '우리 RAG 평가에 쓸 점', '다른 논문과 비교', '용어 풀어 줘']
+    paper: ['더 쉽게 설명', '우리 RAG 평가에 쓸 점', '다른 논문과 비교', '용어 풀어 줘'],
+    study: ['이번 주 쉽게 설명', '이 단계 왜 해?', '오류 고치는 법', '회사 평가에 쓸 점']
   };
   function renderSugg() {
     $('sugg').innerHTML = (SUGG[scope.type] || []).map(function (t) { return '<button type="button">' + esc(t) + '</button>'; }).join('');
@@ -219,10 +222,14 @@
   function scopeContext() {
     var k = scopeKey(scope), first = k !== lastScopeSent;
     lastScopeSent = k;
-    var lines = ['오늘: ' + today() + ', 보고 있는 화면: ' + (ON_DAILY ? '일일 보고' + (currentDate() ? ' ' + currentDate() : '') : PAPER_SLUG ? '논문 분석 페이지 ' + PAPER_SLUG : ON_PAPERS ? '논문 분석 목록' : '개발 상황판')];
+    var lines = ['오늘: ' + today() + ', 보고 있는 화면: ' + (ON_DAILY ? '일일 보고' + (currentDate() ? ' ' + currentDate() : '') : PAPER_SLUG ? '논문 분석 페이지 ' + PAPER_SLUG : ON_PAPERS ? '논문 분석 목록' : ON_STUDY ? '공부' : '개발 상황판')];
     if (scope.type === 'all') lines.push('범위: 전체 (프로젝트 이슈·PR, 일일 보고, 논문 분석 모두)');
     if (scope.type === 'paper') lines.push('범위: 논문 분석 페이지 "' + scope.name + '" (slug ' + scope.slug + '). 이 논문 이야기로 받는다. read_paper로 페이지를 먼저 읽는다.');
     if (scope.type === 'day') lines.push('범위: ' + scope.date + ' 일일 보고. 이 보고를 먼저 보고 답한다.');
+    if (scope.type === 'study') {
+      lines.push('범위: 공부 강의 "' + scope.title + '" ' + scope.week + '주차 "' + scope.weekTitle + '". wood는 Windows 11 + WSL Ubuntu에서 이 주차 단계를 따라 하는 중이다.');
+      if (first) lines.push('이 주차 페이지 내용(단계, 명령, 나와야 하는 결과):\n' + cut(scope.text, 6000) + (scope.source ? '\n강의 원본: ' + scope.source : ''));
+    }
     if (scope.type === 'issue') lines.push('범위: 이슈·PR ' + scope.owner + '/' + scope.repo + ' #' + scope.number + ' "' + scope.title + '"' + (first ? '\n' + scope.url : ''));
     if (scope.type === 'item') {
       lines.push('범위: ' + scope.date + ' 일일 보고의 항목 하나. 이어지는 질문은 이 항목 이야기로 받는다.');
@@ -235,6 +242,7 @@
   function open(s) {
     if (s) setScope(s);
     else if (!opened && ON_DAILY && currentDate()) setScope({type: 'day', date: currentDate()});
+    else if (window.hubStudyScope && (!opened || scope.type === 'study')) setScope(window.hubStudyScope());
     else if (!opened && PAPER_SLUG) setScope({type: 'paper', slug: PAPER_SLUG, name: (document.title || PAPER_SLUG).replace(/,.*$/, '').trim() || PAPER_SLUG});
     else if (scope.type === 'day' && ON_DAILY && currentDate() && scope.date !== currentDate()) setScope({type: 'day', date: currentDate()});
     else { renderScope(); renderSugg(); }
@@ -480,10 +488,11 @@
   var SYSTEM = [
     '너는 wood의 개발 상황판과 일일 보고에 붙은 "묻기" 봇이다. 한국어로, 휴대폰에서 읽기 좋게 짧고 분명하게 답한다.',
     '',
-    '자료는 세 가지다.',
+    '자료는 다음과 같다.',
     '- 프로젝트: wood의 GitHub 저장소 이슈·PR. get_overview, list_items(상황판 스냅샷), get_issue, search_github로 읽는다.',
     '- 일일 보고: 날마다 올라오는 AI·기술 소식 정리. list_daily_reports, read_daily_report로 읽는다. 항목의 원문 링크는 web_fetch가 있으면 열어 읽을 수 있다.',
     '- 논문 분석: wood가 읽으려는 논문을 3번 읽기 순서로 쉽게 정리한 페이지. list_papers, read_paper로 읽는다. 페이지에 없는 세부는 list_papers의 원 논문 주소를 web_fetch로 읽는다. wood는 논문을 어려워하니 특히 쉬운 말로 답한다.',
+    '- 공부: wood가 사이트 "공부" 메뉴에서 실습 강의를 따라 한다. 범위가 공부면 <context>에 그 주차 단계와 명령이 있다. 막힌 화면이나 오류 메시지를 물으면 어느 단계인지 짚고, 원인 한 줄과 WSL Ubuntu에서 칠 명령을 짧게 준다. 강의 원본 코드는 web_fetch로 GitHub에서 읽을 수 있다.',
     '- 웹: web_search가 있으면 보고와 원문만으로 모자란 최신 소식, 비교, 배경을 웹에서 찾는다. 프로젝트 질문에는 쓰지 않는다. 검색마다 요금이 붙으니 필요할 때만 쓴다.',
     '',
     '규칙',

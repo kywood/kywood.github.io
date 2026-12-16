@@ -376,3 +376,43 @@ test('DB가 없으면 방송 창구는 503', async () => {
   assert.equal((await api(ctx('/api/broadcast'))).status, 503);
   assert.equal((await bpost({date: '2026-12-17', info: BINFO})).status, 503);
 });
+
+
+// ---------- 공부 진도 ----------
+test('공부 진도는 암호 없이 잠겨 있다', async () => {
+  const r = await api(ctx('/api/study/rag-course'));
+  assert.equal(r.status, 401);
+  assert.equal(await errType(r), 'hub_locked');
+  const w = await api(ctx('/api/study/rag-course', {method: 'POST', body: {step: 'w1-1', done: true}}));
+  assert.equal(w.status, 401);
+});
+
+test('공부 진도를 체크하고 풀면 목록이 따라 바뀐다', async () => {
+  const cookie = await loginCookie();
+  let r = await api(ctx('/api/study/rag-course', {cookie}));
+  assert.equal(r.status, 200);
+  assert.deepEqual((await r.json()).done, {});
+  r = await api(ctx('/api/study/rag-course', {method: 'POST', cookie, body: {step: 'w1-1', done: true}}));
+  assert.equal(r.status, 200);
+  await api(ctx('/api/study/rag-course', {method: 'POST', cookie, body: {step: 'w1-task', done: true}}));
+  const done = (await (await api(ctx('/api/study/rag-course', {cookie}))).json()).done;
+  assert.deepEqual(Object.keys(done).sort(), ['w1-1', 'w1-task']);
+  assert.match(done['w1-1'], /^\d{4}-\d{2}-\d{2}T/);
+  await api(ctx('/api/study/rag-course', {method: 'POST', cookie, body: {step: 'w1-1', done: false}}));
+  const after = (await (await api(ctx('/api/study/rag-course', {cookie}))).json()).done;
+  assert.deepEqual(Object.keys(after), ['w1-task']);
+});
+
+test('강의끼리 진도가 섞이지 않는다', async () => {
+  const cookie = await loginCookie();
+  await api(ctx('/api/study/rag-course', {method: 'POST', cookie, body: {step: 'w1-1', done: true}}));
+  const other = (await (await api(ctx('/api/study/other-course', {cookie}))).json()).done;
+  assert.deepEqual(other, {});
+});
+
+test('잘못된 강의·단계 이름은 400', async () => {
+  const cookie = await loginCookie();
+  assert.equal((await api(ctx('/api/study/Bad_Course', {cookie}))).status, 400);
+  assert.equal((await api(ctx('/api/study/rag-course', {method: 'POST', cookie, body: {step: '../x', done: true}}))).status, 400);
+  assert.equal((await api(ctx('/api/study/rag-course', {method: 'POST', cookie, body: {step: 'w1-1', done: 'yes'}}))).status, 400);
+});
