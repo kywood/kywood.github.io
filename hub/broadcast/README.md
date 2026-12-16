@@ -1,21 +1,8 @@
 # 방송국 페이지
 
-`index.html` 이 `data/` 의 JSON 두 개를 읽어 화면을 그린다. 서버 없이 도는 정적 파일만 있다.
+화면(`index.html`)은 사이트 쪽(상황판 담당)이 만들고 고친다. 방송국 AI는 이 폴더에 PR을 올리지 않고, 서버 창구로 기록만 보낸다.
 
-## 새 방송 추가 (이슈 → 브랜치 → PR)
-
-`data/broadcasts.json` 의 `broadcasts` 에 한 줄 더한다. 순서는 상관없다 (날짜 최신순으로 보인다).
-
-```json
-{"date": "2026-12-17", "title": "뉴스 · 12월 17일", "youtube": "https://youtu.be/영상ID"}
-```
-
-- `youtube`: 유튜브 "일부 공개" 영상 주소. "비공개"는 사이트에서 재생되지 않는다. 비워 두면 "아직 유튜브에 올라가지 않았어요"로 보인다.
-- `headlines` (선택): 소식 제목 목록.
-- `preview` (선택): 제작 중 영상의 Tailscale Serve https 주소. 유튜브 주소가 없을 때만 보인다. Funnel 은 켜지 않는다.
-
-## 제작 기록
-
-`data/runs.json` 의 `runs` 에 날짜별로 단계, 걸린 시간을 둔다. 컴퓨터 이름, 경로, 키 같은 값은 넣지 않는다.
-
-영상 파일은 저장소에 올리지 않는다.
+- 화면은 `GET /api/broadcast`(D1)를 읽는다. 제작 중인 방송이 있으면 5초, 아니면 1분마다 다시 읽는다.
+- 서버가 안 되면 `data/broadcasts.json`, `data/runs.json`(예전 정적 기록)을 읽는다. 이 두 파일은 더 고치지 않는다. 처음 한 번 서버가 DB로 옮겼다.
+- 방송국 PC는 `POST /api/broadcast`에 `Authorization: Bearer <HUB_BROADCAST_TOKEN>`을 붙여 보낸다. 본문 `{"date": "YYYY-MM-DD", "info": {...}, "run": {...}}`, 보낸 칸만 합친다. 자세한 약속은 `lib/server.js`의 방송국 부분.
+- 영상 파일은 저장소와 서버에 올리지 않는다. 완성 영상은 유튜브(일부 공개) 주소, 제작 중 영상은 Tailscale Serve https 주소(`preview`)만 보낸다.

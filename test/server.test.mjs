@@ -275,3 +275,104 @@ test('Claude 요청 본문이 객체가 아니면 400', async () => {
   const r = await api(ctx('/api/claude', {method: 'POST', body: 'null', cookie: c}));
   assert.equal(r.status, 400);
 });
+
+// ---------- 방송국 ----------
+const BTOKEN = 'bc-token-xyz';
+const bpost = (body, token = BTOKEN, extra = {}) => api(ctx('/api/broadcast', {method: 'POST', body, headers: token ? {authorization: 'Bearer ' + token} : {}, ...extra}));
+const bget = async () => { const r = await api(ctx('/api/broadcast')); assert.equal(r.status, 200); return r.json(); };
+const BINFO = {title: '뉴스 · 12월 17일', youtube: '', preview: '', headlines: ['첫 소식']};
+const BRUN = {status: 'running', started: '2026-12-17T22:50:16', stages: [{key: 'anchor', label: '앵커', state: 'running', seconds: 0}]};
+const withStatic = (b, r) => {
+  STATIC['/hub/broadcast/data/broadcasts.json'] = JSON.stringify({broadcasts: b});
+  STATIC['/hub/broadcast/data/runs.json'] = JSON.stringify({runs: r});
+};
+beforeEach(() => { delete STATIC['/hub/broadcast/data/broadcasts.json']; delete STATIC['/hub/broadcast/data/runs.json']; env.HUB_BROADCAST_TOKEN = BTOKEN; });
+
+test('방송 보내기는 열쇠가 없거나 틀리면 401', async () => {
+  assert.equal((await bpost({date: '2026-12-17', info: BINFO}, null)).status, 401);
+  assert.equal((await bpost({date: '2026-12-17', info: BINFO}, 'wrong')).status, 401);
+});
+
+test('서버에 방송 열쇠가 없으면 보내기는 503 hub_setup', async () => {
+  delete env.HUB_BROADCAST_TOKEN;
+  const r = await bpost({date: '2026-12-17', info: BINFO});
+  assert.equal(r.status, 503); assert.equal(await errType(r), 'hub_setup');
+});
+
+test('기기 암호 쿠키로는 방송을 보낼 수 없다', async () => {
+  const c = await loginCookie();
+  assert.equal((await bpost({date: '2026-12-17', info: BINFO}, null, {cookie: c})).status, 401);
+});
+
+test('방송 읽기는 암호 없이 열리고, 보낸 것을 JSON 두 개와 같은 모양으로 준다', async () => {
+  assert.equal((await bpost({date: '2026-12-17', info: BINFO, run: BRUN})).status, 200);
+  const d = await bget();
+  assert.deepEqual(d.broadcasts, [{date: '2026-12-17', ...BINFO}]);
+  assert.deepEqual(d.runs, {'2026-12-17': BRUN});
+});
+
+test('같은 날짜로 다시 보내면 보낸 칸만 덮어쓴다', async () => {
+  await bpost({date: '2026-12-17', info: BINFO, run: BRUN});
+  await bpost({date: '2026-12-17', run: {status: 'done', total_seconds: 2000}});
+  await bpost({date: '2026-12-17', info: {youtube: 'https://youtu.be/xrpx6Z4Ub64'}});
+  const d = await bget();
+  assert.equal(d.broadcasts[0].title, BINFO.title);
+  assert.equal(d.broadcasts[0].youtube, 'https://youtu.be/xrpx6Z4Ub64');
+  assert.equal(d.runs['2026-12-17'].status, 'done');
+  assert.equal(d.runs['2026-12-17'].total_seconds, 2000);
+  assert.equal(d.runs['2026-12-17'].started, BRUN.started);
+});
+
+test('제작 기록만 있고 방송 정보가 없는 날은 목록에 안 나오고 runs에만 있다', async () => {
+  await bpost({date: '2026-12-18', run: BRUN});
+  const d = await bget();
+  assert.deepEqual(d.broadcasts, []);
+  assert.ok(d.runs['2026-12-18']);
+});
+
+test('방송 목록은 날짜 최신이 앞', async () => {
+  await bpost({date: '2026-12-15', info: BINFO});
+  await bpost({date: '2026-12-17', info: BINFO});
+  await bpost({date: '2026-12-16', info: BINFO});
+  assert.deepEqual((await bget()).broadcasts.map((b) => b.date), ['2026-12-17', '2026-12-16', '2026-12-15']);
+});
+
+test('처음 한 번 저장소의 정적 방송 기록을 DB로 옮긴다', async () => {
+  withStatic([{date: '2026-12-16', title: '옛 방송', youtube: 'https://youtu.be/xrpx6Z4Ub64'}], {'2026-12-16': {status: 'done', total_seconds: 2086}});
+  const d = await bget();
+  assert.equal(d.broadcasts[0].title, '옛 방송');
+  assert.equal(d.runs['2026-12-16'].total_seconds, 2086);
+  // 정적 파일이 사라져도 DB에 남는다
+  withStatic([], {});
+  assert.equal((await bget()).broadcasts.length, 1);
+});
+
+test('방송국이 먼저 보내도 옛 기록이 같이 옮겨진다', async () => {
+  withStatic([{date: '2026-12-16', title: '옛 방송'}], {});
+  await bpost({date: '2026-12-17', info: BINFO});
+  assert.deepEqual((await bget()).broadcasts.map((b) => b.date), ['2026-12-17', '2026-12-16']);
+});
+
+test('잘못된 날짜·영상 주소·본문은 받지 않는다', async () => {
+  for (const bad of [
+    {info: BINFO}, {date: '17일', info: BINFO}, {date: '2026-12-17'}, {date: '2026-12-17', info: 'x'}, {date: '2026-12-17', run: [1]},
+    {date: '2026-12-17', info: {youtube: 'javascript:alert(1)'}}, {date: '2026-12-17', info: {youtube: 'https://evil.com/youtu.be/x'}},
+    {date: '2026-12-17', info: {preview: 'http://pc.tail1.ts.net/v'}}, {date: '2026-12-17', info: {preview: 'https://evil.com/?a.ts.net'}},
+    {date: '2026-12-17', info: {headlines: 'x'}}
+  ]) assert.equal((await bpost(bad)).status, 400, JSON.stringify(bad));
+  assert.equal((await bpost('not json')).status, 400);
+  for (const ok of [
+    {date: '2026-12-17-2', info: {youtube: 'https://www.youtube.com/watch?v=xrpx6Z4Ub64', preview: 'https://pc.tail1a2b.ts.net/video?id=a'}},
+    {date: '2026-12-17', info: {youtube: '', preview: ''}}
+  ]) assert.equal((await bpost(ok)).status, 200, JSON.stringify(ok));
+});
+
+test('1MB가 넘는 방송 본문은 받지 않는다', async () => {
+  assert.equal((await bpost({date: '2026-12-17', run: {log: 'x'.repeat(1.1e6)}})).status, 400);
+});
+
+test('DB가 없으면 방송 창구는 503', async () => {
+  delete env.DB;
+  assert.equal((await api(ctx('/api/broadcast'))).status, 503);
+  assert.equal((await bpost({date: '2026-12-17', info: BINFO})).status, 503);
+});
