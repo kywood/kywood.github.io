@@ -4,109 +4,140 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#2347e6">
-<title>방송국 · 개발 상황판</title>
+<meta name="theme-color" content="#12306b">
+<title>뉴스 · 방송국</title>
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0e1424);--zone:light-dark(#f2f4fa,#161e33);--ink:light-dark(#121a2e,#e6eaf5);--muted:light-dark(#5b6478,#98a2ba);
-  --line:light-dark(#e1e5ef,#263052);--brand:light-dark(#2347e6,#6d8cff);
-  --s-todo:light-dark(#2f5be8,#5a7cf5);--s-wait:light-dark(#e09b1a,#c98a12);--s-check:light-dark(#8a4fd8,#a27ae8);--s-done:light-dark(#1e9a5a,#2fae6b);
-  --t-wait:light-dark(#8a5a00,#e8b34a);--bad:light-dark(#c62a4b,#ff7a93)}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard Variable",Pretendard,system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom);word-break:keep-all;overflow-wrap:anywhere}
-a{color:var(--brand)}
-:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
-.wrap{max-width:820px;margin:0 auto;padding-inline:max(16px,4vw)}
-header{border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top);position:sticky;top:0;background:var(--bg);z-index:5}
-.bar{display:flex;align-items:center;gap:10px;min-height:60px;flex-wrap:wrap}
-.mark{color:inherit;text-decoration:none;display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.01em;margin-right:auto;white-space:nowrap}
-nav{display:flex;gap:2px;overflow-x:auto}
-nav a{color:var(--muted);text-decoration:none;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;font-weight:600;border-radius:8px;white-space:nowrap}
-nav a:hover{color:var(--ink)}
-nav a[aria-current=page]{color:var(--ink);background:var(--zone)}
-@media(max-width:640px){nav{order:9;flex-basis:100%;margin:-4px 0 6px;scrollbar-width:none}nav a{flex:none;padding:0 11px}}
-main{padding:20px 0 60px}
-h1{font-size:22px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
-.sub{color:var(--muted);margin:0 0 20px;font-size:15px}
-.ep{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 18px}
-.ep-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 12px}
-.ep-h h2{font-size:19px;font-weight:800;margin:0;letter-spacing:-.01em}
-.ep-h time{color:var(--muted);font-size:14px;font-feature-settings:"tnum"}
-.tag{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--zone);color:var(--muted)}
-.tag.live{color:var(--t-wait)}
-.tag.done{color:var(--s-done)}
-.screen{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
-.screen iframe,.screen video{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-.none{min-height:120px;border-radius:10px;background:var(--zone);display:grid;place-items:center;text-align:center;color:var(--muted);font-size:15px;padding:16px}
-.note{font-size:13px;color:var(--muted);margin:6px 0 0}
-.lines{margin:14px 0 0;padding-left:1.4em}
-.lines li{margin:2px 0}
-details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
-summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center;gap:8px}
-summary span{color:var(--muted);font-weight:600;font-size:14px}
-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:15px}
-th{font-size:13px;font-weight:600;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
-td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-.r{text-align:right;white-space:nowrap;font-feature-settings:"tnum"}
-td .eng{display:block;font-size:13px;color:var(--muted)}
-.st{display:inline-block;width:1.3em;text-align:center}
-tr.done .st{color:var(--s-done)} tr.running .st{color:var(--t-wait)} tr.failed .st{color:var(--bad)} tr.pending td{color:var(--muted)}
-.sum{display:flex;flex-wrap:wrap;gap:4px 18px;margin:10px 0 0;font-size:14px;color:var(--muted)}
-.sum b{color:var(--ink);font-weight:700}
-.empty,.err{padding:30px 0;color:var(--muted)}
-.err{color:var(--bad)}
+  /* 이 PC 의 제작 진행 화면과 같은 모양. 어두운 화면이 원래 색이고, 밝은 화면은 같은 색 체계로 맞춘다 */
+  :root{color-scheme:light dark;
+    --navy:#12306b; --yellow:#f2c230; --red:#d0263a; --green:#3fae6a;
+    --bg:light-dark(#eef1f6,#0b1d44); --ink:light-dark(#0b1d44,#eef1f6);
+    --muted:light-dark(#55658a,#8fa0c4); --line:light-dark(#cbd4e6,#233f7d);
+    --panel:light-dark(#ffffff,#12306b); --accent:light-dark(#12306b,#f2c230);
+    --ok:light-dark(#1e8a52,#3fae6a); --bad:light-dark(#c01f33,#ff6b7d)}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+       font-variant-numeric:tabular-nums;line-height:1.5;padding-bottom:env(safe-area-inset-bottom)}
+  a{color:inherit}
+  /* 하단 자막 띠 모양의 머리줄 */
+  .bar{display:flex;align-items:stretch;min-height:88px;border-bottom:4px solid var(--yellow);color:#eef1f6;
+       padding-top:env(safe-area-inset-top);background:var(--navy)}
+  .bar .brand{background:var(--yellow);color:var(--navy);font-weight:900;font-size:30px;text-decoration:none;
+       padding:0 52px 0 32px;display:flex;align-items:center;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%);
+       white-space:nowrap}
+  .bar .now{flex:1;background:var(--navy);display:flex;align-items:center;gap:20px;padding:0 28px}
+  .now .what{font-size:26px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .now .what small{display:block;font-size:14px;font-weight:500;color:#8fa0c4}
+  .onair{margin-left:auto;display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;white-space:nowrap;
+         border:2px solid currentColor;padding:4px 12px;border-radius:3px}
+  .onair i{width:10px;height:10px;border-radius:50%;background:currentColor}
+  .st-running .onair{color:#ff5a6c} .st-running .onair i{animation:blink 1.2s steps(2,start) infinite}
+  .st-done .onair{color:var(--green)} .st-failed .onair,.st-stale .onair{color:#8fa0c4}
+  @keyframes blink{to{visibility:hidden}}
+  @media (prefers-reduced-motion:reduce){.onair i{animation:none!important}}
+
+  main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:28px;
+       padding:28px;max-width:1400px;margin:0 auto}
+  @media (max-width:900px){main{grid-template-columns:1fr}.bar{flex-wrap:wrap}.bar .brand{font-size:22px;padding:10px 40px 10px 18px}
+    .bar .now{padding:10px 16px;flex-basis:100%;gap:12px}.now .what{font-size:20px;white-space:normal}}
+  @media (max-width:520px){main{padding:18px 14px;gap:20px}#player{padding:18px 14px 0!important}td{padding:10px 6px}}
+  h2{font-size:15px;font-weight:700;color:var(--accent);margin:0 0 10px}
+
+  /* 큐시트 */
+  table{width:100%;border-collapse:collapse}
+  th{font-size:13px;font-weight:600;color:var(--muted);text-align:left;padding:6px 10px;border-bottom:2px solid var(--line)}
+  td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  td.n{width:2.2em;color:var(--muted)}
+  td.t{text-align:right;white-space:nowrap}
+  th.t{text-align:right}
+  .stage{font-size:18px;font-weight:700}
+  .comp{font-size:13px;color:var(--muted)}
+  tr.running{background:var(--panel);box-shadow:inset 6px 0 0 var(--yellow)}
+  tr.pending .stage{color:var(--muted)}
+  tr.failed .stage{color:var(--bad)}
+  tr.done .mark{color:var(--ok)}
+  .mark{display:inline-block;width:1.4em}
+  .est{color:var(--muted)}
+  .scenes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .scenes span{font-size:13px;padding:3px 9px;border:1px solid var(--line);border-radius:3px;color:var(--muted)}
+  .scenes span.ok{background:var(--yellow);border-color:var(--yellow);color:var(--navy);font-weight:700}
+
+  /* 오른쪽: 시간과 목록 */
+  .clock{background:var(--panel);padding:22px 24px;border-top:4px solid var(--yellow)}
+  .clock .big{font-size:56px;font-weight:900;line-height:1.1}
+  .clock p{margin:6px 0 0;color:var(--muted);font-size:14px}
+  .clock dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:16px 0 0;font-size:15px}
+  .clock dt{color:var(--muted)} .clock dd{margin:0}
+  #player{max-width:1400px;margin:0 auto;padding:28px 28px 0}
+  #player:empty{display:none}
+  #player h2{font-size:22px}
+  .screen{position:relative;aspect-ratio:16/9;max-height:70vh;background:#000;border:3px solid var(--yellow)}
+  .screen iframe,.screen video{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+  #player p{margin:8px 0 0;color:var(--muted);font-size:14px}
+  .runs{margin-top:24px}
+  select{width:100%;font:inherit;font-size:15px;padding:8px;background:var(--bg);color:var(--ink);
+         border:2px solid var(--line);border-radius:3px}
+  :focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+  .news{margin:0;padding-left:1.4em;font-size:15px}
+  .news li{padding:3px 0}
+  .empty{padding:40px 28px;color:var(--muted)}
 </style>
 </head>
-<body>
-<header>
-  <div class="wrap bar">
-    <a class="mark" href="../#home" aria-label="개발 상황판 첫 화면"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="8" width="5" height="6" rx="1.5" fill="var(--s-todo)"/><rect x="6.5" y="8" width="5" height="6" fill="var(--s-wait)"/><rect x="12" y="8" width="4" height="6" fill="var(--s-check)"/><rect x="16.5" y="8" width="4.5" height="6" rx="1.5" fill="var(--s-done)"/></svg>개발 상황판</a>
-    <nav>
-      <a href="../#home">흐름</a>
-      <a href="../#todo">이슈</a>
-      <a href="../#project">프로젝트</a>
-      <a href="../daily/">일일 보고</a>
-      <a href="../papers/">논문 분석</a>
-      <a href="./" aria-current="page">방송국</a>
-      <a href="../#links">링크</a>
-      <a href="../#settings">설정</a>
-    </nav>
+<body class="st-done">
+<header class="bar">
+  <a class="brand" href="../" aria-label="개발 상황판으로">뉴스 방송국</a>
+  <div class="now">
+    <div class="what" id="what">불러오는 중<small id="whatsub">&nbsp;</small></div>
+    <div class="onair" id="onair"><i></i><span id="onairText">–</span></div>
   </div>
 </header>
-<main class="wrap">
-  <h1>방송국</h1>
-  <p class="sub">매일 아침 7시 "뉴스" 방송 목록과 회차별 제작 기록이에요.</p>
-  <div id="list"><p class="empty">불러오는 중…</p></div>
+<div id="player"></div>
+<main id="main">
+  <section>
+    <h2>제작 순서</h2>
+    <table>
+      <thead><tr><th></th><th>단계</th><th class="t">걸린 시간</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+  <aside>
+    <div class="clock">
+      <h2 id="clockTitle">총 제작 시간</h2>
+      <div class="big" id="left">–</div>
+      <p id="leftNote"></p>
+      <dl>
+        <dt>방송일</dt><dd id="date">–</dd>
+        <dt>영상 길이</dt><dd id="vlen">–</dd>
+        <dt>제작 시작</dt><dd id="started">–</dd>
+        <dt>유튜브</dt><dd id="yt">–</dd>
+      </dl>
+    </div>
+    <div class="runs">
+      <h2><label for="runSel">다른 방송 보기</label></h2>
+      <select id="runSel"></select>
+    </div>
+    <div class="runs">
+      <h2>이번 회 소식</h2>
+      <ol class="news" id="news"></ol>
+    </div>
+  </aside>
 </main>
 <script>
-const STATE = {done: "✓", running: "▶", failed: "✕", pending: "·"};
-const STATUS = {done: ["제작 완료", "done"], running: ["제작 중", "live"], failed: ["제작 실패", ""], stale: ["중단됨", ""]};
-const SCENE = {greeting: "첫인사", briefing: "앵커 브리핑", closing: "끝인사"};
+const $ = id => document.getElementById(id);
+const fmt = s => {
+  if (s == null) return "–";
+  s = Math.max(0, Math.round(s));
+  const m = Math.floor(s / 60), r = s % 60;
+  return m ? `${m}분 ${String(r).padStart(2, "0")}초` : `${r}초`;
+};
+const when = iso => iso ? iso.replace("T", " ").slice(0, 16) : "–";
+const STATUS = {running: "제작 중", done: "완성", failed: "실패", stale: "멈춤"};
+const SCENE = {greeting: "첫인사", briefing: "브리핑", closing: "끝인사"};
+const sceneName = k => { const m = /^item(\d+)$/.exec(k); return m ? `소식${+m[1] + 1}` : (SCENE[k] || k); };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+let list = [], runs = {};
 
-function el(tag, attrs = {}, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === "class") e.className = v; else e.setAttribute(k, v);
-  }
-  for (const k of kids) if (k != null) e.append(k);
-  return e;
-}
-function dur(sec) {
-  if (sec == null) return "–";
-  sec = Math.round(sec);
-  if (sec < 60) return sec + "초";
-  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
-  return h ? `${h}시간 ${m}분` : (s ? `${m}분 ${s}초` : `${m}분`);
-}
-function when(iso) {
-  if (!iso) return "";
-  const [d, t] = iso.split("T");
-  const [, mo, da] = d.split("-");
-  return `${+mo}월 ${+da}일 ${(t || "").slice(0, 5)}`;
-}
 // 유튜브 주소에서 영상 ID 만 뽑는다 (watch?v=, youtu.be/, shorts/, live/, embed/)
 function ytId(url) {
   try {
@@ -114,84 +145,79 @@ function ytId(url) {
     const host = u.hostname.replace(/^www\.|^m\./, "");
     let id = null;
     if (host === "youtu.be") id = u.pathname.slice(1);
-    else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    else if (host === "youtube.com" || host === "youtube-nocookie.com")
       id = u.searchParams.get("v") || (u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/) || [])[1];
-    }
     return id && /^[\w-]{11}$/.test(id) ? id : null;
   } catch { return null; }
 }
-function screen(b) {
+
+function player(b) {
   const id = b.youtube && ytId(b.youtube);
-  if (id) {
-    return el("div", {class: "screen"}, el("iframe", {
-      src: `https://www.youtube-nocookie.com/embed/${id}?rel=0`, title: b.title, loading: "lazy",
-      allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",
-      referrerpolicy: "strict-origin-when-cross-origin", allowfullscreen: ""}));
-  }
-  // 제작 중 미리보기: Tailscale Serve 의 https 주소만 받는다
-  if (b.preview && /^https:\/\//.test(b.preview)) {
-    const box = el("div");
-    box.append(el("div", {class: "screen"}, el("video", {src: b.preview, controls: "", preload: "metadata", playsinline: ""})),
-      el("p", {class: "note"}, "제작 중인 미리보기예요. 같은 Tailscale 망에 연결된 기기에서만 재생돼요."));
-    return box;
-  }
-  return el("div", {class: "none"}, b.youtube ? "유튜브 주소를 읽지 못했어요" : "아직 유튜브에 올라가지 않았어요");
+  if (id) return `<h2>완성된 영상</h2><div class="screen"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0"
+    title="${esc(b.title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"></iframe></div>`;
+  // 제작 중 미리보기: Tailscale Serve 의 https 주소만
+  if (b.preview && /^https:\/\//.test(b.preview)) return `<h2>제작 중 미리보기</h2><div class="screen">
+    <video controls preload="metadata" playsinline src="${esc(b.preview)}"></video></div>
+    <p>같은 Tailscale 망에 연결된 기기에서만 재생돼요.</p>`;
+  return "";
 }
-function sceneName(k) {
-  const m = /^item(\d+)$/.exec(k);
-  return m ? `소식 ${+m[1] + 1}` : (SCENE[k] || k);
+
+function render(b) {
+  const v = runs[b.date] || {status: "done", stages: [], scenes: {}};
+  document.body.className = "st-" + v.status;
+  $("onairText").textContent = b.youtube && v.status === "done" ? "방송" : (STATUS[v.status] || v.status);
+  $("what").firstChild.textContent = b.title;
+  const cur = v.stages.find(s => s.state === "running");
+  $("whatsub").textContent = cur ? `${cur.label} 만드는 중 · ${when(v.updated)} 기준 기록` : b.date.replaceAll("-", ".");
+  const spoken = Object.keys(v.scenes || {});
+  $("rows").innerHTML = v.stages.map(s => {
+    const mark = {done: "✓", running: "▶", failed: "✕", pending: ""}[s.state];
+    const time = s.state === "pending" ? "" : s.seconds != null ? fmt(s.seconds) : "진행 중";
+    let extra = "";
+    if (s.key === "anchor" && spoken.length)
+      extra = `<div class="scenes">` + spoken.map(n =>
+        `<span class="${s.state === "done" ? "ok" : ""}">${esc(sceneName(n))} ${Math.round(v.scenes[n])}초</span>`).join("") + `</div>`;
+    return `<tr class="${s.state}"><td class="n"><span class="mark">${mark}</span></td>
+      <td><div class="stage">${esc(s.label)}</div>${s.engine ? `<div class="comp">${esc(s.engine)}</div>` : ""}${extra}</td>
+      <td class="t">${time}</td></tr>`;
+  }).join("") || `<tr><td></td><td class="est">제작 기록이 없어요</td><td></td></tr>`;
+  $("clockTitle").textContent = v.status === "running" ? "지금까지 걸린 시간" : "총 제작 시간";
+  $("left").textContent = fmt(v.total_seconds);
+  $("leftNote").textContent = v.status === "running" ? `${when(v.updated)}에 저장한 기록이에요.` : v.status === "done" ? "실측" : "";
+  $("date").textContent = b.date.replaceAll("-", ".");
+  $("vlen").textContent = fmt(v.video_sec);
+  $("started").textContent = when(v.started);
+  $("yt").textContent = !b.youtube ? "올리기 전" : ytId(b.youtube) ? "일부 공개로 올림" : "주소를 읽지 못했어요";
+  $("news").innerHTML = (b.headlines || []).map(h => `<li>${esc(h)}</li>`).join("");
+  $("news").parentElement.hidden = !(b.headlines || []).length;
+  $("player").innerHTML = player(b);
 }
-function record(run) {
-  const [label] = STATUS[run.status] || [run.status];
-  const det = el("details");
-  det.append(el("summary", {}, "제작 기록", el("span", {}, `${label} · ${dur(run.total_seconds)}`)));
-  const body = el("tbody");
-  for (const s of run.stages) {
-    const name = el("td", {}, s.label);
-    if (s.engine) name.append(el("span", {class: "eng"}, s.engine));
-    const t = s.state === "pending" ? "" : s.state === "running" && s.seconds == null ? "진행 중" : dur(s.seconds);
-    body.append(el("tr", {class: s.state}, el("td", {}, el("span", {class: "st", "aria-label": s.state}, STATE[s.state] || "")), name, el("td", {class: "r"}, t)));
-  }
-  det.append(el("table", {}, el("thead", {}, el("tr", {}, el("th"), el("th", {}, "단계"), el("th", {class: "r"}, "걸린 시간"))), body));
-  const sum = el("div", {class: "sum"});
-  sum.append(el("div", {}, "시작 ", el("b", {}, when(run.started))));
-  if (run.video_sec) sum.append(el("div", {}, "영상 길이 ", el("b", {}, dur(run.video_sec))));
-  const scenes = Object.entries(run.scenes || {});
-  if (scenes.length) sum.append(el("div", {}, "말하는 장면 ", el("b", {}, scenes.length + "개")));
-  if (run.status === "running") sum.append(el("div", {}, el("b", {}, when(run.updated)), " 기준 기록"));
-  det.append(sum);
-  return det;
+
+function show() {
+  const b = list.find(x => x.date === location.hash.slice(1)) || list[0];
+  $("runSel").value = b.date;
+  render(b);
 }
-function card(b, run) {
-  const head = el("div", {class: "ep-h"}, el("h2", {}, b.title), el("time", {datetime: b.date}, b.date.replaceAll("-", ".")));
-  if (run && STATUS[run.status] && !b.youtube) {
-    const [label, cls] = STATUS[run.status];
-    head.append(el("span", {class: "tag " + cls}, label));
-  } else if (b.youtube) head.append(el("span", {class: "tag done"}, "방송"));
-  const art = el("article", {class: "ep"}, head, screen(b));
-  if (b.headlines && b.headlines.length) {
-    const ol = el("ol", {class: "lines"});
-    for (const h of b.headlines) ol.append(el("li", {}, h));
-    art.append(ol);
-  }
-  if (run) art.append(record(run));
-  return art;
-}
+
 async function getJSON(path) {
   const r = await fetch(path, {cache: "no-cache"});
   if (!r.ok) throw new Error(path + " " + r.status);
   return r.json();
 }
 (async () => {
-  const list = document.getElementById("list");
   try {
     const [bc, rs] = await Promise.all([getJSON("./data/broadcasts.json"), getJSON("./data/runs.json").catch(() => ({runs: {}}))]);
-    const items = (bc.broadcasts || []).slice().sort((a, b) => b.date.localeCompare(a.date));
-    list.replaceChildren();
-    if (!items.length) { list.append(el("p", {class: "empty"}, "아직 올라온 방송이 없어요.")); return; }
-    for (const b of items) list.append(card(b, (rs.runs || {})[b.date]));
+    list = (bc.broadcasts || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+    runs = rs.runs || {};
+    if (!list.length) { $("main").innerHTML = `<p class="empty">아직 올라온 방송이 없어요.</p>`; $("what").firstChild.textContent = "방송 없음"; return; }
+    $("runSel").innerHTML = list.map(b => `<option value="${esc(b.date)}">${esc(b.date.replaceAll("-", "."))} · ${esc(b.title)}</option>`).join("");
+    $("runSel").addEventListener("change", e => { location.hash = e.target.value; });
+    addEventListener("hashchange", show);
+    show();
   } catch (e) {
-    list.replaceChildren(el("p", {class: "err"}, "방송 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요."));
+    $("what").firstChild.textContent = "방송 목록을 불러오지 못했어요";
+    $("whatsub").textContent = "잠시 뒤 다시 열어 주세요.";
   }
 })();
 </script>
