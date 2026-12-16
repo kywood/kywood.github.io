@@ -8,6 +8,12 @@
  */
 (function () {
   'use strict';
+  // 옛 주소(kywood.github.io/hub/…)는 Cloudflare로 옮긴 새 주소로 넘긴다. 상황판 아래 모든 페이지(논문 페이지 포함)가 이 파일을 불러서 여기 한 곳에 둔다.
+  // 루트 개발자 페이지와 app-ads.txt는 이 파일을 쓰지 않으니 그대로다.
+  if (location.hostname === 'kywood.github.io' && /^\/hub\//.test(location.pathname)) {
+    location.replace('https://wood-hub.pages.dev' + location.pathname + location.search + location.hash);
+    return;
+  }
   if (window.hubBot) return;
 
   var SCRIPT = document.currentScript;
