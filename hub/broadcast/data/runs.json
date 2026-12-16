@@ -1,0 +1,127 @@
+{
+  "runs": {
+    "2026-12-15": {
+      "status": "done",
+      "started": "2026-12-16T01:08:10",
+      "updated": "2026-12-16T01:08:10",
+      "total_seconds": 1810,
+      "video_sec": 122.8,
+      "scenes": {
+        "greeting": 7.7,
+        "item0": 15.9,
+        "item1": 16.2,
+        "item2": 12.1,
+        "item3": 14.3,
+        "briefing": 25.0,
+        "closing": 8.8
+      },
+      "stages": [
+        {
+          "key": "script",
+          "label": "원고",
+          "state": "done",
+          "seconds": 0.0,
+          "engine": ""
+        },
+        {
+          "key": "tts",
+          "label": "목소리",
+          "state": "done",
+          "seconds": 0.0,
+          "engine": "기본 합성 목소리"
+        },
+        {
+          "key": "overlay",
+          "label": "그래픽",
+          "state": "done",
+          "seconds": 6.7,
+          "engine": ""
+        },
+        {
+          "key": "anchor",
+          "label": "앵커",
+          "state": "done",
+          "seconds": 1645.6,
+          "engine": "얼굴 움직임 + 입 모양 합성"
+        },
+        {
+          "key": "music",
+          "label": "음악",
+          "state": "done",
+          "seconds": 0.1,
+          "engine": ""
+        },
+        {
+          "key": "mix",
+          "label": "소리 합치기",
+          "state": "done",
+          "seconds": 0.2,
+          "engine": ""
+        },
+        {
+          "key": "compose",
+          "label": "영상 합성",
+          "state": "done",
+          "seconds": 157.4,
+          "engine": ""
+        }
+      ]
+    },
+    "2026-12-16": {
+      "status": "running",
+      "started": "2026-12-16T22:50:16",
+      "updated": "2026-12-16T22:54:17",
+      "total_seconds": 240,
+      "video_sec": null,
+      "scenes": {
+        "greeting": 5.4,
+        "item0": 15.7,
+        "item1": 14.3,
+        "item2": 12.5,
+        "item3": 11.6,
+        "item4": 13.5
+      },
+      "stages": [
+        {
+          "key": "script",
+          "label": "원고",
+          "state": "done",
+          "seconds": 0.1,
+          "engine": ""
+        },
+        {
+          "key": "tts",
+          "label": "목소리",
+          "state": "running",
+          "seconds": 240.0,
+          "engine": "복제 목소리"
+        },
+        {
+          "key": "overlay",
+          "label": "그래픽",
+          "state": "pending"
+        },
+        {
+          "key": "anchor",
+          "label": "앵커",
+          "state": "pending"
+        },
+        {
+          "key": "music",
+          "label": "음악",
+          "state": "pending"
+        },
+        {
+          "key": "mix",
+          "label": "소리 합치기",
+          "state": "pending"
+        },
+        {
+          "key": "compose",
+          "label": "영상 합성",
+          "state": "pending"
+        }
+      ]
+    }
+  }
+}
