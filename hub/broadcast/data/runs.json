@@ -68,11 +68,11 @@
       ]
     },
     "2026-12-16": {
-      "status": "running",
+      "status": "done",
       "started": "2026-12-16T22:50:16",
-      "updated": "2026-12-16T23:14:17",
-      "total_seconds": 336,
-      "video_sec": null,
+      "updated": "2026-12-16T23:25:04",
+      "total_seconds": 2086,
+      "video_sec": 126.8,
       "scenes": {
         "greeting": 5.4,
         "item0": 15.7,
@@ -108,22 +108,30 @@
         {
           "key": "anchor",
           "label": "앵커",
-          "state": "running"
+          "state": "done",
+          "seconds": 1581.5,
+          "engine": "얼굴 움직임 + 입 모양 합성"
         },
         {
           "key": "music",
           "label": "음악",
-          "state": "pending"
+          "state": "done",
+          "seconds": 0.1,
+          "engine": ""
         },
         {
           "key": "mix",
           "label": "소리 합치기",
-          "state": "pending"
+          "state": "done",
+          "seconds": 0.3,
+          "engine": ""
         },
         {
           "key": "compose",
           "label": "영상 합성",
-          "state": "pending"
+          "state": "done",
+          "seconds": 168.2,
+          "engine": ""
         }
       ]
     }
