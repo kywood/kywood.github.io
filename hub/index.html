@@ -233,6 +233,7 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
       <a href="#home">흐름</a>
       <a href="#todo">이슈</a>
       <a href="#project">프로젝트</a>
+      <a href="#tasks">할 일</a>
       <a href="./daily/">일일 보고</a>
       <a href="./papers/">논문 분석</a>
       <a href="./study/">공부</a>
@@ -309,6 +310,8 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
     <p class="sub" id="p-sub"></p>
     <div id="p-body"></div>
   </section>
+
+  <section id="v-tasks" class="hidden" aria-live="polite"></section>
 
   <section id="v-links" class="hidden">
     <div class="ltools">
@@ -427,7 +430,7 @@ const b64enc = (s) => { const b = new TextEncoder().encode(s); let x = ''; for (
 const b64dec = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), (c) => c.charCodeAt(0)));
 
 // ---------- views ----------
-const VIEWS = ['home', 'todo', 'project', 'links', 'settings'];
+const VIEWS = ['home', 'todo', 'project', 'tasks', 'links', 'settings'];
 function show() {
   const want = (location.hash || '#home').slice(1);
   const setup = !token;
@@ -439,6 +442,7 @@ function show() {
   for (const a of document.querySelectorAll('#nav a')) a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false');
   if (v === 'settings') renderSettings();
   if (v === 'project') renderProject();
+  if (v === 'tasks') (window.hubTasks ? window.hubTasks($('#v-tasks'), {server: SERVER, unlock}) : addEventListener('load', show, {once: true}));
 }
 window.addEventListener('hashchange', show);
 
@@ -1426,6 +1430,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && to
 start();
 }
 </script>
+<script src="tasks.js" defer></script>
 <script src="bot.js" defer></script>
 </body>
 </html>

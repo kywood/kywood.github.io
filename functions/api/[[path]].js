@@ -1,6 +1,7 @@
 import {json, fail, authed, login, logout, locked, claude, github, db, paperList, savePaper, spentToday, limitUsd, kstDay, broadcastData, saveBroadcast, studyProgress, saveStudy} from '../../lib/server.js';
+import {todos} from '../../lib/todos.js';
 
-// /api/* : 서버 일. 논문 목록과 방송국 기록 보기는 암호 없이 열리고, 방송 보내기는 방송국 열쇠, 나머지(공부 진도 포함)는 기기 암호가 필요하다.
+// /api/* : 서버 일. 논문 목록과 방송국 기록 보기는 암호 없이 열리고, 방송 보내기는 방송국 열쇠, 할 일은 할 일 열쇠(읽기는 기기 암호도), 나머지(공부 진도 포함)는 기기 암호가 필요하다.
 export async function onRequest(ctx) {
   const {request: req, env} = ctx;
   const url = new URL(req.url);
@@ -18,6 +19,7 @@ export async function onRequest(ctx) {
       if (req.method === 'GET') return await broadcastData(env, url.origin);
       if (req.method === 'POST') return await saveBroadcast(req, env, url.origin);
     }
+    if (head === 'todos') return await todos(req, env, parts.slice(1));
     if (!(await authed(req, env))) return locked();
     if (head === 'me') return json({ok: true});
     if (head === 'usage') {
