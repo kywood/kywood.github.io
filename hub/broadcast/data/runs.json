@@ -70,8 +70,8 @@
     "2026-12-16": {
       "status": "running",
       "started": "2026-12-16T22:50:16",
-      "updated": "2026-12-16T22:54:17",
-      "total_seconds": 240,
+      "updated": "2026-12-16T23:14:17",
+      "total_seconds": 336,
       "video_sec": null,
       "scenes": {
         "greeting": 5.4,
@@ -79,7 +79,9 @@
         "item1": 14.3,
         "item2": 12.5,
         "item3": 11.6,
-        "item4": 13.5
+        "item4": 13.5,
+        "briefing": 23.3,
+        "closing": 6.5
       },
       "stages": [
         {
@@ -92,19 +94,21 @@
         {
           "key": "tts",
           "label": "목소리",
-          "state": "running",
-          "seconds": 240.0,
+          "state": "done",
+          "seconds": 329.0,
           "engine": "복제 목소리"
         },
         {
           "key": "overlay",
           "label": "그래픽",
-          "state": "pending"
+          "state": "done",
+          "seconds": 7.3,
+          "engine": ""
         },
         {
           "key": "anchor",
           "label": "앵커",
-          "state": "pending"
+          "state": "running"
         },
         {
           "key": "music",
