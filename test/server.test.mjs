@@ -529,3 +529,8 @@ test('version 없이 보내면 응답에도 최신 판 번호가 오고, 판 없
   assert.deepEqual(await (await bpost({date: '2026-12-18', info: {title: '뉴스'}})).json(), {ok: true, version: 1});
   assert.equal((await entry()).version, 1);
 });
+
+test('유튜브 공개 범위 visibility는 public·unlisted만 받는다', async () => {
+  for (const v of ['private', 'PUBLIC', 1]) assert.equal((await bpost({date: '2026-12-18', info: {visibility: v}})).status, 400, String(v));
+  for (const v of ['public', 'unlisted', '']) assert.equal((await bpost({date: '2026-12-18', info: {visibility: v}})).status, 200, v);
+});

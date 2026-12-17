@@ -219,7 +219,7 @@ function render(b) {
   $("date").textContent = b.date.slice(0, 10).replaceAll("-", ".");
   $("vlen").textContent = fmt(v.video_sec);
   $("started").textContent = when(v.started);
-  $("yt").textContent = !b.youtube ? "올리기 전" : ytId(b.youtube) ? "일부 공개로 올림" : "주소를 읽지 못했어요";
+  $("yt").textContent = !b.youtube ? "올리기 전" : ytId(b.youtube) ? ({public: "공개로 올림", unlisted: "일부 공개로 올림"}[b.visibility] || "유튜브에 올림") : "주소를 읽지 못했어요";
   $("news").innerHTML = (b.headlines || []).map(h => `<li>${esc(h)}</li>`).join("");
   $("news").parentElement.hidden = !(b.headlines || []).length;
   // 몇 초마다 다시 그려도 보던 영상이 처음으로 돌아가지 않게, 영상이 바뀔 때만 새로 넣는다
