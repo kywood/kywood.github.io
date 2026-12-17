@@ -1,0 +1,118 @@
+/* 공부 메뉴 공용 (목록 + 강의 페이지). 색·글꼴은 상황판과 같은 값. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e1424);--zone:light-dark(#f2f4fa,#161e33);--ink:light-dark(#121a2e,#e6eaf5);--muted:light-dark(#5b6478,#98a2ba);
+  --line:light-dark(#e1e5ef,#263052);--brand:light-dark(#2347e6,#6d8cff);
+  --s-todo:light-dark(#2f5be8,#5a7cf5);--s-wait:light-dark(#e09b1a,#c98a12);--s-check:light-dark(#8a4fd8,#a27ae8);--s-done:light-dark(#1e9a5a,#2fae6b);
+  --t-wait:light-dark(#8a5a00,#e8b34a);--bad:light-dark(#c62a4b,#ff7a93);
+  --term:#000000;--win:#012456;--term-ink:#eef3ff;--term-dim:#a7adb8;--term-ok:#8ae234}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",Pretendard,system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom);word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--brand)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.wrap{max-width:820px;margin:0 auto;padding-inline:max(16px,4vw)}
+header{border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top);position:sticky;top:0;background:var(--bg);z-index:5}
+.bar{display:flex;align-items:center;gap:10px;min-height:60px;flex-wrap:wrap}
+.mark{color:inherit;text-decoration:none;display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.01em;margin-right:auto;white-space:nowrap}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{color:var(--muted);text-decoration:none;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;font-weight:600;border-radius:8px;white-space:nowrap}
+nav a:hover{color:var(--ink)}
+nav a[aria-current=page]{color:var(--ink);background:var(--zone)}
+@media(max-width:640px){nav{order:9;flex-basis:100%;margin:-4px 0 6px;scrollbar-width:none}nav a{flex:none;padding:0 11px}}
+main{padding:20px 0 90px}
+h1{font-size:26px;font-weight:800;margin:0 0 4px;letter-spacing:-.015em;line-height:1.3}
+h2{font-size:21px;font-weight:800;margin:34px 0 6px;letter-spacing:-.01em;line-height:1.35}
+h3{font-size:17px;font-weight:800;margin:0;line-height:1.4}
+.sub{color:var(--muted);margin:0 0 16px;font-size:15px}
+.back{color:var(--muted);font-size:14px;text-decoration:none;display:inline-block;margin-bottom:10px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.hidden{display:none!important}
+
+/* 기기 안 열림 안내 */
+.sync{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--t-wait);border:1px dashed var(--t-wait);border-radius:10px;padding:8px 12px;margin:0 0 16px}
+.sync span{flex:1}
+
+/* 공부 목록 */
+.card{display:block;position:relative;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:9px;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--brand)}
+.card .n{font-weight:800;font-size:17px}
+.card .o{font-size:14.5px;margin:3px 0 8px}
+.card .m{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.card .m .go{margin-left:auto;color:var(--brand);font-weight:700}
+.mini{display:flex;gap:3px;flex:0 0 112px}
+.mini i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.mini i.d{background:var(--s-done)}.mini i.n{background:var(--s-wait)}
+.empty{color:var(--muted);font-size:14px;padding:12px 0}
+
+/* 주차 지도 */
+.weeks{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:16px 0 6px}
+.wk{border:0;background:none;padding:4px 0;text-align:left;cursor:pointer;color:var(--muted);border-radius:6px}
+.wk i{display:block;height:8px;border-radius:4px;background:var(--line);margin-bottom:5px;overflow:hidden;position:relative}
+.wk i u{position:absolute;inset:0 auto 0 0;background:var(--s-wait);text-decoration:none}
+.wk b{display:block;font-size:13px;font-weight:700}
+.wk span{display:block;font-size:11.5px;line-height:1.35}
+.wk[aria-selected=true]{color:var(--ink)}
+.wk[aria-selected=true] b{color:var(--brand)}
+.wk.done i{background:var(--s-done)}
+.wk.soon{opacity:.6}
+@media(max-width:640px){.wk span{display:none}}
+
+.pc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:var(--muted);background:var(--zone);border-radius:10px;padding:10px 12px;margin:10px 0 0}
+.pc b{color:var(--ink)}
+
+/* 단계: 왼쪽 레일 */
+.steps{list-style:none;margin:16px 0 0;padding:0}
+.step{position:relative;padding:0 0 26px 44px}
+.step::before{content:"";position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:var(--line)}
+.step.ok::before{background:var(--s-done)}
+.step:last-child::before{display:none}
+.chk{position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--muted);cursor:pointer;padding:0}
+.chk::after{content:"";position:absolute;inset:-7px}
+.step.ok .chk{background:var(--s-done);border-color:var(--s-done);color:#fff}
+.step.now .chk{border-color:var(--s-wait);color:var(--t-wait)}
+.step p{margin:4px 0 8px;font-size:15px}
+.once{font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.from{font-size:14px;color:var(--t-wait);font-weight:600;margin-top:10px!important}
+code.k{font-family:"Cascadia Code",Consolas,ui-monospace,monospace;font-size:13.5px;background:var(--zone);padding:1px 5px;border-radius:4px}
+
+/* 터미널 상자: 보라 = Ubuntu, 파랑 = PowerShell */
+.term{position:relative;border:1px solid rgba(255,255,255,.1);background:var(--term);color:var(--term-ink);border-radius:10px;font:14px/1.55 "Cascadia Code",Consolas,ui-monospace,monospace;overflow:hidden}
+.term.win{background:var(--win);--term-dim:#9fb3d9}
+.term::after{content:"Ubuntu";position:absolute;right:12px;bottom:6px;font:600 10.5px "Pretendard Variable",sans-serif;color:var(--term-dim);opacity:.7}
+.term.win::after{content:"PowerShell"}
+.term .cmd{display:flex;gap:10px;align-items:flex-start;padding:11px 12px}
+.term .cmd:last-child{padding-bottom:22px}
+.term .cmd code{flex:1;white-space:pre-wrap;word-break:break-all;font:inherit}
+.term .cmd code::before{content:"wood@PC:~$ ";color:var(--term-ok)}
+.term.win .cmd code::before{content:"PS> ";color:var(--term-dim)}
+.cp{flex:none;font:600 12.5px "Pretendard Variable",sans-serif;color:var(--term-ink);background:rgba(255,255,255,.14);border:0;border-radius:7px;padding:6px 11px;cursor:pointer}
+.cp:hover{background:rgba(255,255,255,.24)}
+.term .out{border-top:1px solid rgba(255,255,255,.13);padding:9px 12px 18px;color:var(--term-dim);white-space:pre-wrap;font-size:13px}
+.term .out em{font-style:normal;color:var(--term-ok)}
+.term .out::before{content:"나와야 하는 결과";display:block;font:700 11.5px "Pretendard Variable",sans-serif;color:var(--term-dim);opacity:.85;margin-bottom:3px}
+.wait{font-size:13px;color:var(--t-wait);margin-top:6px}
+details.stuck{margin-top:8px;font-size:14px;border:1px solid var(--line);border-radius:9px;padding:0 12px}
+details.stuck summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--bad);font-weight:700}
+details.stuck ul{margin:0 0 10px;padding-left:18px}
+details.stuck li{margin-bottom:4px}
+details.stuck code{font-family:Consolas,ui-monospace,monospace;font-size:13px;background:var(--zone);padding:1px 5px;border-radius:4px}
+
+/* 방금 한 것 */
+.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.bx{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.bx b{display:block;font-size:15px}
+.bx small{color:var(--muted);font-size:12.5px}
+.bx .p{display:block;font:12px Consolas,ui-monospace,monospace;color:var(--muted)}
+.link{border-left:4px solid var(--s-check);background:var(--zone);border-radius:0 10px 10px 0;padding:10px 14px;font-size:15px;margin:14px 0}
+.link b{color:var(--s-check)}
+.task{border:2px solid var(--brand);border-radius:12px;padding:14px;margin-top:10px}
+.task p{margin:4px 0 10px}
+.task.ok{border-color:var(--s-done)}
+.task .btn.pri[aria-pressed=true]{background:var(--s-done);border-color:var(--s-done)}
+.soonbox{border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--muted);margin-top:14px}
+.soonbox b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:50;background:rgba(20,22,28,.92);color:#fff;font:600 14px/1.4 system-ui,sans-serif;padding:9px 16px;border-radius:999px;pointer-events:none}
