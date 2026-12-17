@@ -307,7 +307,7 @@ test('기기 암호 쿠키로는 방송을 보낼 수 없다', async () => {
 test('방송 읽기는 암호 없이 열리고, 보낸 것을 JSON 두 개와 같은 모양으로 준다', async () => {
   assert.equal((await bpost({date: '2026-12-17', info: BINFO, run: BRUN})).status, 200);
   const d = await bget();
-  assert.deepEqual(d.broadcasts, [{date: '2026-12-17', ...BINFO}]);
+  assert.deepEqual(d.broadcasts, [{date: '2026-12-17', day: '2026-12-17', show: 'news', ...BINFO}]);
   assert.deepEqual(d.runs, {'2026-12-17': BRUN});
 });
 
@@ -415,4 +415,37 @@ test('잘못된 강의·단계 이름은 400', async () => {
   assert.equal((await api(ctx('/api/study/Bad_Course', {cookie}))).status, 400);
   assert.equal((await api(ctx('/api/study/rag-course', {method: 'POST', cookie, body: {step: '../x', done: true}}))).status, 400);
   assert.equal((await api(ctx('/api/study/rag-course', {method: 'POST', cookie, body: {step: 'w1-1', done: 'yes'}}))).status, 400);
+});
+
+// ---------- 방송국: 하루 여러 편 ----------
+test('같은 날짜라도 show가 다르면 따로 남고, show를 빼면 기존 뉴스(news)다', async () => {
+  await bpost({date: '2026-12-17', info: {title: '뉴스 · 12월 17일'}, run: BRUN});
+  await bpost({date: '2026-12-17', show: 'gitrank', info: {title: 'GitHub 랭킹 · 12월 17일', headlines: ['1위 openai/plugins']}});
+  await bpost({date: '2026-12-17', show: 'gitrank', info: {youtube: 'https://youtu.be/HsPvjV5sC6M'}});
+  await bpost({date: '2026-12-17', show: 'news', run: {status: 'done'}});
+  const d = await bget();
+  const by = Object.fromEntries(d.broadcasts.map((b) => [b.show, b]));
+  assert.equal(by.news.title, '뉴스 · 12월 17일');
+  assert.equal(by.news.date, '2026-12-17');
+  assert.equal(by.gitrank.title, 'GitHub 랭킹 · 12월 17일');
+  assert.equal(by.gitrank.youtube, 'https://youtu.be/HsPvjV5sC6M');
+  assert.equal(by.gitrank.day, '2026-12-17');
+  assert.equal(d.runs[by.news.date].status, 'done');
+  assert.equal(d.broadcasts.length, 2);
+});
+
+test('예전 기록(show 없음)은 news로 읽힌다', async () => {
+  withStatic([{date: '2026-12-16', title: '옛 방송'}], {});
+  const b = (await bget()).broadcasts[0];
+  assert.equal(b.show, 'news'); assert.equal(b.day, '2026-12-16');
+});
+
+test('show·편 이름·예정 시각·순서가 잘못되면 받지 않는다', async () => {
+  for (const bad of [
+    {date: '2026-12-18', show: 'Git'}, {date: '2026-12-18', show: 'a b'}, {date: '2026-12-18', show: 'x'.repeat(11)}, {date: '2026-12-18', show: 3},
+    {date: '2026-12-18-x', show: 'gitrank'},
+    {date: '2026-12-18', info: {show_name: 3}}, {date: '2026-12-18', info: {show_name: 'x'.repeat(41)}},
+    {date: '2026-12-18', info: {planned: '내일 아침'}}, {date: '2026-12-18', info: {order: 'first'}}
+  ]) assert.equal((await bpost({info: {}, ...bad})).status, 400, JSON.stringify(bad));
+  assert.equal((await bpost({date: '2026-12-18', show: 'gitrank', info: {show_name: 'GitHub 랭킹', planned: '2026-12-18T06:40', order: 2}})).status, 200);
 });
