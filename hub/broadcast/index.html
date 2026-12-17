@@ -82,6 +82,23 @@
   .news{margin:0;padding-left:1.4em;font-size:15px}
   .news li{padding:3px 0}
   .empty{padding:40px 28px;color:var(--muted)}
+  /* 하루 여러 편: 그날 편 탭(옆으로 넘김)과 날짜 단추 */
+  .shows{display:flex;overflow-x:auto;scrollbar-width:none;gap:0;max-width:1400px;margin:0 auto;padding:0 28px;border-bottom:2px solid var(--line)}
+  .shows button{all:unset;cursor:pointer;flex:none;min-width:150px;padding:14px 16px 12px;display:flex;flex-direction:column;gap:2px;border-bottom:4px solid transparent;margin-bottom:-2px}
+  .shows button b{font-size:18px;font-weight:800}
+  .shows button span{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .shows button span i{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .shows button[aria-selected=true]{border-bottom-color:var(--yellow);background:var(--panel)}
+  .shows .run{color:var(--bad)} .shows .run i{animation:blink 1.2s steps(2,start) infinite}
+  .shows .ok{color:var(--ok)} .shows .wait{color:var(--muted)}
+  @media (max-width:520px){.shows{padding:0 14px}}
+  .days{display:flex;gap:6px;flex-wrap:wrap}
+  .days button{all:unset;cursor:pointer;padding:6px 10px;min-height:32px;border:2px solid var(--line);border-radius:3px;font-size:14px;min-height:28px}
+  .days button[aria-pressed=true]{background:var(--yellow);border-color:var(--yellow);color:var(--navy);font-weight:800}
+  .days small{display:block;font-size:11px;color:var(--muted)}
+  .days button[aria-pressed=true] small{color:var(--navy)}
+  .shows button:focus-visible,.days button:focus-visible{outline:3px solid var(--yellow);outline-offset:-3px}
+  @media (prefers-reduced-motion:reduce){.shows .run i{animation:none}}
 </style>
 </head>
 <body class="st-done">
@@ -92,6 +109,7 @@
     <div class="onair" id="onair"><i></i><span id="onairText">–</span></div>
   </div>
 </header>
+<nav class="shows" id="shows" role="tablist" aria-label="이날의 방송" hidden></nav>
 <div id="player"></div>
 <main id="main">
   <section>
@@ -114,8 +132,8 @@
       </dl>
     </div>
     <div class="runs">
-      <h2><label for="runSel">다른 방송 보기</label></h2>
-      <select id="runSel"></select>
+      <h2 id="daysTitle">다른 날 보기</h2>
+      <div class="days" id="days" role="group" aria-labelledby="daysTitle"></div>
     </div>
     <div class="runs">
       <h2>이번 회 소식</h2>
@@ -186,7 +204,7 @@ function render(b) {
   $("clockTitle").textContent = v.status === "running" ? "지금까지 걸린 시간" : "총 제작 시간";
   $("left").textContent = fmt(v.total_seconds);
   $("leftNote").textContent = v.status === "running" ? `${when(v.updated)}에 저장한 기록이에요.` : v.status === "done" ? "실측" : "";
-  $("date").textContent = b.date.replaceAll("-", ".");
+  $("date").textContent = b.date.slice(0, 10).replaceAll("-", ".");
   $("vlen").textContent = fmt(v.video_sec);
   $("started").textContent = when(v.started);
   $("yt").textContent = !b.youtube ? "올리기 전" : ytId(b.youtube) ? "일부 공개로 올림" : "주소를 읽지 못했어요";
@@ -197,9 +215,44 @@ function render(b) {
   if (p !== shownPlayer) { shownPlayer = p; $("player").innerHTML = p; }
 }
 
+// 하루 여러 편: 키(date)는 뉴스면 2026-12-18, 다른 편이면 2026-12-18-gitrank 처럼 날짜 + 편 이름표.
+const dayOf = b => b.date.slice(0, 10);
+const tailOf = k => (k.match(/^\d{4}-\d{2}-\d{2}-(.+)$/) || [])[1] || "";
+// 편 이름표(show): news(기본, 예전 기록), gitrank. 새 편은 show_name을 보내면 그 이름으로 보인다.
+const SHOWS = {news: "뉴스", gitrank: "GitHub 랭킹"};
+const showName = b => b.show_name || SHOWS[b.show || tailOf(b.date) || "news"] || b.show || tailOf(b.date);
+const hhmm = iso => iso ? iso.slice(11, 16) : "";
+function state(b) {
+  const v = runs[b.date];
+  if (!v) return b.planned ? ["wait", `${hhmm(b.planned)} 예정`] : b.youtube ? ["ok", "유튜브 올림"] : ["wait", "준비 중"];
+  if (v.status === "running") {
+    const cur = (v.stages || []).find(s => s.state === "running");
+    return ["run", cur ? `제작 중 · ${cur.label}` : "제작 중"];
+  }
+  if (v.status === "done") return ["ok", b.youtube ? "완성 · 유튜브 올림" : "완성"];
+  return ["wait", STATUS[v.status] || v.status];
+}
+function daySummary(items) {
+  const n = items.length, st = items.map(b => state(b)[0]);
+  const done = st.filter(x => x === "ok").length, run = st.filter(x => x === "run").length;
+  if (done === n) return n === 1 ? "1편 완성" : `${n}편 모두 완성`;
+  return [`${n}편`, done && `완성 ${done}`, run && `제작 중 ${run}`].filter(Boolean).join(" · ");
+}
 function show() {
-  const b = list.find(x => x.date === location.hash.slice(1)) || list[0];
-  $("runSel").value = b.date;
+  const key = location.hash.slice(1);
+  const days = [...new Set(list.map(dayOf))];
+  // 주소에 편이 없으면: 가장 최근 날, 그중 제작 중인 편, 없으면 첫 편
+  let b = list.find(x => x.date === key) || list.find(x => dayOf(x) === key);
+  if (!b) { const today = list.filter(x => dayOf(x) === days[0]); b = today.find(x => state(x)[0] === "run") || today[0]; }
+  const items = list.filter(x => dayOf(x) === dayOf(b));
+  const tabs = items.map(x => { const [c, t] = state(x); const on = x === b;
+    return `<button role="tab" type="button" data-k="${esc(x.date)}" aria-selected="${on}" tabindex="${on ? 0 : -1}"><b>${esc(showName(x))}</b><span class="${c}"><i></i>${esc(t)}</span></button>`; }).join("");
+  if ($("shows").dataset.v !== tabs) { $("shows").innerHTML = tabs; $("shows").dataset.v = tabs; }
+  $("shows").hidden = items.length < 2 && !tailOf(b.date);
+  const dayBtns = days.map(d => { const its = list.filter(x => dayOf(x) === d);
+    return `<button type="button" data-k="${esc(d)}" aria-pressed="${d === dayOf(b)}">${esc(d.slice(5).replace("-", "."))}<small>${esc(daySummary(its))}</small></button>`; }).join("");
+  if ($("days").dataset.v !== dayBtns) { $("days").innerHTML = dayBtns; $("days").dataset.v = dayBtns; }
+  $("days").parentElement.hidden = days.length < 2;
   render(b);
 }
 
@@ -219,7 +272,9 @@ async function load() {
     return {broadcasts: bc.broadcasts || [], runs: rs.runs || {}};
   }
 }
-const dayTitle = d => { const p = d.split("-"); return `뉴스 · ${+p[1]}월 ${+p[2]}일`; };
+// 같은 날 순서: order를 보냈으면 그 값, 아니면 뉴스가 맨 앞
+const ord = b => Number.isFinite(b.order) ? b.order : (b.show || tailOf(b.date) || "news") === "news" ? 0 : 50;
+const dayTitle = k => { const p = k.split("-"); return `${tailOf(k) ? showName({date: k}) : "뉴스"} · ${+p[1]}월 ${+p[2]}일`; };
 let timer = null;
 async function tick() {
   clearTimeout(timer);
@@ -229,13 +284,11 @@ async function tick() {
     // 방송 정보가 오기 전에 제작 기록만 먼저 온 날도 목록에 보인다
     const have = new Set(d.broadcasts.map(b => b.date));
     list = d.broadcasts.concat(Object.keys(runs).filter(k => !have.has(k)).map(k => ({date: k, title: dayTitle(k)})))
-      .sort((a, b) => b.date.localeCompare(a.date));
+      // 날짜는 최신이 앞, 같은 날은 order → 예정·시작 시각 → 이름표 순
+      .sort((a, b) => dayOf(b).localeCompare(dayOf(a)) || ord(a) - ord(b) ||
+        String(a.planned || (runs[a.date] || {}).started || "").localeCompare(String(b.planned || (runs[b.date] || {}).started || "")) || a.date.localeCompare(b.date));
     if (!list.length) { $("what").firstChild.textContent = "방송 없음"; $("whatsub").textContent = "아직 올라온 방송이 없어요."; }
-    else {
-      const opts = list.map(b => `<option value="${esc(b.date)}">${esc(b.date.replaceAll("-", "."))} · ${esc(b.title)}</option>`).join("");
-      if ($("runSel").dataset.opts !== opts) { $("runSel").innerHTML = opts; $("runSel").dataset.opts = opts; }
-      show();
-    }
+    else show();
   } catch (e) {
     if (!list.length) {
       $("what").firstChild.textContent = "방송 목록을 불러오지 못했어요";
@@ -246,7 +299,14 @@ async function tick() {
   const busy = Object.values(runs).some(r => r && r.status === "running");
   if (!document.hidden) timer = setTimeout(tick, busy ? 5000 : 60000);
 }
-$("runSel").addEventListener("change", e => { location.hash = e.target.value; });
+for (const id of ["shows", "days"]) $(id).addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) location.hash = b.dataset.k; });
+// 탭은 좌우 화살표로도 옮긴다
+$("shows").addEventListener("keydown", e => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const bs = [...$("shows").querySelectorAll("button")], i = bs.indexOf(document.activeElement);
+  const nx = bs[(i + (e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length];
+  if (nx) { location.hash = nx.dataset.k; setTimeout(() => $("shows").querySelector(`[data-k="${nx.dataset.k}"]`)?.focus(), 0); e.preventDefault(); }
+});
 addEventListener("hashchange", () => list.length && show());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 tick();
