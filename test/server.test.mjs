@@ -307,7 +307,7 @@ test('기기 암호 쿠키로는 방송을 보낼 수 없다', async () => {
 test('방송 읽기는 암호 없이 열리고, 보낸 것을 JSON 두 개와 같은 모양으로 준다', async () => {
   assert.equal((await bpost({date: '2026-12-17', info: BINFO, run: BRUN})).status, 200);
   const d = await bget();
-  assert.deepEqual(d.broadcasts, [{date: '2026-12-17', day: '2026-12-17', show: 'news', ...BINFO}]);
+  assert.deepEqual(d.broadcasts, [{date: '2026-12-17', day: '2026-12-17', show: 'news', version: 1, ...BINFO}]);
   assert.deepEqual(d.runs, {'2026-12-17': BRUN});
 });
 
@@ -448,4 +448,84 @@ test('show·편 이름·예정 시각·순서가 잘못되면 받지 않는다',
     {date: '2026-12-18', info: {planned: '내일 아침'}}, {date: '2026-12-18', info: {order: 'first'}}
   ]) assert.equal((await bpost({info: {}, ...bad})).status, 400, JSON.stringify(bad));
   assert.equal((await bpost({date: '2026-12-18', show: 'gitrank', info: {show_name: 'GitHub 랭킹', planned: '2026-12-18T06:40', order: 2}})).status, 200);
+});
+
+// ---------- 방송국: 같은 편 여러 판 ----------
+const entry = async (show = 'news') => (await bget()).broadcasts.find((b) => b.show === show);
+test('version을 올려 보내면 새 판이 생기고 이전 판은 남는다, 목록은 최신 판', async () => {
+  await bpost({date: '2026-12-18', show: 'gitrank', version: 1, info: {title: '랭킹', headlines: ['1위 a'], youtube: 'https://youtu.be/AAAAAAAAAAA'}, run: {status: 'done', started: '2026-12-18T06:00'}});
+  await bpost({date: '2026-12-18', show: 'gitrank', version: 2, info: {note: '목소리 고침'}, run: {status: 'running', started: '2026-12-18T07:00'}});
+  const b = await entry('gitrank');
+  assert.deepEqual(b.versions.map((v) => v.v), [1, 2]);
+  assert.equal(b.version, 2);
+  assert.equal(b.title, '랭킹'); // 새 판은 제목·소식을 이어받는다
+  assert.equal(b.youtube || '', ''); // 영상은 이어받지 않는다
+  assert.equal(b.note, '목소리 고침');
+  assert.equal(b.versions[0].info.youtube, 'https://youtu.be/AAAAAAAAAAA');
+  assert.equal(b.versions[0].run.status, 'done');
+  const d = await bget();
+  assert.equal(d.runs[b.date].status, 'running');
+});
+
+test('version을 빼면 최신 판에 덮어쓴다', async () => {
+  await bpost({date: '2026-12-18', version: 1, info: {title: '뉴스'}});
+  await bpost({date: '2026-12-18', version: 2, run: {status: 'running'}});
+  await bpost({date: '2026-12-18', info: {youtube: 'https://youtu.be/BBBBBBBBBBB'}, run: {status: 'done'}});
+  const b = await entry();
+  assert.equal(b.versions.length, 2);
+  assert.equal(b.versions[1].info.youtube, 'https://youtu.be/BBBBBBBBBBB');
+  assert.equal(b.versions[1].run.status, 'done');
+  assert.equal(b.versions[0].info.youtube, undefined);
+  assert.equal(b.youtube, 'https://youtu.be/BBBBBBBBBBB');
+});
+
+test('판 없이 쌓인 예전 기록에 2판을 보내면 예전 기록이 1판이 된다', async () => {
+  await bpost({date: '2026-12-18', info: {title: '뉴스', youtube: 'https://youtu.be/AAAAAAAAAAA'}, run: {status: 'done'}});
+  await bpost({date: '2026-12-18', version: 2, run: {status: 'running'}});
+  const b = await entry();
+  assert.deepEqual(b.versions.map((v) => [v.v, v.info.youtube || '', v.run.status]), [[1, 'https://youtu.be/AAAAAAAAAAA', 'done'], [2, '', 'running']]);
+});
+
+test('예전 판을 고쳐 보내도 목록의 최신 판은 그대로다', async () => {
+  await bpost({date: '2026-12-18', version: 1, info: {title: '뉴스'}});
+  await bpost({date: '2026-12-18', version: 2, info: {note: '두번째'}});
+  await bpost({date: '2026-12-18', version: 1, info: {note: '첫번째'}});
+  const b = await entry();
+  assert.equal(b.version, 2); assert.equal(b.note, '두번째');
+  assert.equal(b.versions[0].info.note, '첫번째');
+});
+
+test('편마다 최근 10판만 남긴다', async () => {
+  for (let v = 1; v <= 12; v++) await bpost({date: '2026-12-18', version: v, info: {title: 't'}});
+  assert.deepEqual((await entry()).versions.map((x) => x.v), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+});
+
+test('판이 하나도 없는 편은 versions가 없다', async () => {
+  await bpost({date: '2026-12-18', info: {title: '뉴스'}});
+  assert.equal((await entry()).versions, undefined);
+});
+
+test('잘못된 version·메모는 받지 않는다', async () => {
+  for (const bad of [{version: 0}, {version: -1}, {version: 1.5}, {version: '2'}, {version: 1000}, {info: {note: 'x'.repeat(41)}}, {info: {note: 3}}])
+    assert.equal((await bpost({date: '2026-12-18', info: {}, ...bad})).status, 400, JSON.stringify(bad));
+});
+
+test('version "new"면 서버가 다음 판 번호를 만들어 응답으로 준다', async () => {
+  const r1 = await bpost({date: '2026-12-18', show: 'gitrank', version: 'new', info: {title: '랭킹'}});
+  assert.deepEqual(await r1.json(), {ok: true, version: 1});
+  const r2 = await bpost({date: '2026-12-18', show: 'gitrank', version: 'new', info: {note: '다시'}});
+  assert.deepEqual(await r2.json(), {ok: true, version: 2});
+  const r3 = await bpost({date: '2026-12-18', show: 'gitrank', version: 2, run: {status: 'running'}});
+  assert.equal((await r3.json()).version, 2);
+  assert.deepEqual((await entry('gitrank')).versions.map((v) => v.v), [1, 2]);
+});
+
+test('판 없이 쌓인 기록에 "new"를 보내면 예전 기록이 1판, 새 판은 2판', async () => {
+  await bpost({date: '2026-12-18', info: {title: '뉴스'}, run: {status: 'done'}});
+  assert.equal((await (await bpost({date: '2026-12-18', version: 'new', run: {status: 'running'}})).json()).version, 2);
+});
+
+test('version 없이 보내면 응답에도 최신 판 번호가 오고, 판 없는 편은 조회에서 1판이다', async () => {
+  assert.deepEqual(await (await bpost({date: '2026-12-18', info: {title: '뉴스'}})).json(), {ok: true, version: 1});
+  assert.equal((await entry()).version, 1);
 });

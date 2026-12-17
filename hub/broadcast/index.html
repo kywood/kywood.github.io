@@ -99,6 +99,17 @@
   .days button[aria-pressed=true] small{color:var(--navy)}
   .shows button:focus-visible,.days button:focus-visible{outline:3px solid var(--yellow);outline-offset:-3px}
   @media (prefers-reduced-motion:reduce){.shows .run i{animation:none}}
+  /* 같은 편 여러 판: 편 탭 밑 판 단추 */
+  .vers{max-width:1400px;margin:0 auto;padding:18px 28px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .vers h2{margin:0 6px 0 0}
+  .vers button{all:unset;cursor:pointer;padding:6px 12px;border:2px solid var(--line);border-radius:3px;font-size:14px;line-height:1.3}
+  .vers button small{display:block;font-size:11px;color:var(--muted)}
+  .vers button[aria-pressed=true]{background:var(--yellow);border-color:var(--yellow);color:var(--navy);font-weight:800}
+  .vers button[aria-pressed=true] small{color:var(--navy)}
+  @media (max-width:520px){.vers{padding:14px 14px 0}}
+  .vers[hidden]{display:none}
+  #versBtns{display:contents}
+  .vers button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 </style>
 </head>
 <body class="st-done">
@@ -110,6 +121,7 @@
   </div>
 </header>
 <nav class="shows" id="shows" role="tablist" aria-label="이날의 방송" hidden></nav>
+<div class="vers" id="vers" role="group" aria-labelledby="versTitle" hidden><h2 id="versTitle">판</h2><span id="versBtns"></span></div>
 <div id="player"></div>
 <main id="main">
   <section>
@@ -182,13 +194,13 @@ function player(b) {
 }
 
 function render(b) {
-  const v = Object.assign({status: "done", stages: [], scenes: {}}, runs[b.date]);
+  const v = Object.assign({status: "done", stages: [], scenes: {}}, "_run" in b ? b._run : runs[b.date]);
   if (!Array.isArray(v.stages)) v.stages = [];
   document.body.className = "st-" + v.status;
   $("onairText").textContent = b.youtube && v.status === "done" ? "방송" : (STATUS[v.status] || v.status);
   $("what").firstChild.textContent = b.title;
   const cur = v.stages.find(s => s.state === "running");
-  $("whatsub").textContent = cur ? `${cur.label} 만드는 중 · ${when(v.updated)} 기준 기록` : b.date.replaceAll("-", ".");
+  $("whatsub").textContent = cur ? `${cur.label} 만드는 중 · ${when(v.updated)} 기준 기록` : b.date.slice(0, 10).replaceAll("-", ".");
   const spoken = Object.keys(v.scenes || {});
   $("rows").innerHTML = v.stages.map(s => {
     const mark = {done: "✓", running: "▶", failed: "✕", pending: ""}[s.state];
@@ -238,8 +250,11 @@ function daySummary(items) {
   if (done === n) return n === 1 ? "1편 완성" : `${n}편 모두 완성`;
   return [`${n}편`, done && `완성 ${done}`, run && `제작 중 ${run}`].filter(Boolean).join(" · ");
 }
+// 판 단추의 시각: 제작 시작(없으면 서버에 남은 시각)을 이 기기 시간으로
+const verTime = x => { const t = (x.run && x.run.started) || x.updated; if (!t) return ""; const d = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(t) ? t : t + "+09:00");
+  return isNaN(d) ? "" : d.toLocaleTimeString("ko-KR", {hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul"}); };
 function show() {
-  const key = location.hash.slice(1);
+  const [key, want] = location.hash.slice(1).split("@");
   const days = [...new Set(list.map(dayOf))];
   // 주소에 편이 없으면: 가장 최근 날, 그중 제작 중인 편, 없으면 첫 편
   let b = list.find(x => x.date === key) || list.find(x => dayOf(x) === key);
@@ -253,7 +268,16 @@ function show() {
     return `<button type="button" data-k="${esc(d)}" aria-pressed="${d === dayOf(b)}">${esc(d.slice(5).replace("-", "."))}<small>${esc(daySummary(its))}</small></button>`; }).join("");
   if ($("days").dataset.v !== dayBtns) { $("days").innerHTML = dayBtns; $("days").dataset.v = dayBtns; }
   $("days").parentElement.hidden = days.length < 2;
-  render(b);
+  // 같은 편 여러 판: 주소 끝 @2 로 판을 고르고, 없으면 최신 판
+  const vs = b.versions || [];
+  const cur = vs.find(x => String(x.v) === want) || vs[vs.length - 1];
+  const vb = vs.map(x => { const on = x === cur, last = x === vs[vs.length - 1];
+    // 단추 아래 줄: 시각 · 다시 만든 이유 · 영상 길이 · 유튜브에 올린 판 표시
+    const sub = [verTime(x), x.info.note, x.run && x.run.video_sec && fmt(x.run.video_sec), x.info.youtube && "▶ 유튜브"].filter(Boolean).join(" · ");
+    return `<button type="button" data-k="${esc(b.date)}@${x.v}" aria-pressed="${on}">${x.v}판${last ? " · 최신" : ""}<small>${esc(sub)}</small></button>`; }).join("");
+  if ($("versBtns").dataset.v !== vb) { $("versBtns").innerHTML = vb; $("versBtns").dataset.v = vb; }
+  $("vers").hidden = vs.length < 2;
+  render(cur && cur !== vs[vs.length - 1] ? {...b, ...cur.info, _run: cur.run} : b);
 }
 
 async function getJSON(path) {
@@ -299,7 +323,7 @@ async function tick() {
   const busy = Object.values(runs).some(r => r && r.status === "running");
   if (!document.hidden) timer = setTimeout(tick, busy ? 5000 : 60000);
 }
-for (const id of ["shows", "days"]) $(id).addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) location.hash = b.dataset.k; });
+for (const id of ["shows", "days", "vers"]) $(id).addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) location.hash = b.dataset.k; });
 // 탭은 좌우 화살표로도 옮긴다
 $("shows").addEventListener("keydown", e => {
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
