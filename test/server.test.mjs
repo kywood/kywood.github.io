@@ -575,3 +575,11 @@ test('편·판마다 쇼츠는 30개까지', async () => {
   assert.equal((await bpost({date: '2026-12-18', short: {id: 's30'}})).status, 400);
   assert.equal((await bpost({date: '2026-12-18', short: {id: 's3', status: 'done'}})).status, 200);
 });
+
+test('본편 없이 쇼츠만 담는 편(show: shorts)도 목록에 나온다', async () => {
+  assert.equal((await bpost({date: '2026-12-18', show: 'shorts', short: {id: 's1', title: '따로 만든 쇼츠', status: 'making'}})).status, 200);
+  const b = await entry('shorts');
+  assert.equal(b.show, 'shorts');
+  assert.equal(b.date, '2026-12-18-shorts');
+  assert.deepEqual(b.shorts.map((s) => s.id), ['s1']);
+});

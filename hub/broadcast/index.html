@@ -133,6 +133,8 @@
   .playing a{font-size:14px}
   @media (max-width:520px){.shorts{padding:18px 14px 0}.short{width:116px}.playing{grid-template-columns:1fr}.playing .vscreen{max-width:240px;margin:0 auto;width:100%}}
   .shorts[hidden],.playing[hidden]{display:none}
+  body.solo #main>section,body.solo .clock{display:none}
+  body.solo main{grid-template-columns:1fr}
   .playing .vscreen iframe{width:100%;height:100%;border:0;display:block}
   .playing .vscreen{overflow:hidden;text-align:center;padding:0 12px}
   .short:focus-visible .face{outline:3px solid var(--yellow);outline-offset:2px}
@@ -226,6 +228,17 @@ function player(b) {
 }
 
 function render(b) {
+  const solo = onlyShorts(b);
+  if (solo) {
+    document.body.className = "solo st-" + (state(b)[0] === "run" ? "running" : "done");
+    $("news").parentElement.hidden = true;
+    $("onairText").textContent = state(b)[1];
+    $("what").firstChild.textContent = b.title || dayTitle(b.date);
+    $("whatsub").textContent = b.date.slice(0, 10).replaceAll("-", ".");
+    if (shownPlayer !== "") { shownPlayer = ""; $("player").innerHTML = ""; }
+    renderShorts(b);
+    return;
+  }
   const v = Object.assign({status: "done", stages: [], scenes: {}}, "_run" in b ? b._run : runs[b.date]);
   if (!Array.isArray(v.stages)) v.stages = [];
   document.body.className = "st-" + v.status;
@@ -305,10 +318,17 @@ function renderShorts(b) {
 const dayOf = b => b.date.slice(0, 10);
 const tailOf = k => (k.match(/^\d{4}-\d{2}-\d{2}-(.+)$/) || [])[1] || "";
 // 편 이름표(show): news(기본, 예전 기록), gitrank. 새 편은 show_name을 보내면 그 이름으로 보인다.
-const SHOWS = {news: "뉴스", gitrank: "GitHub 랭킹"};
+const SHOWS = {news: "뉴스", gitrank: "GitHub 랭킹", shorts: "쇼츠"};
 const showName = b => b.show_name || SHOWS[b.show || tailOf(b.date) || "news"] || b.show || tailOf(b.date);
 const hhmm = iso => iso ? iso.slice(11, 16) : "";
+// 본편 없이 쇼츠만 담는 편(show: shorts): 본편 영상·제작 순서 없이 쇼츠 줄만 보인다
+const onlyShorts = b => (b.show || tailOf(b.date)) === "shorts";
 function state(b) {
+  if (onlyShorts(b)) {
+    const sh = Array.isArray(b.shorts) ? b.shorts.filter(x => x && x.id) : [];
+    if (sh.some(x => shortState(x) === "making")) return ["run", "쇼츠 제작 중"];
+    return [sh.length && sh.every(x => shortState(x) === "done") ? "ok" : "wait", sh.length ? `쇼츠 ${sh.length}개` : "준비 중"];
+  }
   const v = runs[b.date];
   if (!v) return b.planned ? ["wait", `${hhmm(b.planned)} 예정`] : b.youtube ? ["ok", "유튜브 올림"] : ["wait", "준비 중"];
   if (v.status === "running") {
@@ -370,8 +390,8 @@ async function load() {
     return {broadcasts: bc.broadcasts || [], runs: rs.runs || {}};
   }
 }
-// 같은 날 순서: order를 보냈으면 그 값, 아니면 뉴스가 맨 앞
-const ord = b => Number.isFinite(b.order) ? b.order : (b.show || tailOf(b.date) || "news") === "news" ? 0 : 50;
+// 같은 날 순서: order를 보냈으면 그 값, 아니면 뉴스가 맨 앞, 쇼츠만 담는 편은 맨 뒤
+const ord = b => Number.isFinite(b.order) ? b.order : ({news: 0, shorts: 90}[b.show || tailOf(b.date) || "news"] ?? 50);
 const dayTitle = k => { const p = k.split("-"); return `${tailOf(k) ? showName({date: k}) : "뉴스"} · ${+p[1]}월 ${+p[2]}일`; };
 let timer = null;
 async function tick() {
@@ -394,7 +414,8 @@ async function tick() {
     }
   }
   // 제작 중인 방송이 있으면 5초, 아니면 1분마다 새로 읽는다. 화면이 가려져 있으면 쉰다.
-  const busy = Object.values(runs).some(r => r && r.status === "running");
+  const busy = Object.values(runs).some(r => r && r.status === "running") ||
+    list.some(b => Array.isArray(b.shorts) && b.shorts.some(x => x && shortState(x) === "making"));
   if (!document.hidden) timer = setTimeout(tick, busy ? 5000 : 60000);
 }
 for (const id of ["shows", "days", "vers"]) $(id).addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) location.hash = b.dataset.k; });
