@@ -34,6 +34,13 @@
   .onair i{width:10px;height:10px;border-radius:50%;background:currentColor}
   .st-running .onair{color:#ff5a6c} .st-running .onair i{animation:blink 1.2s steps(2,start) infinite}
   .st-done .onair{color:var(--green)} .st-failed .onair,.st-stale .onair{color:#8fa0c4}
+  /* 방송국 안 메뉴: 제작 / 앵커 / 세트 */
+  .desk{display:flex;gap:4px}
+  .desk a{color:#8fa0c4;text-decoration:none;font-weight:800;font-size:16px;padding:8px 16px;border:2px solid transparent;border-radius:3px}
+  .desk a[aria-current=page]{color:var(--navy);background:var(--yellow)}
+  .desk a:not([aria-current]):hover{border-color:#8fa0c4}
+  @media (max-width:900px){.bar .now{flex-wrap:wrap}.desk{flex-basis:100%}}
+  @media (max-width:520px){.desk a{padding:6px 12px}}
   @keyframes blink{to{visibility:hidden}}
   @media (prefers-reduced-motion:reduce){.onair i{animation:none!important}}
 
@@ -155,6 +162,11 @@
   <div class="now">
     <div class="what" id="what">불러오는 중<small id="whatsub">&nbsp;</small></div>
     <div class="onair" id="onair"><i></i><span id="onairText">–</span></div>
+    <nav class="desk" aria-label="방송국 메뉴">
+      <a href="./" aria-current="page">제작</a>
+      <a href="anchor/">앵커</a>
+      <a href="set/">세트</a>
+    </nav>
   </div>
 </header>
 <nav class="shows" id="shows" role="tablist" aria-label="이날의 방송" hidden></nav>
