@@ -117,6 +117,43 @@
   .vers[hidden]{display:none}
   #versBtns{display:contents}
   .vers button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+  /* 본편에 딸린 쇼츠 줄: 세로 카드를 옆으로 넘기고, 누르면 아래에 세로 재생 */
+  .shorts{max-width:1400px;margin:0 auto;padding:22px 28px 0}
+  .shorts h2{display:flex;align-items:baseline;gap:8px}
+  .shorts h2 span{font-size:13px;font-weight:500;color:var(--muted)}
+  .reel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
+  .short{all:unset;cursor:pointer;flex:none;width:132px;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px}
+  .short .face{position:relative;aspect-ratio:9/16;border:3px solid var(--line);background:#0b1d44;overflow:hidden}
+  .short .face b{position:absolute;left:8px;right:8px;bottom:30px;color:#fff;font-size:14px;font-weight:800;line-height:1.3;text-shadow:0 1px 3px #000}
+  .short .face i{position:absolute;left:0;right:0;bottom:0;height:22px;background:var(--yellow);color:var(--navy);font-style:normal;font-size:12px;font-weight:800;display:flex;align-items:center;padding:0 8px;justify-content:space-between}
+  .short .face .live{position:absolute;top:8px;left:8px;background:#d0263a;color:#fff;font-size:11px;font-weight:800;padding:2px 6px}
+  .short .face .live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin-right:4px;vertical-align:1px;animation:blink 1.2s steps(2,start) infinite}
+  .short[aria-pressed=true] .face{border-color:var(--yellow)}
+  .short small{font-size:12px;color:var(--muted);line-height:1.35}
+  .short.wait .face{background:repeating-linear-gradient(135deg,var(--panel) 0 10px,var(--bg) 10px 20px)}
+  .short.wait .face b{color:var(--muted);text-shadow:none}
+  .playing{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:16px;align-items:start;margin-top:14px;background:var(--panel);padding:14px;border-top:4px solid var(--yellow)}
+  .playing .vscreen{aspect-ratio:9/16;background:#000;color:#fff;display:grid;place-items:center;font-size:18px;border:3px solid var(--yellow)}
+  .playing dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}
+  .playing dt{color:var(--muted)} .playing dd{margin:0}
+  .playing h3{margin:0 0 8px;font-size:17px}
+  .playing a{font-size:14px}
+  @media (max-width:520px){.shorts{padding:18px 14px 0}.short{width:116px}.playing{grid-template-columns:1fr}.playing .vscreen{max-width:240px;margin:0 auto;width:100%}}
+  .shorts[hidden],.playing[hidden]{display:none}
+  body.solo #main>section,body.solo .clock{display:none}
+  body.solo main{grid-template-columns:1fr}
+  .playing .vscreen iframe{width:100%;height:100%;border:0;display:block}
+  .playing .vscreen{overflow:hidden;text-align:center;padding:0 12px}
+  .short:focus-visible .face{outline:3px solid var(--yellow);outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){.short .face .live::before{animation:none}}
+  /* 이 편을 만든 모델 (방송국이 info.models로 보냄) */
+  .models{margin-top:24px}
+  .models[hidden]{display:none}
+  .models ul{list-style:none;margin:0;padding:0;border-top:2px solid var(--line)}
+  .models li{display:grid;grid-template-columns:7.5em 1fr;gap:12px;align-items:baseline;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .models li span{font-size:13px;color:var(--muted)}
+  .models li b{font-size:16px;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .models p{margin:8px 0 0;font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body class="st-done">
@@ -135,6 +172,11 @@
 <nav class="shows" id="shows" role="tablist" aria-label="이날의 방송" hidden></nav>
 <div class="vers" id="vers" role="group" aria-labelledby="versTitle" hidden><h2 id="versTitle">판</h2><span id="versBtns"></span></div>
 <div id="player"></div>
+<section class="shorts" id="shorts" aria-labelledby="shortsTitle" hidden>
+  <h2 id="shortsTitle">쇼츠 <span id="shortsSum"></span></h2>
+  <div class="reel" id="reel"></div>
+  <div class="playing" id="playing" hidden></div>
+</section>
 <main id="main">
   <section>
     <h2>제작 순서</h2>
@@ -154,6 +196,11 @@
         <dt>제작 시작</dt><dd id="started">–</dd>
         <dt>유튜브</dt><dd id="yt">–</dd>
       </dl>
+    </div>
+    <div class="models" id="models" hidden>
+      <h2>만든 모델</h2>
+      <ul id="modelList"></ul>
+      <p id="modelNote"></p>
     </div>
     <div class="runs">
       <h2 id="daysTitle">다른 날 보기</h2>
@@ -206,6 +253,18 @@ function player(b) {
 }
 
 function render(b) {
+  const solo = onlyShorts(b);
+  if (solo) {
+    document.body.className = "solo st-" + (state(b)[0] === "run" ? "running" : "done");
+    $("news").parentElement.hidden = true;
+    $("models").hidden = true;
+    $("onairText").textContent = state(b)[1];
+    $("what").firstChild.textContent = b.title || dayTitle(b.date);
+    $("whatsub").textContent = b.date.slice(0, 10).replaceAll("-", ".");
+    if (shownPlayer !== "") { shownPlayer = ""; $("player").innerHTML = ""; }
+    renderShorts(b);
+    return;
+  }
   const v = Object.assign({status: "done", stages: [], scenes: {}}, "_run" in b ? b._run : runs[b.date]);
   if (!Array.isArray(v.stages)) v.stages = [];
   document.body.className = "st-" + v.status;
@@ -234,19 +293,73 @@ function render(b) {
   $("yt").textContent = !b.youtube ? "올리기 전" : ytId(b.youtube) ? ({public: "공개로 올림", unlisted: "일부 공개로 올림"}[b.visibility] || "유튜브에 올림") : "주소를 읽지 못했어요";
   $("news").innerHTML = (b.headlines || []).map(h => `<li>${esc(h)}</li>`).join("");
   $("news").parentElement.hidden = !(b.headlines || []).length;
+  // 만든 모델: 판마다 다를 수 있어 판이 여럿이면 어느 판 기준인지 적는다
+  const ms = Array.isArray(b.models) ? b.models.filter(m => m && m.name) : [];
+  $("models").hidden = !ms.length;
+  $("modelList").innerHTML = ms.map(m => `<li><span>${esc(m.role)}</span><b>${esc(m.name)}</b></li>`).join("");
+  $("modelNote").textContent = (b.versions || []).length > 1 ? `${b.version}판 기준 · 판마다 다를 수 있어요` : "";
   // 몇 초마다 다시 그려도 보던 영상이 처음으로 돌아가지 않게, 영상이 바뀔 때만 새로 넣는다
   const p = player(b);
   if (p !== shownPlayer) { shownPlayer = p; $("player").innerHTML = p; }
+  renderShorts(b);
+}
+
+// 쇼츠: 그 편·판에 딸린 짧은 영상들. 방송국이 short로 하나씩 보낸다.
+const FACES = ["#1b4fb8", "#6b2bb8", "#0f7a5a", "#b8461b", "#1b8ab8", "#8a1b5a"];
+const mmss = s => s == null ? "" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const VIS = {public: "공개", unlisted: "일부 공개"};
+const shortState = s => s.status || (s.youtube ? "done" : "planned");
+let shortKey = null, picked = null, shownShort = null;
+function renderShorts(b) {
+  const sh = Array.isArray(b.shorts) ? b.shorts.filter(x => x && x.id) : [];
+  const key = b.date + "@" + (b.version || "");
+  if (key !== shortKey) { shortKey = key; picked = (sh.find(x => shortState(x) === "done" && x.youtube && ytId(x.youtube)) || {}).id || null; }
+  $("shorts").hidden = !sh.length;
+  if (!sh.length) { $("reel").innerHTML = ""; $("reel").dataset.v = ""; $("playing").hidden = true; shownShort = null; return; }
+  const cnt = st => sh.filter(x => shortState(x) === st).length;
+  $("shortsSum").textContent = [`${sh.length}개`, cnt("done") && `완성 ${cnt("done")}`, cnt("making") && `제작 중 ${cnt("making")}`, cnt("planned") && `예정 ${cnt("planned")}`].filter(Boolean).join(" · ");
+  const cards = sh.map((x, i) => {
+    const st = shortState(x), title = x.title || "제목 정하는 중";
+    const bar = st === "done" ? `<span>${esc(mmss(x.seconds))}</span><span>${x.youtube ? "▶ " + esc(VIS[x.visibility] || "유튜브") : ""}</span>`
+      : st === "making" ? `<span>만드는 중</span><span></span>` : `<span>${esc(x.planned ? hhmm(x.planned) + " 예정" : "예정")}</span><span></span>`;
+    const cap = [x.from && `${x.from}에서`, st === "done" && hhmm(x.posted)].filter(Boolean).join(" · ");
+    return `<button type="button" class="short${st === "planned" ? " wait" : ""}" data-id="${esc(x.id)}" aria-pressed="${x.id === picked}">` +
+      `<div class="face"${st === "planned" ? "" : ` style="background:linear-gradient(160deg,${FACES[i % FACES.length]},#0b1d44)"`}>` +
+      `${st === "making" ? `<span class="live">제작 중</span>` : ""}<b>${esc(title)}</b><i>${bar}</i></div>${cap ? `<small>${esc(cap)}</small>` : ""}</button>`;
+  }).join("");
+  if ($("reel").dataset.v !== cards) { $("reel").innerHTML = cards; $("reel").dataset.v = cards; }
+  const x = sh.find(y => y.id === picked);
+  let p = "";
+  if (x) {
+    const id = x.youtube && ytId(x.youtube), st = shortState(x);
+    const screen = id ? `<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0" title="${esc(x.title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"></iframe>`
+      : esc(st === "making" ? "만드는 중이에요" : st === "planned" ? (x.planned ? `${hhmm(x.planned)}에 나올 예정이에요` : "나올 예정이에요") : "아직 영상 주소가 없어요");
+    const rows = [["길이", x.seconds != null && fmt(x.seconds)], ["나온 곳", x.from && `${showName(b)} · ${x.from}`],
+      ["올린 시각", hhmm(x.posted)], ["유튜브", x.youtube ? ({public: "공개로 올림", unlisted: "일부 공개로 올림"}[x.visibility] || "유튜브에 올림") : "올리기 전"]]
+      .filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+    p = `<div class="vscreen">${screen}</div><div><h3>${esc(x.title || "제목 정하는 중")}</h3><dl>${rows}</dl>` +
+      (x.youtube && /^https:\/\//.test(x.youtube) ? `<p><a href="${esc(x.youtube)}" target="_blank" rel="noopener">유튜브에서 열기</a></p>` : "") + `</div>`;
+  }
+  $("playing").hidden = !x;
+  if (p !== shownShort) { shownShort = p; $("playing").innerHTML = p; }
 }
 
 // 하루 여러 편: 키(date)는 뉴스면 2026-12-18, 다른 편이면 2026-12-18-gitrank 처럼 날짜 + 편 이름표.
 const dayOf = b => b.date.slice(0, 10);
 const tailOf = k => (k.match(/^\d{4}-\d{2}-\d{2}-(.+)$/) || [])[1] || "";
 // 편 이름표(show): news(기본, 예전 기록), gitrank. 새 편은 show_name을 보내면 그 이름으로 보인다.
-const SHOWS = {news: "뉴스", gitrank: "GitHub 랭킹"};
+const SHOWS = {news: "뉴스", gitrank: "GitHub 랭킹", shorts: "쇼츠"};
 const showName = b => b.show_name || SHOWS[b.show || tailOf(b.date) || "news"] || b.show || tailOf(b.date);
 const hhmm = iso => iso ? iso.slice(11, 16) : "";
+// 본편 없이 쇼츠만 담는 편(show: shorts): 본편 영상·제작 순서 없이 쇼츠 줄만 보인다
+const onlyShorts = b => (b.show || tailOf(b.date)) === "shorts";
 function state(b) {
+  if (onlyShorts(b)) {
+    const sh = Array.isArray(b.shorts) ? b.shorts.filter(x => x && x.id) : [];
+    if (sh.some(x => shortState(x) === "making")) return ["run", "쇼츠 제작 중"];
+    return [sh.length && sh.every(x => shortState(x) === "done") ? "ok" : "wait", sh.length ? `쇼츠 ${sh.length}개` : "준비 중"];
+  }
   const v = runs[b.date];
   if (!v) return b.planned ? ["wait", `${hhmm(b.planned)} 예정`] : b.youtube ? ["ok", "유튜브 올림"] : ["wait", "준비 중"];
   if (v.status === "running") {
@@ -289,7 +402,7 @@ function show() {
     return `<button type="button" data-k="${esc(b.date)}@${x.v}" aria-pressed="${on}">${x.v}판${last ? " · 최신" : ""}<small>${esc(sub)}</small></button>`; }).join("");
   if ($("versBtns").dataset.v !== vb) { $("versBtns").innerHTML = vb; $("versBtns").dataset.v = vb; }
   $("vers").hidden = vs.length < 2;
-  render(cur && cur !== vs[vs.length - 1] ? {...b, ...cur.info, _run: cur.run} : b);
+  render(cur && cur !== vs[vs.length - 1] ? {...b, ...cur.info, shorts: (cur.info || {}).shorts, models: (cur.info || {}).models, version: cur.v, _run: cur.run} : b);
 }
 
 async function getJSON(path) {
@@ -308,8 +421,8 @@ async function load() {
     return {broadcasts: bc.broadcasts || [], runs: rs.runs || {}};
   }
 }
-// 같은 날 순서: order를 보냈으면 그 값, 아니면 뉴스가 맨 앞
-const ord = b => Number.isFinite(b.order) ? b.order : (b.show || tailOf(b.date) || "news") === "news" ? 0 : 50;
+// 같은 날 순서: order를 보냈으면 그 값, 아니면 뉴스가 맨 앞, 쇼츠만 담는 편은 맨 뒤
+const ord = b => Number.isFinite(b.order) ? b.order : ({news: 0, shorts: 90}[b.show || tailOf(b.date) || "news"] ?? 50);
 const dayTitle = k => { const p = k.split("-"); return `${tailOf(k) ? showName({date: k}) : "뉴스"} · ${+p[1]}월 ${+p[2]}일`; };
 let timer = null;
 async function tick() {
@@ -332,7 +445,8 @@ async function tick() {
     }
   }
   // 제작 중인 방송이 있으면 5초, 아니면 1분마다 새로 읽는다. 화면이 가려져 있으면 쉰다.
-  const busy = Object.values(runs).some(r => r && r.status === "running");
+  const busy = Object.values(runs).some(r => r && r.status === "running") ||
+    list.some(b => Array.isArray(b.shorts) && b.shorts.some(x => x && shortState(x) === "making"));
   if (!document.hidden) timer = setTimeout(tick, busy ? 5000 : 60000);
 }
 for (const id of ["shows", "days", "vers"]) $(id).addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) location.hash = b.dataset.k; });
@@ -343,6 +457,8 @@ $("shows").addEventListener("keydown", e => {
   const nx = bs[(i + (e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length];
   if (nx) { location.hash = nx.dataset.k; setTimeout(() => $("shows").querySelector(`[data-k="${nx.dataset.k}"]`)?.focus(), 0); e.preventDefault(); }
 });
+// 쇼츠 카드를 누르면 아래에서 세로로 재생, 다시 누르면 닫는다
+$("reel").addEventListener("click", e => { const c = e.target.closest("button[data-id]"); if (!c) return; picked = picked === c.dataset.id ? null : c.dataset.id; show(); });
 addEventListener("hashchange", () => list.length && show());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 tick();

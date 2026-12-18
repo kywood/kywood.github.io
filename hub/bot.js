@@ -183,8 +183,15 @@
   function mount() {
     document.body.appendChild(host);
     // 일일 보고의 "듣기" 정지 바가 떠 있으면 버튼을 그 위로 올린다.
-    var lift = function () { host.style.setProperty('--lift', document.body.classList.contains('tts-active') ? '84px' : '0px'); };
+    // AI 목소리 재생 막대가 붙으면 바가 높아지므로 바의 실제 높이만큼 올린다.
+    var lift = function () {
+      var bar = document.getElementById('tts-bar');
+      var h = document.body.classList.contains('tts-active') ? (bar && bar.offsetHeight) || 84 : 0;
+      host.style.setProperty('--lift', h + 'px');
+    };
     new MutationObserver(lift).observe(document.body, {attributes: true, attributeFilter: ['class']});
+    var bar0 = document.getElementById('tts-bar');
+    if (bar0) new MutationObserver(lift).observe(bar0, {attributes: true, attributeFilter: ['class']});
     lift();
     if (ON_DAILY) watchDaily();
   }
