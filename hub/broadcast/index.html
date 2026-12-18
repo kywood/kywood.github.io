@@ -139,6 +139,14 @@
   .playing .vscreen{overflow:hidden;text-align:center;padding:0 12px}
   .short:focus-visible .face{outline:3px solid var(--yellow);outline-offset:2px}
   @media (prefers-reduced-motion:reduce){.short .face .live::before{animation:none}}
+  /* 이 편을 만든 모델 (방송국이 info.models로 보냄) */
+  .models{margin-top:24px}
+  .models[hidden]{display:none}
+  .models ul{list-style:none;margin:0;padding:0;border-top:2px solid var(--line)}
+  .models li{display:grid;grid-template-columns:7.5em 1fr;gap:12px;align-items:baseline;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .models li span{font-size:13px;color:var(--muted)}
+  .models li b{font-size:16px;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .models p{margin:8px 0 0;font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body class="st-done">
@@ -176,6 +184,11 @@
         <dt>제작 시작</dt><dd id="started">–</dd>
         <dt>유튜브</dt><dd id="yt">–</dd>
       </dl>
+    </div>
+    <div class="models" id="models" hidden>
+      <h2>만든 모델</h2>
+      <ul id="modelList"></ul>
+      <p id="modelNote"></p>
     </div>
     <div class="runs">
       <h2 id="daysTitle">다른 날 보기</h2>
@@ -232,6 +245,7 @@ function render(b) {
   if (solo) {
     document.body.className = "solo st-" + (state(b)[0] === "run" ? "running" : "done");
     $("news").parentElement.hidden = true;
+    $("models").hidden = true;
     $("onairText").textContent = state(b)[1];
     $("what").firstChild.textContent = b.title || dayTitle(b.date);
     $("whatsub").textContent = b.date.slice(0, 10).replaceAll("-", ".");
@@ -267,6 +281,11 @@ function render(b) {
   $("yt").textContent = !b.youtube ? "올리기 전" : ytId(b.youtube) ? ({public: "공개로 올림", unlisted: "일부 공개로 올림"}[b.visibility] || "유튜브에 올림") : "주소를 읽지 못했어요";
   $("news").innerHTML = (b.headlines || []).map(h => `<li>${esc(h)}</li>`).join("");
   $("news").parentElement.hidden = !(b.headlines || []).length;
+  // 만든 모델: 판마다 다를 수 있어 판이 여럿이면 어느 판 기준인지 적는다
+  const ms = Array.isArray(b.models) ? b.models.filter(m => m && m.name) : [];
+  $("models").hidden = !ms.length;
+  $("modelList").innerHTML = ms.map(m => `<li><span>${esc(m.role)}</span><b>${esc(m.name)}</b></li>`).join("");
+  $("modelNote").textContent = (b.versions || []).length > 1 ? `${b.version}판 기준 · 판마다 다를 수 있어요` : "";
   // 몇 초마다 다시 그려도 보던 영상이 처음으로 돌아가지 않게, 영상이 바뀔 때만 새로 넣는다
   const p = player(b);
   if (p !== shownPlayer) { shownPlayer = p; $("player").innerHTML = p; }
@@ -371,7 +390,7 @@ function show() {
     return `<button type="button" data-k="${esc(b.date)}@${x.v}" aria-pressed="${on}">${x.v}판${last ? " · 최신" : ""}<small>${esc(sub)}</small></button>`; }).join("");
   if ($("versBtns").dataset.v !== vb) { $("versBtns").innerHTML = vb; $("versBtns").dataset.v = vb; }
   $("vers").hidden = vs.length < 2;
-  render(cur && cur !== vs[vs.length - 1] ? {...b, ...cur.info, shorts: (cur.info || {}).shorts, version: cur.v, _run: cur.run} : b);
+  render(cur && cur !== vs[vs.length - 1] ? {...b, ...cur.info, shorts: (cur.info || {}).shorts, models: (cur.info || {}).models, version: cur.v, _run: cur.run} : b);
 }
 
 async function getJSON(path) {

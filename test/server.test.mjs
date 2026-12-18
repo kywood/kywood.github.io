@@ -583,3 +583,20 @@ test('본편 없이 쇼츠만 담는 편(show: shorts)도 목록에 나온다', 
   assert.equal(b.date, '2026-12-18-shorts');
   assert.deepEqual(b.shorts.map((s) => s.id), ['s1']);
 });
+
+test('만든 모델 models는 통째로 바뀌고, 새 판은 이어받는다', async () => {
+  const m1 = [{role: '목소리', name: 'Qwen3-TTS'}, {role: '음악', name: 'ACE-Step 1.5'}];
+  await bpost({date: '2026-12-18', version: 'new', info: {title: '뉴스', models: m1}});
+  await bpost({date: '2026-12-18', version: 1, info: {models: [m1[0]]}});
+  assert.deepEqual((await entry()).models, [m1[0]]);
+  await bpost({date: '2026-12-18', version: 'new', run: {status: 'running'}});
+  assert.deepEqual((await entry()).models, [m1[0]]);
+});
+
+test('잘못된 models는 받지 않는다', async () => {
+  const ok = {role: '원고', name: 'Claude API'};
+  for (const m of ['x', {}, [null], [{role: '원고'}], [{name: 'x'}], [{role: 'x'.repeat(21), name: 'a'}], [{role: 'a', name: 'x'.repeat(41)}], [{role: 'a', name: 3}], Array(13).fill(ok)])
+    assert.equal((await bpost({date: '2026-12-18', info: {models: m}})).status, 400, JSON.stringify(m));
+  assert.equal((await bpost({date: '2026-12-18', info: {models: Array(12).fill(ok)}})).status, 200);
+  assert.equal((await bpost({date: '2026-12-18', info: {models: []}})).status, 200);
+});
