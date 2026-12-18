@@ -534,3 +534,69 @@ test('유튜브 공개 범위 visibility는 public·unlisted만 받는다', asyn
   for (const v of ['private', 'PUBLIC', 1]) assert.equal((await bpost({date: '2026-12-18', info: {visibility: v}})).status, 400, String(v));
   for (const v of ['public', 'unlisted', '']) assert.equal((await bpost({date: '2026-12-18', info: {visibility: v}})).status, 200, v);
 });
+
+test('쇼츠는 short로 한 개씩 보내고, 같은 id면 보낸 칸만 덮어쓴다', async () => {
+  await bpost({date: '2026-12-18', show: 'gitrank', info: {title: '랭킹'}});
+  assert.equal((await bpost({date: '2026-12-18', show: 'gitrank', short: {id: 's1', title: '1위 꼭지', from: '1위 꼭지', status: 'making'}})).status, 200);
+  await bpost({date: '2026-12-18', show: 'gitrank', short: {id: 's2', status: 'planned', planned: '2026-12-18T08:30'}});
+  await bpost({date: '2026-12-18', show: 'gitrank', short: {id: 's1', status: 'done', youtube: 'https://youtube.com/shorts/AAAAAAAAAAA', visibility: 'public', seconds: 42, posted: '2026-12-18T07:20'}});
+  const b = await entry('gitrank');
+  assert.equal(b.title, '랭킹');
+  assert.deepEqual(b.shorts.map((s) => [s.id, s.status]), [['s1', 'done'], ['s2', 'planned']]);
+  assert.equal(b.shorts[0].title, '1위 꼭지');
+  assert.equal(b.shorts[0].seconds, 42);
+});
+
+test('쇼츠는 remove로 뺄 수 있다', async () => {
+  await bpost({date: '2026-12-18', short: {id: 'a'}});
+  await bpost({date: '2026-12-18', short: {id: 'b'}});
+  await bpost({date: '2026-12-18', short: {id: 'a', remove: true}});
+  assert.deepEqual((await entry()).shorts.map((s) => s.id), ['b']);
+});
+
+test('쇼츠는 판에 딸리고, 새 판은 쇼츠 없이 시작한다', async () => {
+  await bpost({date: '2026-12-18', version: 'new', info: {title: '뉴스'}});
+  await bpost({date: '2026-12-18', version: 1, short: {id: 'a', status: 'done'}});
+  await bpost({date: '2026-12-18', version: 'new', run: {status: 'running'}});
+  const b = await entry();
+  assert.equal(b.shorts, undefined);
+  assert.equal(b.versions[0].info.shorts.length, 1);
+});
+
+test('잘못된 쇼츠는 받지 않는다', async () => {
+  for (const s of [null, 'x', {}, {id: 'A B'}, {id: 'x'.repeat(21)}, {id: 'a', title: 'x'.repeat(61)}, {id: 'a', youtube: 'https://evil.test/x'},
+    {id: 'a', visibility: 'private'}, {id: 'a', seconds: -1}, {id: 'a', seconds: 601}, {id: 'a', status: 'gone'}, {id: 'a', planned: '내일'}, {id: 'a', posted: 3}, {id: 'a', from: 'x'.repeat(41)}])
+    assert.equal((await bpost({date: '2026-12-18', short: s})).status, 400, JSON.stringify(s));
+  assert.equal((await bpost({date: '2026-12-18', info: {shorts: [{id: 'a', youtube: 'https://evil.test/x'}]}})).status, 400);
+});
+
+test('편·판마다 쇼츠는 30개까지', async () => {
+  for (let i = 0; i < 30; i++) assert.equal((await bpost({date: '2026-12-18', short: {id: 's' + i}})).status, 200);
+  assert.equal((await bpost({date: '2026-12-18', short: {id: 's30'}})).status, 400);
+  assert.equal((await bpost({date: '2026-12-18', short: {id: 's3', status: 'done'}})).status, 200);
+});
+
+test('본편 없이 쇼츠만 담는 편(show: shorts)도 목록에 나온다', async () => {
+  assert.equal((await bpost({date: '2026-12-18', show: 'shorts', short: {id: 's1', title: '따로 만든 쇼츠', status: 'making'}})).status, 200);
+  const b = await entry('shorts');
+  assert.equal(b.show, 'shorts');
+  assert.equal(b.date, '2026-12-18-shorts');
+  assert.deepEqual(b.shorts.map((s) => s.id), ['s1']);
+});
+
+test('만든 모델 models는 통째로 바뀌고, 새 판은 이어받는다', async () => {
+  const m1 = [{role: '목소리', name: 'Qwen3-TTS'}, {role: '음악', name: 'ACE-Step 1.5'}];
+  await bpost({date: '2026-12-18', version: 'new', info: {title: '뉴스', models: m1}});
+  await bpost({date: '2026-12-18', version: 1, info: {models: [m1[0]]}});
+  assert.deepEqual((await entry()).models, [m1[0]]);
+  await bpost({date: '2026-12-18', version: 'new', run: {status: 'running'}});
+  assert.deepEqual((await entry()).models, [m1[0]]);
+});
+
+test('잘못된 models는 받지 않는다', async () => {
+  const ok = {role: '원고', name: 'Claude API'};
+  for (const m of ['x', {}, [null], [{role: '원고'}], [{name: 'x'}], [{role: 'x'.repeat(21), name: 'a'}], [{role: 'a', name: 'x'.repeat(41)}], [{role: 'a', name: 3}], Array(13).fill(ok)])
+    assert.equal((await bpost({date: '2026-12-18', info: {models: m}})).status, 400, JSON.stringify(m));
+  assert.equal((await bpost({date: '2026-12-18', info: {models: Array(12).fill(ok)}})).status, 200);
+  assert.equal((await bpost({date: '2026-12-18', info: {models: []}})).status, 200);
+});
