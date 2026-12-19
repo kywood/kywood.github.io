@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#12306b">
+<title>지난 방송 · 방송국</title>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<style>
+  /* 지난 방송 달력. 제작 화면(../index.html)과 같은 색 체계: 남색 + 노랑 자막 띠 */
+  :root{color-scheme:light dark;
+    --navy:#12306b; --yellow:#f2c230; --red:#d0263a; --green:#3fae6a;
+    --bg:light-dark(#eef1f6,#0b1d44); --ink:light-dark(#0b1d44,#eef1f6);
+    --muted:light-dark(#55658a,#8fa0c4); --line:light-dark(#cbd4e6,#233f7d);
+    --panel:light-dark(#ffffff,#12306b); --accent:light-dark(#12306b,#f2c230);
+    --ok:light-dark(#1e8a52,#3fae6a); --bad:light-dark(#c01f33,#ff6b7d);
+    --sat:light-dark(#2456c9,#8fb4ff)}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+       font-variant-numeric:tabular-nums;line-height:1.5;padding-bottom:env(safe-area-inset-bottom)}
+  a{color:inherit}
+  [hidden]{display:none!important}
+  :focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+  .bar{display:flex;align-items:stretch;min-height:88px;border-bottom:4px solid var(--yellow);color:#eef1f6;
+       padding-top:env(safe-area-inset-top);background:var(--navy)}
+  .bar .brand{background:var(--yellow);color:var(--navy);font-weight:900;font-size:30px;text-decoration:none;
+       padding:0 52px 0 32px;display:flex;align-items:center;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%);white-space:nowrap}
+  .bar .now{flex:1;display:flex;align-items:center;gap:20px;padding:0 28px}
+  .now .what{font-size:26px;font-weight:800;white-space:nowrap}
+  .now .what small{display:block;font-size:14px;font-weight:500;color:#8fa0c4}
+  .desk{display:flex;gap:4px;margin-left:auto}
+  .desk a{color:#8fa0c4;text-decoration:none;font-weight:800;font-size:16px;padding:8px 16px;border:2px solid transparent;border-radius:3px;white-space:nowrap}
+  .desk a[aria-current=page]{color:var(--navy);background:var(--yellow)}
+  .desk a:not([aria-current]):hover{border-color:#8fa0c4}
+  @media (max-width:900px){.bar{flex-wrap:wrap}.bar .brand{font-size:22px;padding:10px 40px 10px 18px}
+    .bar .now{padding:10px 16px;flex-basis:100%;flex-wrap:wrap;gap:12px}.now .what{font-size:20px}.desk{flex-basis:100%;margin-left:0}}
+  @media (max-width:520px){.desk a{padding:6px 12px}}
+
+  /* 편 거르기 + 이달 합계 */
+  .tools{max-width:1100px;margin:0 auto;padding:22px 28px 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tools button{all:unset;cursor:pointer;padding:6px 14px;border:2px solid var(--line);border-radius:3px;font-size:14px;font-weight:700}
+  .tools button[aria-pressed=true]{background:var(--yellow);border-color:var(--yellow);color:var(--navy)}
+  .tools button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+  .tools .sum{margin-left:auto;font-size:14px;color:var(--muted)}
+  main{max-width:1100px;margin:0 auto;padding:0 28px 40px}
+  .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:28px;align-items:start;margin-top:12px}
+
+  /* 달력 */
+  .mhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .mhead h2{font-size:22px;font-weight:900;margin:0}
+  .mhead button{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border:2px solid var(--line);border-radius:3px;font-weight:900}
+  .mhead button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+  .mhead button:disabled{opacity:.35;cursor:default}
+  .mhead .today{width:auto;padding:0 12px;font-size:14px;margin-left:auto}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);border-top:2px solid var(--line);border-left:1px solid var(--line)}
+  .cal .wd{font-size:13px;font-weight:700;color:var(--muted);padding:6px 8px;border-right:1px solid var(--line);border-bottom:2px solid var(--line)}
+  .cal .wd.sun{color:var(--bad)} .cal .wd.sat{color:var(--sat)}
+  .cell{all:unset;box-sizing:border-box;min-height:96px;padding:6px 7px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+  .cell.has{cursor:pointer;background:var(--panel)}
+  .cell.has:hover{box-shadow:inset 0 0 0 2px var(--line)}
+  .cell .n{font-size:15px;font-weight:800;line-height:1.2;color:var(--muted)}
+  .cell.has .n{color:var(--ink)}
+  .cell.sun .n{color:var(--bad)} .cell.sat .n{color:var(--sat)}
+  .cell.out{opacity:.35}
+  .cell.today .n{background:var(--yellow);color:var(--navy);align-self:flex-start;padding:0 10px 0 6px;clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+  .cell[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--yellow)}
+  .cell:focus-visible{outline:3px solid var(--yellow);outline-offset:-3px}
+  .chip{font-size:11px;font-weight:800;line-height:1.3;padding:1px 5px;color:#fff;background:var(--c,#1b4fb8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip.run{background:repeating-linear-gradient(135deg,#d0263a 0 6px,#b01e30 6px 12px)}
+  .chip.wait{opacity:.55}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .legend i{width:12px;height:12px;display:inline-block;background:var(--c)}
+
+  /* 고른 날의 편들 */
+  .pick{border-top:4px solid var(--yellow);background:var(--panel);padding:14px 18px 6px}
+  .pick h2{font-size:15px;font-weight:700;color:var(--accent);margin:4px 0}
+  .pick .big{font-size:30px;font-weight:900;line-height:1.1;margin:0 0 8px}
+  .pick .big small{font-size:15px;font-weight:700;color:var(--muted);margin-left:6px}
+  .pick .none{color:var(--muted);font-size:15px;padding:10px 0 16px;margin:0}
+  .eps{list-style:none;margin:0;padding:0}
+  .ep{border-bottom:1px solid var(--line)} .ep:last-child{border-bottom:0}
+  .ep a{display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:start;padding:12px 0;text-decoration:none}
+  .ep a:hover .title{text-decoration:underline}
+  .ep a:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+  .thumb{position:relative;aspect-ratio:16/9;border:3px solid var(--line);overflow:hidden;background:linear-gradient(160deg,var(--c,#1b4fb8),#0b1d44)}
+  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .thumb b{position:absolute;left:8px;right:8px;top:7px;color:#fff;font-size:12px;font-weight:800;line-height:1.3;text-shadow:0 1px 3px #000;overflow-wrap:anywhere;max-height:calc(100% - 28px);overflow:hidden}
+  .thumb i{position:absolute;left:0;right:0;bottom:0;height:20px;background:var(--yellow);color:var(--navy);font-style:normal;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:space-between;padding:0 7px}
+  .thumb.making{background:repeating-linear-gradient(135deg,var(--panel) 0 10px,var(--bg) 10px 20px)}
+  .thumb.making b{color:var(--muted);text-shadow:none}
+  .thumb.making i{background:var(--red);color:#fff}
+  .head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .tag{font-size:12px;font-weight:800;padding:1px 8px;border:2px solid var(--accent);color:var(--accent);border-radius:3px}
+  .st{font-size:13px;display:flex;align-items:center;gap:6px}
+  .st i{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .st.ok{color:var(--ok)} .st.run{color:var(--bad)} .st.wait{color:var(--muted)}
+  .st.run i{animation:blink 1.2s steps(2,start) infinite}
+  .title{font-size:16px;font-weight:800;margin:4px 0 2px;line-height:1.35}
+  .hl{margin:0;font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--muted);margin-top:4px}
+  .meta strong{color:var(--ink)}
+  .msg{color:var(--muted);padding:30px 0}
+  @keyframes blink{to{visibility:hidden}}
+  @media (prefers-reduced-motion:reduce){.st.run i{animation:none}}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}}
+  @media (max-width:640px){
+    .tools{padding:16px 14px 4px}.tools .sum{flex-basis:100%;margin-left:0}
+    main{padding:0 14px 32px}
+    .cell{min-height:62px;padding:4px 3px;gap:2px}
+    .cell .n{font-size:13px}
+    .chip{font-size:0;padding:0;height:7px}
+    .cal .wd{padding:4px;text-align:center}
+    .mhead h2{font-size:19px}
+    .pick{padding:12px 12px 4px}
+    .ep a{grid-template-columns:112px 1fr;gap:12px}
+    .hl{-webkit-line-clamp:1;font-size:13px}
+    .thumb b{font-size:10px}.thumb i{height:17px;font-size:10px}
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../../" aria-label="개발 상황판으로">뉴스 방송국</a>
+  <div class="now">
+    <div class="what" id="what">지난 방송<small id="whatsub">불러오는 중</small></div>
+    <nav class="desk" aria-label="방송국 메뉴">
+      <a href="../">제작</a>
+      <a href="./" aria-current="page">지난 방송</a>
+      <a href="../anchor/">앵커</a>
+      <a href="../set/">세트</a>
+    </nav>
+  </div>
+</header>
+<div class="tools">
+  <span id="filters" role="group" aria-label="편 거르기" style="display:contents"></span>
+  <span class="sum" id="sum"></span>
+</div>
+<main>
+  <div class="wrap">
+    <div>
+      <div class="mhead">
+        <button type="button" id="prev" aria-label="지난달">‹</button>
+        <h2 id="month" aria-live="polite">–</h2>
+        <button type="button" id="next" aria-label="다음달">›</button>
+        <button type="button" class="today" id="todayBtn">오늘</button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <section class="pick" id="pick" aria-live="polite"><p class="msg">방송 기록을 불러오는 중이에요.</p></section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const WD = ["일", "월", "화", "수", "목", "금", "토"];
+// 편 이름표(show) → 이름·짧은 이름·색. 모르는 편은 show_name과 회색 계열
+const SHOWS = {news: ["뉴스", "뉴스", "#1b4fb8"], gitrank: ["GitHub 랭킹", "깃 랭킹", "#0f7a5a"], shorts: ["쇼츠", "쇼츠", "#6b2bb8"]};
+const EXTRA = ["#b8461b", "#1b8ab8", "#8a1b5a"];
+const STATUS = {running: "제작 중", done: "완성", failed: "실패", stale: "멈춤"};
+const VIS = {public: "공개", unlisted: "일부 공개"};
+const dayOf = b => b.date.slice(0, 10);
+const tailOf = k => (k.match(/^\d{4}-\d{2}-\d{2}-(.+)$/) || [])[1] || "";
+const showOf = b => b.show || tailOf(b.date) || "news";
+const hhmm = iso => iso ? iso.slice(11, 16) : "";
+const mmss = s => s == null ? "" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+let list = [], runs = {}, filter = "all", month = null, picked = null, timer = null;
+
+function showInfo(b) {
+  const s = showOf(b), known = SHOWS[s];
+  if (known) return {key: s, name: b.show_name || known[0], short: known[1], color: known[2]};
+  const all = [...new Set(list.map(showOf))].filter(x => !SHOWS[x]);
+  const name = b.show_name || s;
+  return {key: s, name, short: name, color: EXTRA[Math.max(0, all.indexOf(s)) % EXTRA.length]};
+}
+function ytId(url) {
+  try {
+    const u = new URL(url), host = u.hostname.replace(/^www\.|^m\./, "");
+    let id = null;
+    if (host === "youtu.be") id = u.pathname.slice(1);
+    else if (host === "youtube.com" || host === "youtube-nocookie.com")
+      id = u.searchParams.get("v") || (u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/) || [])[1];
+    return id && /^[\w-]{11}$/.test(id) ? id : null;
+  } catch { return null; }
+}
+const shortsOf = b => Array.isArray(b.shorts) ? b.shorts.filter(x => x && x.id) : [];
+const shortState = s => s.status || (s.youtube ? "done" : "planned");
+// 편 상태: [ok|run|wait, 글]
+function state(b) {
+  if (showOf(b) === "shorts") {
+    const sh = shortsOf(b);
+    if (sh.some(x => shortState(x) === "making")) return ["run", "쇼츠 제작 중"];
+    return [sh.length && sh.every(x => shortState(x) === "done") ? "ok" : "wait", sh.length ? `쇼츠 ${sh.length}개` : "준비 중"];
+  }
+  const v = runs[b.date];
+  const yt = b.youtube ? (VIS[b.visibility] || "유튜브 올림") : "";
+  if (v && v.status === "running") {
+    const cur = (v.stages || []).find(s => s.state === "running");
+    return ["run", cur ? `제작 중 · ${cur.label}` : "제작 중"];
+  }
+  if (v && v.status === "done") return b.youtube ? ["ok", `완성 · ${yt}`] : ["wait", "완성 · 유튜브 올리기 전"];
+  if (v) return ["wait", STATUS[v.status] || v.status];
+  if (b.youtube) return ["ok", yt === "유튜브 올림" ? yt : `${yt}로 올림`];
+  return ["wait", b.planned ? `${hhmm(b.planned)} 예정` : "준비 중"];
+}
+const shown = () => list.filter(b => filter === "all" || showOf(b) === filter);
+const byDay = () => { const m = {}; for (const b of shown()) (m[dayOf(b)] ||= []).push(b); return m; };
+
+function renderFilters() {
+  const keys = [...new Set(list.map(showOf))];
+  const btn = (k, name) => `<button type="button" data-f="${esc(k)}" aria-pressed="${filter === k}">${esc(name)}</button>`;
+  const html = (keys.length > 1 ? btn("all", "전체") + keys.map(k => btn(k, showInfo(list.find(b => showOf(b) === k)).name)).join("") : "");
+  if ($("filters").dataset.v !== html) { $("filters").innerHTML = html; $("filters").dataset.v = html; }
+  const legend = keys.map(k => { const s = showInfo(list.find(b => showOf(b) === k)); return `<span style="--c:${s.color}"><i></i>${esc(s.name)}</span>`; }).join("") +
+    `<span style="--c:#d0263a"><i></i>제작 중</span><span><i style="background:#8fa0c4;opacity:.55"></i>흐린 띠: 유튜브 올리기 전</span>`;
+  $("legend").innerHTML = legend;
+}
+
+function renderCal() {
+  const [y, m] = month.split("-").map(Number);
+  $("month").textContent = `${y}년 ${m}월`;
+  const days = byDay(), today = kstToday();
+  const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells = Math.ceil((first + last) / 7) * 7;
+  let html = WD.map((w, i) => `<div class="wd${i === 0 ? " sun" : i === 6 ? " sat" : ""}">${w}</div>`).join("");
+  for (let i = 0; i < cells; i++) {
+    const d = new Date(Date.UTC(y, m - 1, i - first + 1)), key = d.toISOString().slice(0, 10);
+    const out = d.getUTCMonth() !== m - 1, its = days[key] || [];
+    const cls = ["cell", i % 7 === 0 && "sun", i % 7 === 6 && "sat", out && "out", its.length && "has", key === today && "today"].filter(Boolean).join(" ");
+    const chips = its.map(b => { const s = showInfo(b), [c] = state(b), n = showOf(b) === "shorts" ? shortsOf(b).length : 0;
+      return `<span class="chip ${c}" style="--c:${s.color}">${esc(s.short)}${n ? " " + n : ""}</span>`; }).join("");
+    const label = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${WD[i % 7]}요일${its.length ? `, 방송 ${its.length}편` : ""}`;
+    html += its.length
+      ? `<button type="button" class="${cls}" data-d="${key}" aria-pressed="${key === picked}" aria-label="${label}"><span class="n">${d.getUTCDate()}</span>${chips}</button>`
+      : `<div class="${cls}" aria-label="${label}"><span class="n">${d.getUTCDate()}</span></div>`;
+  }
+  $("cal").innerHTML = html;
+  const inMonth = shown().filter(b => dayOf(b).startsWith(month));
+  const nDays = new Set(inMonth.map(dayOf)).size, nMain = inMonth.filter(b => showOf(b) !== "shorts").length,
+        nShorts = inMonth.reduce((a, b) => a + shortsOf(b).length, 0);
+  $("sum").textContent = nDays ? [`${m}월`, `${nDays}일 방송`, nMain && `본편 ${nMain}편`, nShorts && `쇼츠 ${nShorts}개`].filter(Boolean).join(" · ") : `${m}월에는 방송이 없어요`;
+  const all = [...new Set(list.map(dayOf))];
+  $("prev").disabled = !all.some(d => d < month + "-01");
+  $("next").disabled = month >= today.slice(0, 7);
+}
+
+function renderPick() {
+  const its = (byDay()[picked] || []);
+  if (!picked || !its.length) {
+    $("pick").innerHTML = `<h2>고른 날</h2><p class="none">달력에서 방송이 있는 날을 누르면 그날 방송이 여기에 나와요.</p>`;
+    return;
+  }
+  const d = new Date(picked + "T00:00:00Z");
+  const rows = its.map(b => {
+    const s = showInfo(b), [c, t] = state(b), v = runs[b.date] || {}, id = b.youtube && ytId(b.youtube);
+    const sh = shortsOf(b), solo = s.key === "shorts", hl = Array.isArray(b.headlines) ? b.headlines : solo ? sh.map(x => x.title).filter(Boolean) : [];
+    const making = c === "run" && !id;
+    const len = !solo && v.video_sec ? mmss(v.video_sec) : "";
+    const bar = solo ? `<span>세로 ${sh.length}개</span><span></span>` : making ? `<span>● 만드는 중</span><span></span>` : `<span>${esc(len)}</span><span>${id ? "▶" : ""}</span>`;
+    const img = id ? `<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">` : "";
+    const vs = (b.versions || []).length;
+    const meta = [len && `<strong>${esc(len)}</strong>`, vs > 1 && `<span>${vs}판</span>`, !solo && sh.length && `<span>쇼츠 ${sh.length}개</span>`].filter(Boolean).join("");
+    return `<li class="ep"><a href="../#${encodeURIComponent(b.date)}">
+      <div class="thumb${making ? " making" : ""}" style="--c:${s.color}"><b>${esc(hl[0] || b.title || "")}</b>${img}<i>${bar}</i></div>
+      <div><div class="head"><span class="tag">${esc(s.name)}</span><span class="st ${c}"><i></i>${esc(t)}</span></div>
+      <div class="title">${esc(b.title || `${s.name} · ${+picked.slice(5, 7)}월 ${+picked.slice(8)}일`)}</div>
+      ${hl.length ? `<p class="hl">${hl.map(esc).join(" · ")}</p>` : ""}${meta ? `<div class="meta">${meta}</div>` : ""}</div></a></li>`;
+  }).join("");
+  $("pick").innerHTML = `<h2>고른 날</h2><p class="big">${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일<small>${WD[d.getUTCDay()]}요일 · ${its.length}편</small></p><ul class="eps">${rows}</ul>`;
+}
+
+function render() {
+  if (!list.length) { $("whatsub").textContent = "아직 올라온 방송이 없어요."; $("pick").innerHTML = `<p class="msg">아직 올라온 방송이 없어요.</p>`; return; }
+  const all = [...new Set(list.map(dayOf))].sort();
+  $("whatsub").textContent = `${all[0].replaceAll("-", ".")} ~ ${all[all.length - 1].replaceAll("-", ".")} · ${all.length}일 방송`;
+  const h = location.hash.slice(1);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(h)) { picked = h; month = h.slice(0, 7); }
+  if (!picked) { picked = all[all.length - 1]; month = picked.slice(0, 7); }
+  renderFilters(); renderCal(); renderPick();
+}
+
+async function getJSON(path) {
+  const r = await fetch(path, {cache: "no-store"});
+  if (!r.ok) throw new Error(path + " " + r.status);
+  return r.json();
+}
+// 제작 화면과 같은 곳에서 읽는다: 서버(DB), 안 되면 예전 정적 파일
+async function load() {
+  try {
+    const d = await getJSON("/api/broadcast");
+    if (!Array.isArray(d.broadcasts)) throw new Error("bad");
+    return d;
+  } catch (e) {
+    const [bc, rs] = await Promise.all([getJSON("../data/broadcasts.json"), getJSON("../data/runs.json").catch(() => ({runs: {}}))]);
+    return {broadcasts: bc.broadcasts || [], runs: rs.runs || {}};
+  }
+}
+const ord = b => Number.isFinite(b.order) ? b.order : ({news: 0, shorts: 90}[showOf(b)] ?? 50);
+async function tick() {
+  clearTimeout(timer);
+  try {
+    const d = await load();
+    runs = d.runs || {};
+    const have = new Set(d.broadcasts.map(b => b.date));
+    list = d.broadcasts.concat(Object.keys(runs).filter(k => !have.has(k)).map(k => ({date: k})))
+      .sort((a, b) => dayOf(b).localeCompare(dayOf(a)) || ord(a) - ord(b) || a.date.localeCompare(b.date));
+    render();
+  } catch (e) {
+    if (!list.length) { $("whatsub").textContent = "방송 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요."; $("pick").innerHTML = ""; }
+  }
+  const busy = Object.values(runs).some(r => r && r.status === "running");
+  if (!document.hidden) timer = setTimeout(tick, busy ? 15000 : 60000);
+}
+const goMonth = n => { const [y, m] = month.split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); month = d.toISOString().slice(0, 7); renderCal(); };
+$("prev").addEventListener("click", () => goMonth(-1));
+$("next").addEventListener("click", () => goMonth(1));
+$("todayBtn").addEventListener("click", () => { const t = kstToday(); month = t.slice(0, 7); if (byDay()[t]) history.replaceState(null, "", "#" + t), picked = t; renderCal(); renderPick(); });
+$("cal").addEventListener("click", e => { const c = e.target.closest("button[data-d]"); if (!c) return; picked = c.dataset.d; history.replaceState(null, "", "#" + picked); renderCal(); renderPick(); $("cal").querySelector(`[data-d="${picked}"]`)?.focus(); });
+$("filters").addEventListener("click", e => { const f = e.target.closest("button[data-f]"); if (!f) return; filter = f.dataset.f; renderFilters(); renderCal(); renderPick(); });
+addEventListener("hashchange", () => list.length && render());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+tick();
+</script>
+</body>
+</html>
