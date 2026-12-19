@@ -226,8 +226,9 @@ function state(b) {
 // 쇼츠는 본편에 딸린 것(b.shorts)과 쇼츠만 담는 편(show: shorts)을 모두 모아 "쇼츠"로 보인다
 const isSolo = b => showOf(b) === "shorts";
 const SHORTS_COLOR = SHOWS.shorts[2];
-const shown = () => list.filter(b => filter === "all" || (filter === "shorts" ? shortsOf(b).length : showOf(b) === filter));
-const mainsOf = its => filter === "shorts" ? [] : its.filter(b => !isSolo(b));
+const shown = () => list.filter(b => filter === "all" || (filter === "shorts" ? shortsOf(b).length || isSolo(b) : showOf(b) === filter));
+// 쇼츠만 담는 편은 쇼츠가 아직 하나도 없을 때만 "준비 중" 줄로 남긴다
+const mainsOf = its => its.filter(b => isSolo(b) ? !shortsOf(b).length : filter !== "shorts");
 const dayShorts = its => filter === "all" || filter === "shorts" ? its.flatMap(b => shortsOf(b).map(x => ({x, b}))) : [];
 const byDay = () => { const m = {}; for (const b of shown()) (m[dayOf(b)] ||= []).push(b); return m; };
 
@@ -360,7 +361,7 @@ $("next").addEventListener("click", () => goMonth(1));
 $("todayBtn").addEventListener("click", () => { const t = kstToday(); month = t.slice(0, 7); if (byDay()[t]) history.replaceState(null, "", "#" + t), picked = t; renderCal(); renderPick(); });
 // 마우스·손가락은 누르는 순간 고르고(떼기를 기다리지 않음), 키보드(Enter·Space)는 click으로 고른다
 const pickCell = d => { if (d === picked) return; picked = d; history.replaceState(null, "", "#" + picked); renderCal(); renderPick(); $("cal").querySelector(`[data-d="${picked}"]`)?.focus({preventScroll: true}); };
-$("cal").addEventListener("pointerdown", e => { const c = e.target.closest("button[data-d]"); if (c && e.button === 0) pickCell(c.dataset.d); });
+$("cal").addEventListener("pointerdown", e => { const c = e.target.closest("button[data-d]"); if (c && e.button === 0) { e.preventDefault(); pickCell(c.dataset.d); } });
 $("cal").addEventListener("click", e => { const c = e.target.closest("button[data-d]"); if (c) pickCell(c.dataset.d); });
 $("filters").addEventListener("click", e => { const f = e.target.closest("button[data-f]"); if (!f) return; filter = f.dataset.f; renderFilters(); renderCal(); renderPick(); });
 addEventListener("hashchange", () => list.length && render());
