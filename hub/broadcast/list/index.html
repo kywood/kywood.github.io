@@ -278,7 +278,8 @@ function render() {
   const all = [...new Set(list.map(dayOf))].sort();
   $("whatsub").textContent = `${all[0].replaceAll("-", ".")} ~ ${all[all.length - 1].replaceAll("-", ".")} · ${all.length}일 방송`;
   const h = location.hash.slice(1);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(h)) { picked = h; month = h.slice(0, 7); }
+  // 주소의 날짜는 바뀌었을 때만 따른다(새로 읽을 때마다 보던 달로 되돌리지 않게)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(h) && h !== picked) { picked = h; month = h.slice(0, 7); }
   if (!picked) { picked = all[all.length - 1]; month = picked.slice(0, 7); }
   renderFilters(); renderCal(); renderPick();
 }
