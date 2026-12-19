@@ -320,7 +320,10 @@ const goMonth = n => { const [y, m] = month.split("-").map(Number); const d = ne
 $("prev").addEventListener("click", () => goMonth(-1));
 $("next").addEventListener("click", () => goMonth(1));
 $("todayBtn").addEventListener("click", () => { const t = kstToday(); month = t.slice(0, 7); if (byDay()[t]) history.replaceState(null, "", "#" + t), picked = t; renderCal(); renderPick(); });
-$("cal").addEventListener("click", e => { const c = e.target.closest("button[data-d]"); if (!c) return; picked = c.dataset.d; history.replaceState(null, "", "#" + picked); renderCal(); renderPick(); $("cal").querySelector(`[data-d="${picked}"]`)?.focus(); });
+// 마우스·손가락은 누르는 순간 고르고(떼기를 기다리지 않음), 키보드(Enter·Space)는 click으로 고른다
+const pickCell = d => { if (d === picked) return; picked = d; history.replaceState(null, "", "#" + picked); renderCal(); renderPick(); $("cal").querySelector(`[data-d="${picked}"]`)?.focus({preventScroll: true}); };
+$("cal").addEventListener("pointerdown", e => { const c = e.target.closest("button[data-d]"); if (c && e.button === 0) pickCell(c.dataset.d); });
+$("cal").addEventListener("click", e => { const c = e.target.closest("button[data-d]"); if (c) pickCell(c.dataset.d); });
 $("filters").addEventListener("click", e => { const f = e.target.closest("button[data-f]"); if (!f) return; filter = f.dataset.f; renderFilters(); renderCal(); renderPick(); });
 addEventListener("hashchange", () => list.length && render());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
