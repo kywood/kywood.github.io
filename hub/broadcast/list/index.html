@@ -103,6 +103,22 @@
   .meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--muted);margin-top:4px}
   .meta strong{color:var(--ink)}
   .msg{color:var(--muted);padding:30px 0}
+  /* 고른 날의 쇼츠: 세로 카드를 옆으로 넘김 */
+  .sh{font-size:15px;font-weight:700;color:var(--accent);margin:14px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+  .eps + .sh{margin-top:4px}
+  .reel{list-style:none;margin:0 0 12px;padding:0 0 6px;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}
+  .reel li{flex:none;width:104px;scroll-snap-align:start}
+  .sc{display:flex;flex-direction:column;gap:4px;text-decoration:none}
+  .sc:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+  .sc .face{position:relative;aspect-ratio:9/16;border:3px solid var(--line);overflow:hidden;background:linear-gradient(160deg,#6b2bb8,#0b1d44)}
+  .sc .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .sc .face b{position:absolute;left:6px;right:6px;bottom:26px;color:#fff;font-size:12px;font-weight:800;line-height:1.3;text-shadow:0 1px 3px #000;overflow-wrap:anywhere}
+  .sc .face i{position:absolute;left:0;right:0;bottom:0;height:20px;background:var(--yellow);color:var(--navy);font-style:normal;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:space-between;padding:0 6px}
+  .sc .face.making i{background:var(--red);color:#fff}
+  .sc .face.planned{background:repeating-linear-gradient(135deg,var(--panel) 0 10px,var(--bg) 10px 20px)}
+  .sc .face.planned b{color:var(--muted);text-shadow:none}
+  .sc .t{font-size:13px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .sc small{font-size:12px;color:var(--muted);line-height:1.3}
   @keyframes blink{to{visibility:hidden}}
   @media (prefers-reduced-motion:reduce){.st.run i{animation:none}}
   @media (max-width:900px){.wrap{grid-template-columns:1fr}}
@@ -207,15 +223,22 @@ function state(b) {
   if (b.youtube) return ["ok", yt === "유튜브 올림" ? yt : `${yt}로 올림`];
   return ["wait", b.planned ? `${hhmm(b.planned)} 예정` : "준비 중"];
 }
-const shown = () => list.filter(b => filter === "all" || showOf(b) === filter);
+// 쇼츠는 본편에 딸린 것(b.shorts)과 쇼츠만 담는 편(show: shorts)을 모두 모아 "쇼츠"로 보인다
+const isSolo = b => showOf(b) === "shorts";
+const SHORTS_COLOR = SHOWS.shorts[2];
+const shown = () => list.filter(b => filter === "all" || (filter === "shorts" ? shortsOf(b).length || isSolo(b) : showOf(b) === filter));
+// 쇼츠만 담는 편은 쇼츠가 아직 하나도 없을 때만 "준비 중" 줄로 남긴다
+const mainsOf = its => its.filter(b => isSolo(b) ? !shortsOf(b).length : filter !== "shorts");
+const dayShorts = its => filter === "all" || filter === "shorts" ? its.flatMap(b => shortsOf(b).map(x => ({x, b}))) : [];
 const byDay = () => { const m = {}; for (const b of shown()) (m[dayOf(b)] ||= []).push(b); return m; };
 
 function renderFilters() {
-  const keys = [...new Set(list.map(showOf))];
+  const keys = [...new Set(list.filter(b => !isSolo(b)).map(showOf))], hasShorts = list.some(b => shortsOf(b).length);
   const btn = (k, name) => `<button type="button" data-f="${esc(k)}" aria-pressed="${filter === k}">${esc(name)}</button>`;
-  const html = (keys.length > 1 ? btn("all", "전체") + keys.map(k => btn(k, showInfo(list.find(b => showOf(b) === k)).name)).join("") : "");
+  const html = (keys.length + hasShorts > 1 ? btn("all", "전체") + keys.map(k => btn(k, showInfo(list.find(b => showOf(b) === k)).name)).join("") + (hasShorts ? btn("shorts", "쇼츠") : "") : "");
   if ($("filters").dataset.v !== html) { $("filters").innerHTML = html; $("filters").dataset.v = html; }
   const legend = keys.map(k => { const s = showInfo(list.find(b => showOf(b) === k)); return `<span style="--c:${s.color}"><i></i>${esc(s.name)}</span>`; }).join("") +
+    (hasShorts ? `<span style="--c:${SHORTS_COLOR}"><i></i>쇼츠</span>` : "") +
     `<span style="--c:#d0263a"><i></i>제작 중</span><span><i style="background:#8fa0c4;opacity:.55"></i>흐린 띠: 유튜브 올리기 전</span>`;
   $("legend").innerHTML = legend;
 }
@@ -231,8 +254,10 @@ function renderCal() {
     const d = new Date(Date.UTC(y, m - 1, i - first + 1)), key = d.toISOString().slice(0, 10);
     const out = d.getUTCMonth() !== m - 1, its = days[key] || [];
     const cls = ["cell", i % 7 === 0 && "sun", i % 7 === 6 && "sat", out && "out", its.length && "has", key === today && "today"].filter(Boolean).join(" ");
-    const chips = its.map(b => { const s = showInfo(b), [c] = state(b), n = showOf(b) === "shorts" ? shortsOf(b).length : 0;
-      return `<span class="chip ${c}" style="--c:${s.color}">${esc(s.short)}${n ? " " + n : ""}</span>`; }).join("");
+    const sh = dayShorts(its), shc = sh.some(({x}) => shortState(x) === "making") ? "run" : sh.some(({x}) => shortState(x) === "done") ? "ok" : "wait";
+    const chips = mainsOf(its).map(b => { const s = showInfo(b), [c] = state(b);
+      return `<span class="chip ${c}" style="--c:${s.color}">${esc(s.short)}</span>`; }).join("") +
+      (sh.length ? `<span class="chip ${shc}" style="--c:${SHORTS_COLOR}">쇼츠 ${sh.length}</span>` : "");
     const label = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${WD[i % 7]}요일${its.length ? `, 방송 ${its.length}편` : ""}`;
     html += its.length
       ? `<button type="button" class="${cls}" data-d="${key}" aria-pressed="${key === picked}" aria-label="${label}"><span class="n">${d.getUTCDate()}</span>${chips}</button>`
@@ -240,8 +265,8 @@ function renderCal() {
   }
   $("cal").innerHTML = html;
   const inMonth = shown().filter(b => dayOf(b).startsWith(month));
-  const nDays = new Set(inMonth.map(dayOf)).size, nMain = inMonth.filter(b => showOf(b) !== "shorts").length,
-        nShorts = inMonth.reduce((a, b) => a + shortsOf(b).length, 0);
+  const nDays = new Set(inMonth.map(dayOf)).size, nMain = mainsOf(inMonth).length,
+        nShorts = dayShorts(inMonth).length;
   $("sum").textContent = nDays ? [`${m}월`, `${nDays}일 방송`, nMain && `본편 ${nMain}편`, nShorts && `쇼츠 ${nShorts}개`].filter(Boolean).join(" · ") : `${m}월에는 방송이 없어요`;
   const all = [...new Set(list.map(dayOf))];
   $("prev").disabled = !all.some(d => d < month + "-01");
@@ -255,7 +280,8 @@ function renderPick() {
     return;
   }
   const d = new Date(picked + "T00:00:00Z");
-  const rows = its.map(b => {
+  const mains = mainsOf(its), sh = dayShorts(its);
+  const rows = mains.map(b => {
     const s = showInfo(b), [c, t] = state(b), v = runs[b.date] || {}, id = b.youtube && ytId(b.youtube);
     const sh = shortsOf(b), solo = s.key === "shorts", hl = Array.isArray(b.headlines) ? b.headlines : solo ? sh.map(x => x.title).filter(Boolean) : [];
     const making = c === "run" && !id;
@@ -270,7 +296,20 @@ function renderPick() {
       <div class="title">${esc(b.title || `${s.name} · ${+picked.slice(5, 7)}월 ${+picked.slice(8)}일`)}</div>
       ${hl.length ? `<p class="hl">${hl.map(esc).join(" · ")}</p>` : ""}${meta ? `<div class="meta">${meta}</div>` : ""}</div></a></li>`;
   }).join("");
-  $("pick").innerHTML = `<h2>고른 날</h2><p class="big">${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일<small>${WD[d.getUTCDay()]}요일 · ${its.length}편</small></p><ul class="eps">${rows}</ul>`;
+  $("pick").innerHTML = `<h2>고른 날</h2><p class="big">${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일<small>${WD[d.getUTCDay()]}요일 · ${[mains.length && `${mains.length}편`, sh.length && `쇼츠 ${sh.length}개`].filter(Boolean).join(" · ")}</small></p>${rows ? `<ul class="eps">${rows}</ul>` : ""}${shortsHtml(sh)}`;
+}
+
+// 고른 날의 쇼츠: 세로 카드. 누르면 제작 화면의 그 편(쇼츠 줄이 있는 곳)으로 간다
+function shortsHtml(sh) {
+  if (!sh.length) return "";
+  const cards = sh.map(({x, b}) => {
+    const st = shortState(x), id = x.youtube && ytId(x.youtube), title = x.title || "제목 정하는 중";
+    const bar = st === "done" ? `<span>${esc(mmss(x.seconds))}</span><span>${id ? "▶" : ""}</span>` : st === "making" ? `<span>● 만드는 중</span><span></span>` : `<span>${esc(x.planned ? hhmm(x.planned) + " 예정" : "예정")}</span><span></span>`;
+    const img = id ? `<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">` : "";
+    const cap = [isSolo(b) ? "" : showInfo(b).name, x.youtube && (VIS[x.visibility] || "유튜브")].filter(Boolean).join(" · ");
+    return `<li><a class="sc" href="../#${encodeURIComponent(b.date)}"><div class="face ${st}"><b>${esc(title)}</b>${img}<i>${bar}</i></div><span class="t">${esc(title)}</span>${cap ? `<small>${esc(cap)}</small>` : ""}</a></li>`;
+  }).join("");
+  return `<h3 class="sh">쇼츠 ${sh.length}개</h3><ul class="reel">${cards}</ul>`;
 }
 
 function render() {
@@ -320,7 +359,10 @@ const goMonth = n => { const [y, m] = month.split("-").map(Number); const d = ne
 $("prev").addEventListener("click", () => goMonth(-1));
 $("next").addEventListener("click", () => goMonth(1));
 $("todayBtn").addEventListener("click", () => { const t = kstToday(); month = t.slice(0, 7); if (byDay()[t]) history.replaceState(null, "", "#" + t), picked = t; renderCal(); renderPick(); });
-$("cal").addEventListener("click", e => { const c = e.target.closest("button[data-d]"); if (!c) return; picked = c.dataset.d; history.replaceState(null, "", "#" + picked); renderCal(); renderPick(); $("cal").querySelector(`[data-d="${picked}"]`)?.focus(); });
+// 마우스·손가락은 누르는 순간 고르고(떼기를 기다리지 않음), 키보드(Enter·Space)는 click으로 고른다
+const pickCell = d => { if (d === picked) return; picked = d; history.replaceState(null, "", "#" + picked); renderCal(); renderPick(); $("cal").querySelector(`[data-d="${picked}"]`)?.focus({preventScroll: true}); };
+$("cal").addEventListener("pointerdown", e => { const c = e.target.closest("button[data-d]"); if (c && e.button === 0) { e.preventDefault(); pickCell(c.dataset.d); } });
+$("cal").addEventListener("click", e => { const c = e.target.closest("button[data-d]"); if (c) pickCell(c.dataset.d); });
 $("filters").addEventListener("click", e => { const f = e.target.closest("button[data-f]"); if (!f) return; filter = f.dataset.f; renderFilters(); renderCal(); renderPick(); });
 addEventListener("hashchange", () => list.length && render());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
