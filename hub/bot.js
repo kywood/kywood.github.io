@@ -478,13 +478,22 @@
         return {repo: x.repository_url.split('/').pop(), number: x.number, pr: !!x.pull_request, state: x.state, title: x.title, updated: (x.updated_at || '').slice(0, 10), url: x.html_url, body: cut(x.body, 400)};
       })};
     },
+    // 일일 보고: 서버 DB(/api/daily)를 먼저 읽고, 안 되면(옛 주소·DB 없음) 저장소 정적 파일을 읽는다.
     list_daily_reports: async function () {
+      try {
+        var a = await fetch(new URL('/api/daily', location.origin), {cache: 'no-cache'});
+        if (a.ok) { var j = await a.json(); if (j && Array.isArray(j.dates)) return {dates: j.dates.map(function (x) { return x.date; })}; }
+      } catch (e) {}
       var r = await fetch(new URL('index.json', REPORTS), {cache: 'no-cache'});
       if (!r.ok) throw new Error('보고 목록을 읽지 못했어요 (HTTP ' + r.status + ')');
       return {dates: await r.json()};
     },
     read_daily_report: async function (i) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date || '')) throw new Error('날짜는 YYYY-MM-DD로 주세요.');
+      try {
+        var a = await fetch(new URL('/api/daily/' + i.date, location.origin), {cache: 'no-cache'});
+        if (a.ok) { var j = await a.json(); if (j && typeof j.markdown === 'string') return {date: i.date, markdown: cut(j.markdown, 40000)}; }
+      } catch (e) {}
       var r = await fetch(new URL(i.date + '.md', REPORTS), {cache: 'no-cache'});
       if (r.status === 404) return {date: i.date, note: '그 날짜 보고는 없어요.'};
       if (!r.ok) throw new Error('보고를 읽지 못했어요 (HTTP ' + r.status + ')');
