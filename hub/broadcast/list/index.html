@@ -79,6 +79,17 @@
   .pick h2{font-size:15px;font-weight:700;color:var(--accent);margin:4px 0}
   .pick .big{font-size:30px;font-weight:900;line-height:1.1;margin:0 0 8px}
   .pick .big small{font-size:15px;font-weight:700;color:var(--muted);margin-left:6px}
+  /* 보도국 바로가기: 그날 방송의 재료인 일일 보고로 */
+  .pick .top{display:flex;align-items:flex-start;gap:12px}
+  .pick .top > div{flex:1}
+  .pick .top .big small{display:block;margin:4px 0 0}
+  .desk-go{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-decoration:none;padding:8px 14px 8px 12px;margin-top:4px;
+           background:var(--yellow);color:var(--navy);clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);padding-right:22px}
+  .desk-go b{font-size:15px;font-weight:900;line-height:1.3}
+  .desk-go small{font-size:12px;font-weight:700;opacity:.8}
+  .desk-go:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  .desk-go:hover b{text-decoration:underline}
+  @media (max-width:640px){.pick .top{flex-direction:column;gap:4px}.desk-go{margin:0 0 8px}}
   .pick .none{color:var(--muted);font-size:15px;padding:10px 0 16px;margin:0}
   .eps{list-style:none;margin:0;padding:0}
   .ep{border-bottom:1px solid var(--line)} .ep:last-child{border-bottom:0}
@@ -296,7 +307,8 @@ function renderPick() {
       <div class="title">${esc(b.title || `${s.name} · ${+picked.slice(5, 7)}월 ${+picked.slice(8)}일`)}</div>
       ${hl.length ? `<p class="hl">${hl.map(esc).join(" · ")}</p>` : ""}${meta ? `<div class="meta">${meta}</div>` : ""}</div></a></li>`;
   }).join("");
-  $("pick").innerHTML = `<h2>고른 날</h2><p class="big">${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일<small>${WD[d.getUTCDay()]}요일 · ${[mains.length && `${mains.length}편`, sh.length && `쇼츠 ${sh.length}개`].filter(Boolean).join(" · ")}</small></p>${rows ? `<ul class="eps">${rows}</ul>` : ""}${shortsHtml(sh)}`;
+  const go = `<a class="desk-go" href="../../daily/#${picked}"><b>보도국 바로가기</b><small>${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 일일 보고</small></a>`;
+  $("pick").innerHTML = `<div class="top"><div><h2>고른 날</h2><p class="big">${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일<small>${WD[d.getUTCDay()]}요일 · ${[mains.length && `${mains.length}편`, sh.length && `쇼츠 ${sh.length}개`].filter(Boolean).join(" · ")}</small></p></div>${go}</div>${rows ? `<ul class="eps">${rows}</ul>` : ""}${shortsHtml(sh)}`;
 }
 
 // 고른 날의 쇼츠: 세로 카드. 누르면 제작 화면의 그 편(쇼츠 줄이 있는 곳)으로 간다
