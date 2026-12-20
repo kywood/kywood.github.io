@@ -1,5 +1,6 @@
 import {json, fail, authed, login, logout, locked, claude, github, db, paperList, savePaper, spentToday, limitUsd, kstDay, broadcastData, saveBroadcast, studyProgress, saveStudy, tts, ttsInfo} from '../../lib/server.js';
 import {studioData, saveStudio, getAsset, putAsset} from '../../lib/studio.js';
+import {dailyList, dailyGet, saveDaily} from '../../lib/daily.js';
 
 // /api/* : 서버 일. 논문 목록과 방송국 기록 보기는 암호 없이 열리고, 방송 보내기는 방송국 열쇠, 나머지(공부 진도 포함)는 기기 암호가 필요하다.
 export async function onRequest(ctx) {
@@ -15,6 +16,12 @@ export async function onRequest(ctx) {
       if (!d) return fail('hub_setup', '서버에 DB(D1)가 아직 연결되지 않았어요.', 503);
       return json(await paperList(d, env, url.origin));
     }
+    // 일일 보고: 읽기는 공개, 보내기는 김실장 열쇠(HUB_DAILY_TOKEN)만
+    if (head === 'daily' && !rest) {
+      if (req.method === 'GET') return await dailyList(env, url.origin);
+      if (req.method === 'POST') return await saveDaily(req, env);
+    }
+    if (head === 'daily' && rest && !rest.includes('/') && req.method === 'GET') return await dailyGet(env, url.origin, rest);
     if (head === 'broadcast' && !rest) {
       if (req.method === 'GET') return await broadcastData(env, url.origin);
       if (req.method === 'POST') return await saveBroadcast(req, env, url.origin);
