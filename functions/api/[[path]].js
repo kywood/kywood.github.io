@@ -1,8 +1,9 @@
 import {json, fail, authed, login, logout, locked, claude, github, db, paperList, savePaper, spentToday, limitUsd, kstDay, broadcastData, saveBroadcast, studyProgress, saveStudy, tts, ttsInfo} from '../../lib/server.js';
 import {studioData, saveStudio, getAsset, putAsset} from '../../lib/studio.js';
 import {dailyList, dailyGet, saveDaily} from '../../lib/daily.js';
+import {scraps} from '../../lib/scrap.js';
 
-// /api/* : 서버 일. 논문 목록과 방송국 기록 보기는 암호 없이 열리고, 방송 보내기는 방송국 열쇠, 나머지(공부 진도 포함)는 기기 암호가 필요하다.
+// /api/* : 서버 일. 논문 목록과 방송국 기록 보기는 암호 없이 열리고, 방송 보내기는 방송국 열쇠, 나머지(공부 진도·스크랩 포함)는 기기 암호가 필요하다.
 export async function onRequest(ctx) {
   const {request: req, env} = ctx;
   const url = new URL(req.url);
@@ -48,6 +49,7 @@ export async function onRequest(ctx) {
       if (req.method === 'POST') return await tts(req, env);
       if (req.method === 'GET') return await ttsInfo(env);
     }
+    if (head === 'scraps' && !rest && ['GET', 'POST', 'PATCH', 'DELETE'].includes(req.method)) return await scraps(req, env);
     if (head === 'study' && rest && !rest.includes('/')) {
       if (req.method === 'GET') return await studyProgress(env, rest);
       if (req.method === 'POST') return await saveStudy(req, env, rest);

@@ -221,6 +221,42 @@
     .item-num{font-size:24px;width:28px}
     article ol .item-desc,article ol .item-link,article ol .item-benefit{margin-left:0}
   }
+  /* ---- 스크랩 ---- */
+  header.top h1{flex:1}
+  .scrap-open{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:0 14px;min-height:42px;font-size:15px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;align-self:center;white-space:nowrap}
+  .scrap-open:hover{border-color:var(--accent)}
+  .scrap-open b{font-weight:600;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+  .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+  .item-actions{display:flex;flex-wrap:wrap;gap:2px 4px;margin:8px 0 -6px -10px}
+  article ol .item-actions{margin-left:36px}
+  .item-actions button{appearance:none;border:0;background:none;color:var(--muted);border-radius:10px;padding:0 10px;min-height:42px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none}
+  .item-actions button:hover{background:var(--surface);color:var(--text)}
+  .item-actions .sc[aria-pressed=true]{color:var(--accent-ink);font-weight:600}
+  .item-actions .sc[aria-pressed=true] .ic{fill:var(--accent);stroke:var(--accent)}
+  .memo{margin:10px 0 0;padding:9px 13px;border-radius:4px 12px 12px 12px;background:var(--accent-soft);color:var(--text);font-size:15px;line-height:1.6}
+  .memo-form{display:flex;gap:8px;margin:10px 0 4px}
+  .memo-form input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--card);border:1px solid var(--muted);border-radius:10px;padding:0 12px;min-height:44px}
+  .memo-form button{appearance:none;border:0;background:var(--accent);color:var(--on-accent);border-radius:10px;padding:0 16px;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
+  article ol .memo,article ol .memo-form{margin-left:46px}
+  .scrap-view h2.big{font-size:44px;line-height:1.1;font-weight:300;letter-spacing:-.03em;margin:0}
+  .scrap-view .sub{color:var(--muted);font-size:14.5px;margin:10px 0 0}
+  .filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:20px -28px 6px;padding:2px 28px}
+  .filters button{appearance:none;flex:none;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:10px;padding:0 13px;min-height:40px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+  .filters button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--card)}
+  .filters span{opacity:.65;margin-left:5px;font-variant-numeric:tabular-nums}
+  .scraps{list-style:none;margin:0;padding:0}
+  .scraps>li{padding:20px 0 12px;border-bottom:1px solid var(--line)}
+  .scraps>li:last-child{border-bottom:0}
+  .scraps .from{color:var(--muted);font-size:13.5px;margin:0 0 4px}
+  .scraps .t{font-weight:600;font-size:17px;line-height:1.5;margin:0}
+  .scraps .d{color:var(--muted);font-size:15px;line-height:1.75;margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+  .scraps .open .d{-webkit-line-clamp:unset;display:block;white-space:pre-line}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--text);color:var(--card);border-radius:12px;padding:6px 18px;display:flex;align-items:center;gap:10px;font-size:15px;white-space:nowrap;box-shadow:0 8px 28px rgba(15,22,38,.3)}
+  .toast button{appearance:none;border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;font-size:15px;font-weight:700;min-height:42px;padding:0 10px;cursor:pointer}
+  body.tts-active .toast{bottom:150px}
+  .item-actions button:disabled,.memo-form button:disabled{opacity:.5}
+  .on-scrap .report-only{display:none!important}
+  @media(max-width:520px){article ol .item-actions{margin-left:-10px}article ol .memo,article ol .memo-form{margin-left:0}.filters{margin-left:-16px;margin-right:-16px;padding:2px 16px}.scrap-view h2.big{font-size:38px}}
 </style>
 </head>
 <body>
@@ -228,9 +264,11 @@
   <header class="top">
     <a href="../">&larr; 상황판</a>
     <h1>일일 보고</h1>
+    <button class="scrap-open" id="scrap-open" type="button">스크랩</button>
   </header>
-  <nav class="dates" id="dates" aria-label="날짜 선택"></nav>
-  <div class="card">
+  <nav class="dates report-only" id="dates" aria-label="날짜 선택"></nav>
+  <div class="card scrap-view" id="scrap-view" hidden></div>
+  <div class="card report-only">
     <div class="date-head">
       <h2 class="big"><span id="big-date">불러오는 중…</span><span class="weekday" id="weekday" hidden></span></h2>
       <p class="sub" id="date-sub"></p>
@@ -254,11 +292,11 @@
     <article id="report"><p class="muted">불러오는 중…</p></article>
     <noscript><p class="empty">자바스크립트가 꺼져 있어 보고를 불러올 수 없습니다. 브라우저 설정에서 자바스크립트를 켜주세요.</p></noscript>
   </div>
-  <div class="pager">
+  <div class="pager report-only">
     <button id="prev" type="button">&larr; 이전 보고</button>
     <button id="next" type="button">다음 보고 &rarr;</button>
   </div>
-  <section class="card ask-card" aria-label="보고에게 묻기">
+  <section class="card ask-card report-only" aria-label="보고에게 묻기">
     <h2>보고에게 묻기</h2>
     <p class="qa-note">이 보고나 우리 프로젝트에 대해 Claude에게 바로 물어볼 수 있어요. 항목 옆 "묻기"를 누르면 그 항목을 두고 이어서 묻고, 원문 기사도 읽어 답해요. 처음 한 번 Claude API 키를 넣으면 이 브라우저에만 저장돼요.</p>
     <button id="ask-open" class="primary" type="button" onclick="if(window.hubBot)window.hubBot.open()">이 보고에 대해 묻기</button>
@@ -276,6 +314,7 @@
   <div class="bar-times"><span id="tts-now">0:00</span><span>세로 눈금 = 섹션 시작</span><span id="tts-end">0:00</span></div>
 </div>
 <script src="./listen.js"></script>
+<script src="./scrap.js"></script>
 <script>
 // 감시 타이머: 본 스크립트가 어떤 이유로든 못 돌거나 불러오기가 멈추면
 // 빈 화면/무한 로딩 대신 안내와 새로고침 버튼을 보여준다.
@@ -554,7 +593,7 @@ setTimeout(function(){
         window.__dailyReady=true;
         // 항목 정리/버튼/목차 중 하나가 특정 브라우저에서 실패해도
         // 이미 그려진 보고 본문은 지우지 않는다.
-        [structureItems,addSectionButtons,addItemButtons,buildToc].forEach(function(fn){
+        [structureItems,addSectionButtons,addItemButtons,buildToc,addScrapRows].forEach(function(fn){
           try{ fn(); }catch(e){}
         });
       })
@@ -763,7 +802,8 @@ setTimeout(function(){
   }
   function textWithoutButtons(el){
     var clone=el.cloneNode(true);
-    clone.querySelectorAll('button').forEach(function(b){ b.remove(); });
+    // 스크랩 메모와 버튼 줄은 읽지 않는다
+    clone.querySelectorAll('button,.item-actions,.memo,.memo-form').forEach(function(b){ b.remove(); });
     return clone.textContent;
   }
   function sectionText(heading){
@@ -775,6 +815,7 @@ setTimeout(function(){
     }
     return text;
   }
+  function addScrapRows(){ if(window.dailyScrap) window.dailyScrap.decorate(current); }
   function addItemButtons(){
     if(!ttsSupported && !ai) return;
     reportEl.querySelectorAll('li').forEach(function(li){
@@ -902,6 +943,10 @@ setTimeout(function(){
       });
   }
 
+  if(window.dailyScrap) window.dailyScrap.mount({
+    report:reportEl, view:document.getElementById('scrap-view'), button:document.getElementById('scrap-open'),
+    go:select, current:function(){ return current||''; }
+  });
   loadIndex();
 })();
 </script>
