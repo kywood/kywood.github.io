@@ -2,7 +2,7 @@
  * - 저장은 서버(/api/scraps, D1). 기기 암호를 넣은 기기만 되고, 암호 창은 bot.js 의 hubUnlock.
  * - index.html 이 보고를 그린 뒤 dailyScrap.decorate(date)를 부른다.
  * - GitHub·스킬 항목에는 deep.js 의 심화 버튼(dailyDeep.attach)이 맨 앞에 붙는다.
- * - window.dailyShareItem({date, title, url, li})이 있으면 공유 버튼도 붙인다(스크랩 목록에서는 li 없음).
+ * - window.dailyShareItem({cat, date, title, url, li})이 있으면 공유 버튼도 붙인다(스크랩 목록에서는 li 없음).
  */
 (function (root) {
   'use strict';
@@ -85,7 +85,7 @@
     i.focus();
   }
   function shareButton(it, li) {
-    return button(SHARE + '공유', function () { root.dailyShareItem({date: it.date, title: it.title, url: it.url, li: li}); });
+    return button(SHARE + '공유', function () { root.dailyShareItem({cat: it.cat, date: it.date, title: it.title, url: it.url, li: li}); });
   }
 
   // ---------- 보고 화면의 항목 줄 ----------
