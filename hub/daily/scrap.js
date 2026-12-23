@@ -1,6 +1,7 @@
 /* 일일 보고 스크랩: 항목 담기, 한 줄 메모, 모아 보기.
  * - 저장은 서버(/api/scraps, D1). 기기 암호를 넣은 기기만 되고, 암호 창은 bot.js 의 hubUnlock.
  * - index.html 이 보고를 그린 뒤 dailyScrap.decorate(date)를 부른다.
+ * - GitHub·스킬 항목에는 deep.js 의 심화 버튼(dailyDeep.attach)이 맨 앞에 붙는다.
  * - window.dailyShareItem({date, title, url, li})이 있으면 공유 버튼도 붙인다(스크랩 목록에서는 li 없음).
  */
 (function (root) {
@@ -107,6 +108,7 @@
     if (x) row.appendChild(button(x.memo ? '메모 고치기' : '메모 남기기', function () { openMemo(li, row, x); }));
     if (root.dailyShareItem) row.appendChild(shareButton(it, li));
     li.appendChild(row);
+    if (root.dailyDeep && (it.cat === 4 || it.cat === 5) && it.key.indexOf('repo|') === 0) root.dailyDeep.attach(li, row, it.title.trim());
     if (hadFocus) b.focus();
   }
   var rows = [];

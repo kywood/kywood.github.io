@@ -3,6 +3,7 @@ import {studioData, saveStudio, getAsset, putAsset} from '../../lib/studio.js';
 import {dailyList, dailyGet, saveDaily} from '../../lib/daily.js';
 import {scraps} from '../../lib/scrap.js';
 import {topics} from '../../lib/topics.js';
+import {deepGet, deepMake} from '../../lib/deep.js';
 
 // /api/* : 서버 일. 논문 목록, 공부 주제, 방송국 기록 보기는 암호 없이 열리고, 방송 보내기는 방송국 열쇠, 나머지(공부 진도·스크랩 포함)는 기기 암호가 필요하다.
 export async function onRequest(ctx) {
@@ -39,6 +40,8 @@ export async function onRequest(ctx) {
     }
     // 공부 주제: 읽기는 공개, 등록과 단원 붙이기는 기기 암호
     if (head === 'topics' && !rest.includes('/') && req.method === 'GET') return await topics(req, env, rest);
+    // 심화: 저장된 소개 읽기는 공개, 새로 쓰기는 아래에서 기기 암호를 확인한 뒤
+    if (head === 'deep' && !rest && req.method === 'GET') return await deepGet(env, url.searchParams.get('repo'));
     if (!(await authed(req, env))) return locked();
     if (head === 'me') return json({ok: true});
     if (head === 'usage') {
@@ -54,6 +57,7 @@ export async function onRequest(ctx) {
     }
     if (head === 'scraps' && !rest && ['GET', 'POST', 'PATCH', 'DELETE'].includes(req.method)) return await scraps(req, env);
     if (head === 'topics' && !rest.includes('/') && req.method === 'POST') return await topics(req, env, rest);
+    if (head === 'deep' && !rest && req.method === 'POST') return await deepMake(req, env, ctx);
     if (head === 'study' && rest && !rest.includes('/')) {
       if (req.method === 'GET') return await studyProgress(env, rest);
       if (req.method === 'POST') return await saveStudy(req, env, rest);

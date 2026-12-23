@@ -257,6 +257,28 @@
   .item-actions button:disabled,.memo-form button:disabled{opacity:.5}
   .on-scrap .report-only{display:none!important}
   @media(max-width:520px){article ol .item-actions{margin-left:-10px}article ol .memo,article ol .memo-form{margin-left:0}.filters{margin-left:-16px;margin-right:-16px;padding:2px 16px}.scrap-view h2.big{font-size:38px}}
+  /* ---- 심화 ---- */
+  .item-actions .dp[aria-expanded=true]{color:var(--accent-ink);font-weight:600}
+  .deep{margin:6px 0 6px;padding:18px 20px 14px;border-radius:4px 16px 16px 16px;background:var(--surface)}
+  article ol .deep{margin-left:46px}
+  .deep p{margin:0}
+  .deep .one{font-size:17px;font-weight:600;line-height:1.55}
+  .deep h4{font-size:14px;font-weight:600;color:var(--accent-ink);margin:18px 0 4px}
+  .deep ul{margin:0;padding:0;list-style:none}
+  .deep ul li{border:0;padding:0 0 0 15px;margin:5px 0 0;font-size:15.5px;line-height:1.7;position:relative}
+  .deep ul li::before{content:"";position:absolute;left:0;top:.72em;width:6px;height:2px;background:var(--accent)}
+  .deep .txt{font-size:15.5px;line-height:1.7}
+  .deep .cmd{display:flex;align-items:center;gap:8px;margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 4px 0 14px}
+  .deep .cmd code{flex:1;min-width:0;background:none;padding:11px 0;font:500 14px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+  .deep .cmd button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;min-height:42px;padding:0 12px;cursor:pointer;flex:none}
+  .deep .by{color:var(--muted);font-size:13px;margin-top:16px}
+  .deep.wait .one{font-weight:500;font-size:15.5px}
+  .deep .bar{height:3px;border-radius:9px;background:var(--surface2);margin:12px 0 4px;overflow:hidden}
+  .deep .bar i{display:block;height:100%;width:35%;border-radius:9px;background:var(--accent);animation:deepbar 1.4s ease-in-out infinite alternate}
+  @keyframes deepbar{to{transform:translateX(186%)}}
+  @media(prefers-reduced-motion:reduce){.deep .bar i{animation:none}}
+  @media(max-width:520px){article ol .deep{margin-left:0}.deep{padding:16px 16px 12px}}
+  .deep .again{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:0 16px;min-height:42px;margin-top:12px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
@@ -314,6 +336,7 @@
   <div class="bar-times"><span id="tts-now">0:00</span><span>세로 눈금 = 섹션 시작</span><span id="tts-end">0:00</span></div>
 </div>
 <script src="./listen.js"></script>
+<script src="./deep.js"></script>
 <script src="./scrap.js"></script>
 <script>
 // 감시 타이머: 본 스크립트가 어떤 이유로든 못 돌거나 불러오기가 멈추면
@@ -803,7 +826,7 @@ setTimeout(function(){
   function textWithoutButtons(el){
     var clone=el.cloneNode(true);
     // 스크랩 메모와 버튼 줄은 읽지 않는다
-    clone.querySelectorAll('button,.item-actions,.memo,.memo-form').forEach(function(b){ b.remove(); });
+    clone.querySelectorAll('button,.item-actions,.memo,.memo-form,.deep').forEach(function(b){ b.remove(); });
     return clone.textContent;
   }
   function sectionText(heading){

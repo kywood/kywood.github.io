@@ -334,7 +334,7 @@
   }
   function itemText(li) {
     var c = li.cloneNode(true);
-    c.querySelectorAll('button, .item-actions, .memo, .memo-form').forEach(function (b) { b.remove(); });
+    c.querySelectorAll('button, .item-actions, .memo, .memo-form, .deep').forEach(function (b) { b.remove(); });
     var parts = c.children.length ? Array.prototype.map.call(c.children, function (el) { return el.textContent; }) : [c.textContent];
     return parts.map(function (t) { return t.replace(/\s+/g, ' ').trim(); }).filter(Boolean).join('\n');
   }
