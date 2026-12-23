@@ -135,7 +135,8 @@
         else if (d.type === 'signature_delta') b.signature = (b.signature || '') + d.signature;
         else if (d.type === 'citations_delta') (b.citations = b.citations || []).push(d.citation);
       } else if (ev.type === 'content_block_stop' && b) {
-        if (part[ev.index] != null) { try { b.input = part[ev.index] ? JSON.parse(part[ev.index]) : {}; } catch (e) { b.input = {}; broken = true; } }
+        // 조각이 안 온 입력은 content_block_start에 이미 다 들어 있다(코드 실행 안에서 부른 검색). 지우면 다음 요청이 서명 오류로 막힌다.
+        if (part[ev.index]) { try { b.input = JSON.parse(part[ev.index]); } catch (e) { b.input = {}; broken = true; } }
         onBlock(b, 'stop', 0);
       } else if (ev.type === 'message_delta' && msg) { Object.assign(msg, d); msg.usage = Object.assign({}, msg.usage, ev.usage); }
       else if (ev.type === 'error') throw new Error((ev.error && ev.error.message) || '스트림 오류');
