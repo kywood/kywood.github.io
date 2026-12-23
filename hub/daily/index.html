@@ -337,6 +337,7 @@
 </div>
 <script src="./listen.js"></script>
 <script src="./deep.js"></script>
+<script src="./share.js"></script>
 <script src="./scrap.js"></script>
 <script>
 // 감시 타이머: 본 스크립트가 어떤 이유로든 못 돌거나 불러오기가 멈추면
@@ -470,7 +471,7 @@ setTimeout(function(){
       if(!h.id) h.id='section-'+idx;
       var b=document.createElement('button');
       b.type='button';
-      b.textContent=h.textContent.replace(/이 섹션 듣기/g,'').trim();
+      b.textContent=textWithoutButtons(h).trim();
       b.addEventListener('click',function(){
         h.scrollIntoView({behavior:'smooth',block:'start'});
       });
