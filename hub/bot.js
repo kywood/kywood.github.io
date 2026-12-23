@@ -202,7 +202,7 @@
     if (s.type === 'item') return {d: true, t: '항목 · ' + shortDate(s.date) + ' ' + s.title};
     if (s.type === 'issue') return {d: false, t: '항목 · ' + s.repo + ' #' + s.number};
     if (s.type === 'paper') return {d: true, t: '이 논문 · ' + s.name};
-    if (s.type === 'study') return {d: true, t: '이 강의 · ' + s.week + '주차'};
+    if (s.type === 'study') return {d: true, t: (s.unit === '단원' ? '이 주제 · ' : '이 강의 · ') + s.week + (s.unit || '주차')};
     return null;
   }
   function scopeKey(s) { return JSON.stringify(s); }
@@ -212,7 +212,7 @@
     $('scope').innerHTML = l
       ? '<span class="pin' + (l.d ? ' d' : '') + '"><span>' + esc(l.t) + '</span><button type="button" id="unpin" aria-label="범위 풀고 전체로">✕</button></span>'
       : '<span class="pin all">전체</span><span class="hint">프로젝트, 일일 보고, 논문 분석</span>';
-    $('q').placeholder = scope.type === 'all' ? '아무거나 물어보세요' : scope.type === 'day' ? '이 날 보고에 대해 물어보세요' : scope.type === 'paper' ? '이 논문에 대해 물어보세요' : scope.type === 'study' ? '막힌 단계나 오류 메시지를 붙여 넣어 물어보세요' : '이 항목에 대해 물어보세요';
+    $('q').placeholder = scope.type === 'all' ? '아무거나 물어보세요' : scope.type === 'day' ? '이 날 보고에 대해 물어보세요' : scope.type === 'paper' ? '이 논문에 대해 물어보세요' : scope.type === 'study' ? (scope.unit === '단원' ? '모르는 말이나 막힌 화면을 물어보세요' : '막힌 단계나 오류 메시지를 붙여 넣어 물어보세요') : '이 항목에 대해 물어보세요';
   }
   var SUGG = {
     all: ['내 결정이 필요한 것', '오늘 보고 요약', '머지 대기 많은 곳'],
@@ -220,10 +220,11 @@
     item: ['쉽게 설명', '원문 요약', '관련 소식 더 찾기', '왜 중요해?'],
     issue: ['뭘 정하면 돼?', '지금 어디까지 됐어?', '관련 PR 상태'],
     paper: ['더 쉽게 설명', '우리 RAG 평가에 쓸 점', '다른 논문과 비교', '용어 풀어 줘'],
-    study: ['이번 주 쉽게 설명', '이 단계 왜 해?', '오류 고치는 법', '회사 평가에 쓸 점']
+    study: ['이번 주 쉽게 설명', '이 단계 왜 해?', '오류 고치는 법', '회사 평가에 쓸 점'],
+    topic: ['이 단원 쉽게 설명', '예를 하나 더', '오류 고치는 법', '내 일에 쓸 점']
   };
   function renderSugg() {
-    $('sugg').innerHTML = (SUGG[scope.type] || []).map(function (t) { return '<button type="button">' + esc(t) + '</button>'; }).join('');
+    $('sugg').innerHTML = (SUGG[scope.type === 'study' && scope.unit === '단원' ? 'topic' : scope.type] || []).map(function (t) { return '<button type="button">' + esc(t) + '</button>'; }).join('');
   }
   // 대화에 보낼 범위 설명. 범위가 바뀐 첫 질문에만 항목 본문과 링크를 붙인다(원문 링크를 열 수 있게 하려면 링크가 대화에 있어야 한다).
   function scopeContext() {
@@ -234,8 +235,9 @@
     if (scope.type === 'paper') lines.push('범위: 논문 분석 페이지 "' + scope.name + '" (slug ' + scope.slug + '). 이 논문 이야기로 받는다. read_paper로 페이지를 먼저 읽는다.');
     if (scope.type === 'day') lines.push('범위: ' + scope.date + ' 일일 보고. 이 보고를 먼저 보고 답한다.');
     if (scope.type === 'study') {
-      lines.push('범위: 공부 강의 "' + scope.title + '" ' + scope.week + '주차 "' + scope.weekTitle + '". wood는 Windows 11 + WSL Ubuntu에서 이 주차 단계를 따라 하는 중이다.');
-      if (first) lines.push('이 주차 페이지 내용(단계, 명령, 나와야 하는 결과):\n' + cut(scope.text, 6000) + (scope.source ? '\n강의 원본: ' + scope.source : ''));
+      var wk = scope.unit || '주차';
+      lines.push('범위: 공부 ' + (wk === '단원' ? '주제' : '강의') + ' "' + scope.title + '" ' + scope.week + wk + ' "' + scope.weekTitle + '". wood는 Windows 11 + WSL Ubuntu에서 이 ' + wk + '을(를) 공부하는 중이다.' + (wk === '단원' ? ' 이 단원은 AI가 쓴 것이라 틀릴 수 있다. 틀린 곳이 보이면 그렇다고 말한다.' : ''));
+      if (first) lines.push('이 ' + wk + ' 페이지 내용(단계, 명령, 나와야 하는 결과):\n' + cut(scope.text, 6000) + (scope.source ? '\n강의 원본: ' + scope.source : ''));
     }
     if (scope.type === 'issue') lines.push('범위: 이슈·PR ' + scope.owner + '/' + scope.repo + ' #' + scope.number + ' "' + scope.title + '"' + (first ? '\n' + scope.url : ''));
     if (scope.type === 'item') {
@@ -508,7 +510,7 @@
     '- 프로젝트: wood의 GitHub 저장소 이슈·PR. get_overview, list_items(상황판 스냅샷), get_issue, search_github로 읽는다.',
     '- 일일 보고: 날마다 올라오는 AI·기술 소식 정리. list_daily_reports, read_daily_report로 읽는다. 항목의 원문 링크는 web_fetch가 있으면 열어 읽을 수 있다.',
     '- 논문 분석: wood가 읽으려는 논문을 3번 읽기 순서로 쉽게 정리한 페이지. list_papers, read_paper로 읽는다. 페이지에 없는 세부는 list_papers의 원 논문 주소를 web_fetch로 읽는다. wood는 논문을 어려워하니 특히 쉬운 말로 답한다.',
-    '- 공부: wood가 사이트 "공부" 메뉴에서 실습 강의를 따라 한다. 범위가 공부면 <context>에 그 주차 단계와 명령이 있다. 막힌 화면이나 오류 메시지를 물으면 어느 단계인지 짚고, 원인 한 줄과 WSL Ubuntu에서 칠 명령을 짧게 준다. 강의 원본 코드는 web_fetch로 GitHub에서 읽을 수 있다.',
+    '- 공부: wood가 사이트 "공부" 메뉴에서 실습 강의를 따라 하거나 등록한 주제를 단원별로 공부한다. 범위가 공부면 <context>에 그 주차(단원) 내용과 명령이 있다. 막힌 화면이나 오류 메시지를 물으면 어느 단계인지 짚고, 원인 한 줄과 WSL Ubuntu에서 칠 명령을 짧게 준다. 강의 원본 코드는 web_fetch로 GitHub에서 읽을 수 있다.',
     '- 웹: web_search가 있으면 보고와 원문만으로 모자란 최신 소식, 비교, 배경을 웹에서 찾는다. 프로젝트 질문에는 쓰지 않는다. 검색마다 요금이 붙으니 필요할 때만 쓴다.',
     '',
     '규칙',

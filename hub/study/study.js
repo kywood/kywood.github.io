@@ -1,4 +1,4 @@
-/* 공부 메뉴 (hub/study/). 목록과 강의 페이지가 같이 쓴다.
+/* 공부 메뉴 (hub/study/). 목록과 강의 페이지, 등록한 주제 페이지(topics.js)가 같이 쓴다.
  * 진도: 서버 모드(kywood.github.io가 아닌 곳)에서 암호 연 기기면 /api/study/<강의>에 저장해 폰·PC가 같이 본다.
  *       못 열었으면 이 기기(localStorage)에만 저장하고, 나중에 열면 서버로 올린다.
  * 묻기 봇: window.hubStudyScope()가 지금 보는 주차를 bot.js에 알려 준다.
@@ -67,12 +67,16 @@
   // ---------- 공부 목록 ----------
   async function initList(root) {
     var list = await fetch('index.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).catch(function () { return null; });
-    if (!Array.isArray(list) || !list.length) { root.innerHTML = '<p class="empty">아직 올린 강의가 없어요.</p>'; return; }
+    // 등록한 주제(서버)가 먼저, 저장소에 있는 강의가 그다음
+    var mine = SERVER ? await fetch('/api/topics', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : {topics: []};
+    list = ((mine && mine.topics) || []).map(function (t) { return Object.assign({topic: true}, t); }).concat(Array.isArray(list) ? list : []);
+    var warn = mine ? '' : '<p class="empty">등록한 주제를 불러오지 못했어요. 새로고침해 주세요.</p>';
+    if (!list.length) { root.innerHTML = warn || '<p class="empty">아직 올린 강의가 없어요.</p>'; return; }
     var states = {};
-    for (var c of list) states[c.id] = await loadProgress(c.id);
+    await Promise.all(list.map(async function (c) { states[c.id] = await loadProgress(c.id); }));
     showSync();
-    root.innerHTML = list.map(function (c) {
-      var st = states[c.id], ready = (c.weeks || []).filter(function (w) { return w.steps && w.steps.length; });
+    root.innerHTML = warn + list.map(function (c) {
+      var st = states[c.id], unit = c.topic ? '단원' : '주차', ready = (c.weeks || []).filter(function (w) { return w.steps && w.steps.length; });
       var total = 0, got = 0, cur = null;
       ready.forEach(function (w) {
         var n = w.steps.filter(function (s) { return st[s]; }).length;
@@ -81,11 +85,11 @@
       });
       var bars = (c.weeks || []).map(function (w) {
         var all = w.steps && w.steps.length && w.steps.every(function (s) { return st[s]; });
-        return '<i class="' + (all ? 'd' : cur && cur.w.n === w.n ? 'n' : '') + '"></i>';
+        return '<i class="' + (all ? 'd' : cur && cur.w.n === w.n ? 'n' : c.topic && !w.steps ? 'x' : '') + '"></i>';
       }).join('');
-      var where = cur ? cur.w.n + '주차 ' + (cur.n ? '진행 중 · ' + cur.n + '/' + cur.w.steps.length + '단계' : '시작 전')
-        : ready.length < (c.weeks || []).length ? ready.length + '주차까지 다 했어요 · 다음 주차 준비 중' : '다 끝냈어요';
-      var href = './' + c.id + '/' + (cur ? '#w' + cur.w.n : '');
+      var where = cur ? cur.w.n + unit + ' ' + (cur.n ? '진행 중 · ' + cur.n + '/' + cur.w.steps.length + '단계' : '시작 전')
+        : ready.length < (c.weeks || []).length ? ready.length + unit + '까지 다 했어요 · ' + (c.topic ? '다음 단원을 만들 수 있어요' : '다음 주차 준비 중') : '다 끝냈어요';
+      var href = (c.topic ? './topic/?id=' + encodeURIComponent(c.id) : './' + c.id + '/') + '#w' + (cur ? cur.w.n : c.topic ? ready.length : 1);
       return '<a class="card" href="' + esc(href) + '"><div class="n">' + esc(c.title) + '</div><div class="o">' + esc(c.desc) + '</div>' +
         '<div class="m"><span class="mini" aria-hidden="true">' + bars + '</span><span>' + esc(where) + '</span><span class="go">' + (got ? '이어서 하기' : '시작하기') + '</span></div></a>';
     }).join('');
@@ -93,7 +97,7 @@
 
   // ---------- 강의 페이지 ----------
   async function initCourse(main) {
-    var course = main.dataset.course;
+    var course = main.dataset.course, unit = main.dataset.unit || '주차';
     var weeks = $$('section[data-week]', main);
     var tabs = $$('.wk', main);
     var state = await loadProgress(course);
@@ -135,7 +139,7 @@
       $$('.task [data-step]', sec).forEach(function (b) {
         var ok = !!state[b.dataset.step];
         b.setAttribute('aria-pressed', String(ok));
-        b.textContent = ok ? '✓ ' + b.dataset.n + '주차 끝냈어요' : b.dataset.n + '주차 끝냈어요';
+        b.textContent = (ok ? '✓ ' : '') + b.dataset.n + unit + ' 끝냈어요';
         b.closest('.task').classList.toggle('ok', ok);
       });
     }
@@ -170,11 +174,13 @@
       var c = sec.cloneNode(true);
       $$('button', c).forEach(function (b) { b.remove(); });
       $$('details', c).forEach(function (d) { d.setAttribute('open', ''); });
-      return {type: 'study', course: course, title: main.dataset.title, week: n, weekTitle: tab ? $('span', tab).textContent : '',
+      return {type: 'study', course: course, title: main.dataset.title, week: n, unit: unit, weekTitle: tab ? $('span', tab).textContent : '',
         text: c.textContent.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim(), source: main.dataset.source || ''};
     }
     window.hubStudyScope = scope;
   }
+
+  window.hubStudy = {initCourse: initCourse, reload: function () { return initList($('#courses')); }};
 
   function init() {
     var listRoot = $('#courses'), main = $('main[data-course]');

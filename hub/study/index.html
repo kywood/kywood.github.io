@@ -8,7 +8,7 @@
 <title>공부 · 개발 상황판</title>
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="study.css?v=1">
+<link rel="stylesheet" href="study.css?v=2">
 </head>
 <body>
 <header>
@@ -29,11 +29,21 @@
 </header>
 <main class="wrap">
   <h1>공부</h1>
-  <p class="sub">강의를 내 PC에서 따라 하며 공부해요. 체크한 진도는 폰과 PC에서 같이 보여요.</p>
+  <p class="sub">배우고 싶은 주제를 등록하면 공부할 페이지를 만들어요. 진도는 폰과 PC에서 같이 보여요.</p>
+  <form class="reg" id="reg" autocomplete="off">
+    <label for="topic">무엇을 공부할까요?</label>
+    <input id="topic" type="text" maxlength="200" placeholder="예: Docker 기초" enterkeyhint="go">
+    <label for="why">왜 배우나요? <small>안 적어도 돼요</small></label>
+    <input id="why" type="text" maxlength="300" placeholder="예: 회사 서버에 배포할 때 쓰려고" enterkeyhint="go">
+    <div class="end"><p>차례와 1단원을 먼저 만들어요. 다음 단원은 필요할 때 이어서 만들어요. 단원 하나에 약 0.5~1달러가 들어요.</p><button class="btn pri" type="submit">등록</button></div>
+  </form>
+  <section class="making" id="making" hidden></section>
+  <h2 class="lt">공부하는 주제</h2>
   <div class="sync hidden" id="sync"><span>이 기기는 아직 열지 않아서 진도가 이 기기에만 저장돼요.</span><button class="btn sm" type="button" id="syncOpen">기기 열기</button></div>
   <div id="courses"><p class="empty">불러오는 중…</p></div>
 </main>
-<script src="study.js?v=1" defer></script>
-<script src="../bot.js?v=5" defer></script>
+<script src="topics.js?v=1" defer></script>
+<script src="study.js?v=2" defer></script>
+<script src="../bot.js?v=6" defer></script>
 </body>
 </html>
