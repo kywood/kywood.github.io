@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>스피너 대장간 도전장</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="스피너 대장간 도전장">
+<meta property="og:description" content="친구가 깬 판이에요. 더 적은 턴으로 깨 보세요!">
+<meta property="og:image" content="https://kywood.github.io/spinsmith/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  * { box-sizing: border-box; margin: 0; word-break: keep-all; }
+  body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px;
+    font-family: system-ui, sans-serif; color: #1a3a8a; background: linear-gradient(#2f8bff, #7fd0ff) fixed; }
+  h1 { color: #fff; font-size: 30px; text-shadow: 0 3px 0 #0b2a74; }
+  main { width: 100%; max-width: 400px; padding: 32px 24px; text-align: center; background: linear-gradient(#fff, #dce9ff);
+    border-radius: 36px; box-shadow: 0 8px 0 #6f9be4; }
+  #stage { font-size: 24px; font-weight: 700; }
+  #turns { margin: 8px 0; font-size: 64px; font-weight: 800; color: #e06a00; }
+  #score { font-size: 18px; }
+  #ask { margin-top: 20px; font-size: 20px; font-weight: 700; }
+  a { display: block; margin-top: 16px; padding: 18px; border-radius: 32px; font-size: 20px; font-weight: 700; color: #fff; text-decoration: none; }
+  a:active { transform: translateY(3px); }
+  a:focus-visible { outline: 4px solid #0b2a74; outline-offset: 3px; }
+  #open { background: #167a35; box-shadow: 0 5px 0 #0c4f20; }
+  #store { background: #1f50c8; box-shadow: 0 5px 0 #0b2a74; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>스피너 대장간</h1>
+<main>
+  <div id="record" hidden>
+    <p id="stage"></p>
+    <p id="turns"></p>
+    <p id="score"></p>
+  </div>
+  <p id="ask">열 수 없는 도전장이에요</p>
+  <a id="open" hidden>게임에서 열기</a>
+  <a id="store">게임 받기</a>
+</main>
+<script>
+  // The link is written by somebody else: only digits get through, and only as text.
+  function readChallenge(search) {
+    if (search.length > 200) return null;
+    var values = search.replace(/^\?/, '').split('&').filter(function (p) { return p.indexOf('c=') === 0; });
+    var m = values.length === 1 && /^c=1-([0-9]{1,5})-([0-9]{1,5})-([0-9]{1,5})-([0-9]{1,9})$/.exec(values[0]);
+    if (!m) return null;
+    var n = m.slice(1).map(Number);
+    return n.every(function (v) { return v >= 1; }) ? { gen: n[0], stage: n[1], turns: n[2], score: n[3] } : null;
+  }
+  if (typeof document !== 'undefined') (function () {
+    var id = 'com.jkgames.spinsmith', store = 'https://play.google.com/store/apps/details?id=' + id;
+    var c = readChallenge(location.search), get = function (name) { return document.getElementById(name); };
+    get('store').href = store;
+    if (!c) return;
+    var value = 'c=' + [1, c.gen, c.stage, c.turns, c.score].join('-');
+    get('stage').textContent = '스테이지 ' + c.stage;
+    get('turns').textContent = c.turns + '턴';
+    get('score').textContent = c.score.toLocaleString('ko-KR') + '점';
+    get('ask').textContent = '친구가 보낸 기록이에요. 이길 수 있어요?';
+    get('record').hidden = false;
+    get('store').href = store + '&referrer=' + encodeURIComponent(value);
+    get('open').href = 'intent://' + location.host + location.pathname + '?' + value + '#Intent;scheme=https;package=' + id
+      + ';S.browser_fallback_url=' + encodeURIComponent(get('store').href) + ';end';
+    get('open').hidden = false;
+  })();
+</script>
+</body>
+</html>
