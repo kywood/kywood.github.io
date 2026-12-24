@@ -23,14 +23,16 @@
     border-radius: 36px; box-shadow: 0 8px 0 #6f9be4; }
   #stage { font-size: 24px; font-weight: 700; }
   #turns { margin: 8px 0; font-size: 64px; font-weight: 800; color: #e06a00; }
+  #stars { margin-top: 6px; font-size: 40px; line-height: 1; letter-spacing: 4px; color: #ffb400; -webkit-text-stroke: 1px #a85800; }
   #score { font-size: 18px; }
+  #biggest { display: inline-block; margin-top: 12px; padding: 8px 18px; border-radius: 24px; font-size: 18px; font-weight: 700; background: #ffe9b8; color: #8a4300; }
   #ask { margin-top: 20px; font-size: 20px; font-weight: 700; }
   a { display: block; margin-top: 16px; padding: 18px; border-radius: 32px; font-size: 20px; font-weight: 700; color: #fff; text-decoration: none; }
   a:active { transform: translateY(3px); }
   a:focus-visible { outline: 4px solid #0b2a74; outline-offset: 3px; }
   #open { background: #167a35; box-shadow: 0 5px 0 #0c4f20; }
   #store { background: #1f50c8; box-shadow: 0 5px 0 #0b2a74; }
-  [hidden] { display: none; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -38,36 +40,86 @@
 <main>
   <div id="record" hidden>
     <p id="stage"></p>
+    <p id="stars" role="img" hidden></p>
     <p id="turns"></p>
     <p id="score"></p>
+    <p id="biggest" hidden></p>
   </div>
-  <p id="ask">열 수 없는 도전장이에요</p>
+  <p id="ask">친구와 같은 판으로 겨뤄 보세요!</p>
   <a id="open" hidden>게임에서 열기</a>
   <a id="store">게임 받기</a>
 </main>
 <script>
-  // The link is written by somebody else: only digits get through, and only as text.
-  function readChallenge(search) {
-    if (search.length > 200) return null;
+  // The link is written by somebody else: only what these patterns let through is used, and only as text.
+  // 1-gen-stage-turns-score (#162) or 2-gen-rules-stage-turns-score-stars-biggest-look-game-check (#191, ReplayCode.cs);
+  // 3 is as 2 with a day (yyyymmdd) or a board of a week (yyyyww and 1 to 3) for the stage.
+  var record = /^1-([0-9]{1,5})-([0-9]{1,5})-([0-9]{1,5})-([0-9]{1,9})$/;
+  var replay = /^((?:2-([0-9]{1,5})-([0-9]{1,5})-([0-9]{1,5})|3-([0-9]{1,5})-([0-9]{1,5})-([0-9]{7,8}))-([0-9]{1,5})-([0-9]{1,9})-([1-3])-([0-9]{1,3})-[0-9A-Za-z_.]{3,17}-[0-9A-Za-z_.]*-)([0-9]{1,3})$/;
+
+  // What the link says after "c=": '' without one, null when it says it twice or is too long.
+  function valueOf(search) {
+    if (search.length > 265) return null;
     var values = search.replace(/^\?/, '').split('&').filter(function (p) { return p.indexOf('c=') === 0; });
-    var m = values.length === 1 && /^c=1-([0-9]{1,5})-([0-9]{1,5})-([0-9]{1,5})-([0-9]{1,9})$/.exec(values[0]);
-    if (!m) return null;
-    var n = m.slice(1).map(Number);
-    return n.every(function (v) { return v >= 1; }) ? { gen: n[0], stage: n[1], turns: n[2], score: n[3] } : null;
+    return values.length > 1 ? null : values.length ? values[0].slice(2) : '';
   }
+
+  function checkOf(text) {
+    for (var sum = 0, i = 0; i < text.length; i++) sum = (sum * 131 + text.charCodeAt(i)) % 997;
+    return String(sum);
+  }
+
+  // The day itself or the week's Monday, and which board of the week; null when there is no such date.
+  function dateOf(code) {
+    var date, day = 864e5;
+    if (code.length === 8) {
+      date = new Date(Date.UTC(+code.slice(0, 4), code.slice(4, 6) - 1, +code.slice(6)));
+      return code >= '20260101' && date.toISOString().slice(0, 10).replace(/-/g, '') === code ? { month: date.getUTCMonth() + 1, day: date.getUTCDate() } : null;
+    }
+    var year = +code.slice(0, 4), board = +code.slice(6), first = Date.UTC(year, 0, 4); // always in the first week
+    date = new Date(first - (new Date(first).getUTCDay() + 6) % 7 * day + (code.slice(4, 6) - 1) * 7 * day);
+    var thursday = new Date(+date + 3 * day);
+    if (year < 2026 || +code.slice(4, 6) < 1 || thursday.getUTCFullYear() !== year || board < 1 || board > 3) return null;
+    return { month: date.getUTCMonth() + 1, day: date.getUTCDate(), board: board };
+  }
+
+  function readChallenge(value) {
+    var m = record.exec(value), r = m ? null : replay.exec(value);
+    if (r && r[12] !== checkOf(r[1])) return null;
+    if (!m && !r) return null;
+    var n = (m ? m.slice(1) : (r[2] ? r.slice(2, 5) : r.slice(5, 8)).concat(r.slice(8, 12))).map(Number);
+    if (!n.every(function (v) { return v >= 1; })) return null;
+    if (m) return { value: '1-' + n.join('-'), stage: n[1], turns: n[2], score: n[3] };
+    var c = { value: value, turns: n[3], score: n[4], stars: n[5], biggest: n[6] };
+    if (r[2]) c.stage = n[2]; else c.date = dateOf(r[7]);
+    return c.date === null ? null : c;
+  }
+
+  function titleOf(c) {
+    if (!c.date) return c.stage > 20000 ? '주간 도전' : c.stage > 10000 ? '매일 판' : '스테이지 ' + c.stage;
+    var day = c.date.month + '월 ' + c.date.day + '일 ';
+    return c.date.board ? day + '주간 도전 ' + c.date.board + '번째 판' : day + '매일 판';
+  }
+
   if (typeof document !== 'undefined') (function () {
     var id = 'com.jkgames.spinsmith', store = 'https://play.google.com/store/apps/details?id=' + id;
-    var c = readChallenge(location.search), get = function (name) { return document.getElementById(name); };
+    var value = valueOf(location.search), c = value && readChallenge(value), get = function (name) { return document.getElementById(name); };
     get('store').href = store;
-    if (!c) return;
-    var value = 'c=' + [1, c.gen, c.stage, c.turns, c.score].join('-');
-    get('stage').textContent = '스테이지 ' + c.stage;
+    if (value === '') return; // the game's page alone
+    if (!c) { get('ask').textContent = '기록을 확인할 수 없어요'; return; }
+    get('stage').textContent = titleOf(c);
     get('turns').textContent = c.turns + '턴';
     get('score').textContent = c.score.toLocaleString('ko-KR') + '점';
+    if (c.stars) {
+      get('stars').textContent = '★★★'.slice(0, c.stars) + '☆☆☆'.slice(c.stars);
+      get('stars').setAttribute('aria-label', '별 ' + c.stars + '개');
+      get('stars').hidden = false;
+      get('biggest').textContent = '가장 큰 한 방 ' + c.biggest + '개';
+      get('biggest').hidden = false;
+    }
     get('ask').textContent = '친구가 보낸 기록이에요. 이길 수 있어요?';
     get('record').hidden = false;
-    get('store').href = store + '&referrer=' + encodeURIComponent(value);
-    get('open').href = 'intent://' + location.host + location.pathname + '?' + value + '#Intent;scheme=https;package=' + id
+    get('store').href = store + '&referrer=' + encodeURIComponent('c=' + c.value);
+    get('open').href = 'intent://' + location.host + location.pathname + '?c=' + c.value + '#Intent;scheme=https;package=' + id
       + ';S.browser_fallback_url=' + encodeURIComponent(get('store').href) + ';end';
     get('open').hidden = false;
   })();
