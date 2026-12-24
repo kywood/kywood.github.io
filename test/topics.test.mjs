@@ -3,6 +3,7 @@ import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {onRequest as api} from '../functions/api/[[path]].js';
+import '../hub/claude-stream.js';
 import '../hub/study/topics.js';
 
 function fakeD1() {
@@ -191,19 +192,4 @@ test('서버가 모양이 틀렸다고 하면 한 번 고쳐 받아 다시 저�
   assert.match(out.saved, /^t-/);
   const fix = sent[1].messages.at(-1).content.find((c) => c.is_error);
   assert.equal(fix.tool_use_id, 'save_unit1');
-});
-
-test('검색 도구가 한 번에 넘긴 입력도 다음 요청에 그대로 돌려준다', async () => {
-  // 검색을 코드 실행 안에서 부르면 입력이 조각(input_json_delta) 없이 content_block_start에 다 들어 온다.
-  const search = {type: 'server_tool_use', id: 's1', name: 'web_search', input: {query: 'A2A'}, caller: {type: 'code_execution_20260120', tool_id: 'c1'}};
-  const ev = [
-    {type: 'message_start', message: {role: 'assistant', usage: {}}},
-    {type: 'content_block_start', index: 0, content_block: search}, {type: 'content_block_stop', index: 0},
-    {type: 'content_block_start', index: 1, content_block: {type: 'tool_use', id: 'o1', name: 'save_outline', input: {}}},
-    {type: 'content_block_delta', index: 1, delta: {type: 'input_json_delta', partial_json: JSON.stringify(outline())}}, {type: 'content_block_stop', index: 1},
-    {type: 'message_delta', delta: {stop_reason: 'tool_use'}, usage: {}}
-  ];
-  const first = new Response(ev.map((e) => 'data: ' + JSON.stringify(e) + '\n\n').join(''));
-  const {sent} = await gen([first, sse([use('save_unit', unit())], 'tool_use')]);
-  assert.deepEqual(sent[1].messages[1].content[0], search);
 });

@@ -4,6 +4,7 @@
  * index.json 목록에 붙인다 (커밋 한 번).
  * - Claude 키: localStorage hub.bot.key (묻기 봇과 같은 키). GitHub 토큰: 상황판이 저장한 hub.token.
  * - 서버 모드(kywood.github.io가 아닌 곳): Claude는 /api/claude, 저장은 /api/papers(D1). 키·토큰은 서버에만 있고 기기마다 암호를 한 번 넣는다.
+ * - Claude 스트리밍은 ../claude-stream.js(hubClaude)를 공부 주제와 같이 쓴다. 이 파일보다 먼저 불러야 한다.
  * - 같은 사이트에 키가 저장돼 있으므로, 만든 페이지는 스크립트를 지우고 CSP를 박아 올린다. 허용하는 스크립트는 묻기 봇(../bot.js) 하나.
  */
 (function () {
@@ -15,9 +16,7 @@
   var SKILL_URL = 'https://raw.githubusercontent.com/kywood/paper-3pass-reade/main/skills/paper-3pass-reader/SKILL.md';
   var SERVER = location.hostname !== 'kywood.github.io';
   var GH = 'https://api.github.com';
-  var API = SERVER ? '/api/claude' : 'https://api.anthropic.com/v1/messages';
   var MODEL = 'claude-opus-5-5';
-  var PRICE = {in: 4, out: 20, cacheRead: 0.2, cacheWrite: 5, search: 0.01}; // 달러/100만 토큰, 검색은 회당
   var KRW = 1450;
   var MAX_ROUNDS = 12;
   // 만든 페이지에서 돌 수 있는 스크립트는 상황판 묻기 봇(bot.js) 파일 하나뿐이다. 봇이 부르는 곳만 연결을 연다.
@@ -223,85 +222,7 @@
     ];
   }
 
-  // 스트리밍 응답을 메시지 하나로 모은다. onBlock(block, phase, partialLen)로 진행을 알린다.
-  async function streamOnce(body, signal, onBlock) {
-    var r = await fetch(API, {
-      method: 'POST', signal: signal,
-      headers: SERVER ? {'content-type': 'application/json', 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01'} : {
-        'content-type': 'application/json',
-        'x-api-key': store.get('hub.bot.key', ''),
-        'anthropic-version': '2026-10-21',
-        'anthropic-beta': 'server-side-fallback-2026-07-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
-      body: JSON.stringify(Object.assign({stream: true}, body))
-    });
-    if (!r.ok) {
-      var j = await r.json().catch(function () { return null; });
-      var m = j && j.error && j.error.message;
-      if (SERVER && j && j.error && /^hub_/.test(j.error.type)) throw new Error(m); // 암호·하루 한도·서버 설정 문제는 서버 문구 그대로
-      throw new Error(r.status === 401 ? 'Claude API 키가 맞지 않아요. "키 설정"에서 다시 넣어 주세요.'
-        : r.status === 429 ? '요청이 많아 잠시 막혔어요. 조금 뒤에 다시 해 주세요.'
-        : r.status === 529 || r.status >= 500 ? 'Claude 서버가 바빠요. 조금 뒤에 다시 해 주세요.'
-        : (m || 'HTTP ' + r.status));
-    }
-    var msg = null, blocks = [], json = {};
-    var reader = r.body.getReader(), dec = new TextDecoder(), buf = '';
-    var handle = function (ev) {
-      switch (ev.type) {
-        case 'message_start': msg = ev.message; msg.content = blocks; break;
-        case 'content_block_start':
-          blocks[ev.index] = ev.content_block;
-          if (ev.content_block.type === 'tool_use' || ev.content_block.type === 'server_tool_use') json[ev.index] = '';
-          onBlock(ev.content_block, 'start', 0);
-          break;
-        case 'content_block_delta':
-          var b = blocks[ev.index], d = ev.delta;
-          if (!b) break;
-          if (d.type === 'text_delta') b.text = (b.text || '') + d.text;
-          else if (d.type === 'input_json_delta') { json[ev.index] += d.partial_json; onBlock(b, 'delta', json[ev.index].length); }
-          else if (d.type === 'thinking_delta') b.thinking = (b.thinking || '') + d.thinking;
-          else if (d.type === 'signature_delta') b.signature = (b.signature || '') + d.signature;
-          else if (d.type === 'citations_delta') (b.citations = b.citations || []).push(d.citation);
-          break;
-        case 'content_block_stop':
-          var bb = blocks[ev.index];
-          if (bb && json[ev.index] != null) {
-            try { bb.input = json[ev.index] ? JSON.parse(json[ev.index]) : {}; } catch (e) { bb.input = {}; bb._bad = true; }
-          }
-          if (bb) onBlock(bb, 'stop', 0);
-          break;
-        case 'message_delta':
-          if (msg) { Object.assign(msg, ev.delta); msg.usage = Object.assign({}, msg.usage, ev.usage); }
-          break;
-        case 'error': throw new Error((ev.error && ev.error.message) || '스트림 오류');
-      }
-    };
-    for (;;) {
-      var chunk = await reader.read();
-      if (chunk.done) break;
-      buf += dec.decode(chunk.value, {stream: true});
-      var cut;
-      while ((cut = buf.indexOf('\n\n')) >= 0) {
-        var raw = buf.slice(0, cut); buf = buf.slice(cut + 2);
-        var data = raw.split('\n').filter(function (l) { return l.indexOf('data:') === 0; }).map(function (l) { return l.slice(5).trim(); }).join('');
-        if (data) handle(JSON.parse(data));
-      }
-    }
-    if (!msg) throw new Error('응답이 비었어요.');
-    msg.content = blocks.filter(Boolean).map(function (b) { var c = Object.assign({}, b); delete c._bad; return c; });
-    msg._badTool = blocks.some(function (b) { return b && b._bad; });
-    return msg;
-  }
-
-  function addCost(u, acc) {
-    if (!u) return;
-    acc.in += u.input_tokens || 0; acc.out += u.output_tokens || 0;
-    acc.cr += u.cache_read_input_tokens || 0; acc.cw += u.cache_creation_input_tokens || 0;
-    acc.s += (u.server_tool_use && u.server_tool_use.web_search_requests) || 0;
-  }
-  function won(acc) {
-    var usd = (acc.in * PRICE.in + acc.out * PRICE.out + acc.cr * PRICE.cacheRead + acc.cw * PRICE.cacheWrite) / 1e6 + acc.s * PRICE.search;
+  function won(usd) {
     var w = usd * KRW;
     return w < 1 ? '1원 미만' : '약 ' + Math.round(w).toLocaleString('ko-KR') + '원';
   }
@@ -339,7 +260,7 @@
     };
 
     for (var round = 0; round < MAX_ROUNDS; round++) {
-      var res = await streamOnce({
+      var res = await window.hubClaude.stream({
         model: MODEL,
         max_tokens: 64000,
         system: SYSTEM_HEAD + skill + '\n\n# 본보기 페이지 (wood가 마음에 들어 한 RAGAS 결과)\n\n' + example,
@@ -349,17 +270,16 @@
         output_config: {effort: 'high'},
         cache_control: {type: 'ephemeral'},
         fallbacks: 'default'
-      }, signal, onBlock);
-      addCost(res.usage, acc);
+      }, {signal: signal, onBlock: onBlock, key: SERVER ? '' : store.get('hub.bot.key', '')});
+      acc.usd += window.hubClaude.usd(res.usage);
+      acc.s += (res.usage && res.usage.server_tool_use && res.usage.server_tool_use.web_search_requests) || 0;
       convo.push({role: 'assistant', content: res.content});
       if (res.stop_reason === 'refusal') throw new Error('이 논문은 분석할 수 없다고 해요.');
       if (res.stop_reason === 'max_tokens') throw new Error('페이지가 너무 길어 중간에 끊겼어요. 다시 해 주세요.');
+      if (res.broken) throw new Error('페이지를 받는 중에 내용이 깨졌어요. 다시 해 주세요.');
       if (res.stop_reason === 'pause_turn') continue;
       var save = res.content.filter(function (b) { return b.type === 'tool_use' && b.name === 'save_paper_page'; })[0];
-      if (save) {
-        if (res._badTool) throw new Error('페이지를 받는 중에 내용이 깨졌어요. 다시 해 주세요.');
-        return save.input;
-      }
+      if (save) return save.input;
       var txt = res.content.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim();
       if (res.stop_reason === 'end_turn' && !nudged && !txt) {
         nudged = true;
@@ -492,7 +412,7 @@
     }
     $('go').disabled = true; $('q').disabled = true;
     startProg(q);
-    var acc = {in: 0, out: 0, cr: 0, cw: 0, s: 0};
+    var acc = {usd: 0, s: 0};
     prog.ctrl = new AbortController();
     try {
       var p = await generate(q, prog.ctrl.signal, acc);
@@ -513,11 +433,11 @@
       papers = list; render();
       $('open').href = pageUrl(entry);
       $('open').classList.remove('hidden');
-      endProg(true, entry.name + ' 페이지를 올렸어요', '요금 ' + won(acc) + (acc.s ? ' · 검색 ' + acc.s + '회' : '') + (SERVER ? ' · 지금 바로 열 수 있어요' : ' · 사이트에 반영되기까지 1분쯤 걸려요'));
+      endProg(true, entry.name + ' 페이지를 올렸어요', '요금 ' + won(acc.usd) + (acc.s ? ' · 검색 ' + acc.s + '회' : '') + (SERVER ? ' · 지금 바로 열 수 있어요' : ' · 사이트에 반영되기까지 1분쯤 걸려요'));
       $('q').value = '';
     } catch (e) {
-      if (e.name === 'AbortError') endProg(false, '멈췄어요', acc.out ? '여기까지 요금 ' + won(acc) : '');
-      else endProg(false, '만들지 못했어요', String(e.message || e) + (acc.out ? ' (여기까지 요금 ' + won(acc) + ')' : ''));
+      if (e.name === 'AbortError') endProg(false, '멈췄어요', acc.usd ? '여기까지 요금 ' + won(acc.usd) : '');
+      else endProg(false, '만들지 못했어요', String(e.message || e) + (acc.usd ? ' (여기까지 요금 ' + won(acc.usd) + ')' : ''));
     }
   }
 

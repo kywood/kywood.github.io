@@ -1,12 +1,12 @@
 /* 공부 주제 등록: 주제를 받아 Claude로 차례와 단원을 만들고(/api/claude), /api/topics 에 저장하고, 단원 페이지를 그린다.
  * - Claude에게는 HTML이 아니라 칸이 정해진 자료(JSON)만 받는다. 화면 모양은 여기서 정하고, 받은 글은 모두 esc를 거친다.
+ * - Claude 스트리밍은 ../claude-stream.js(hubClaude)를 논문 분석과 같이 쓴다. 이 파일보다 먼저 불러야 한다.
  * - 진도 체크, 단원 이동, 묻기 봇 범위는 study.js 의 initCourse 를 같이 쓴다.
  * - 체크 단계 이름(u1-1, u1-done)은 lib/topics.js 의 stepIds 와 같아야 한다.
  */
 (function (root) {
   'use strict';
   var MODEL = 'claude-opus-5-5';
-  var PRICE = {in: 4, out: 20, cacheRead: 0.2, cacheWrite: 5, search: 0.01}; // 달러/100만 토큰, 검색은 회당
   var MAX_ROUNDS = 10;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
@@ -106,63 +106,6 @@
   })};
 
   // ---------- Claude 부르기 ----------
-  // 스트리밍 응답을 메시지 하나로 모은다. onBlock(block, phase, partialLen)로 진행을 알린다.
-  var CUT = '연결이 중간에 끊겼어요. 화면을 켜 둔 채로 다시 해 주세요.';
-  async function streamOnce(body, signal, onBlock) {
-    var net = function (e) { throw e && e.name === 'AbortError' ? e : new Error(CUT); };
-    var r = await fetch('/api/claude', {
-      method: 'POST', signal: signal,
-      headers: {'content-type': 'application/json', 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01'},
-      body: JSON.stringify(Object.assign({stream: true}, body))
-    }).catch(net);
-    if (!r.ok) {
-      var j = await r.json().catch(function () { return null; }), er = (j && j.error) || {};
-      if (/^hub_/.test(er.type)) throw new Error(er.message); // 암호·하루 한도·서버 설정 문제는 서버 문구 그대로
-      throw new Error(r.status === 429 ? '요청이 많아 잠시 막혔어요. 조금 뒤에 다시 해 주세요.' : r.status >= 500 ? 'Claude 서버가 바빠요. 조금 뒤에 다시 해 주세요.' : er.message || 'HTTP ' + r.status);
-    }
-    var msg = null, blocks = [], part = {}, buf = '', broken = false;
-    var handle = function (ev) {
-      var b = blocks[ev.index], d = ev.delta;
-      if (ev.type === 'message_start') msg = ev.message;
-      else if (ev.type === 'content_block_start') {
-        b = blocks[ev.index] = ev.content_block;
-        if (/tool_use$/.test(b.type)) part[ev.index] = '';
-        onBlock(b, 'start', 0);
-      } else if (ev.type === 'content_block_delta' && b) {
-        if (d.type === 'text_delta') b.text = (b.text || '') + d.text;
-        else if (d.type === 'input_json_delta') { part[ev.index] += d.partial_json; onBlock(b, 'delta', part[ev.index].length); }
-        else if (d.type === 'thinking_delta') b.thinking = (b.thinking || '') + d.thinking;
-        else if (d.type === 'signature_delta') b.signature = (b.signature || '') + d.signature;
-        else if (d.type === 'citations_delta') (b.citations = b.citations || []).push(d.citation);
-      } else if (ev.type === 'content_block_stop' && b) {
-        // 조각이 안 온 입력은 content_block_start에 이미 다 들어 있다(코드 실행 안에서 부른 검색). 지우면 다음 요청이 서명 오류로 막힌다.
-        if (part[ev.index]) { try { b.input = JSON.parse(part[ev.index]); } catch (e) { b.input = {}; broken = true; } }
-        onBlock(b, 'stop', 0);
-      } else if (ev.type === 'message_delta' && msg) { Object.assign(msg, d); msg.usage = Object.assign({}, msg.usage, ev.usage); }
-      else if (ev.type === 'error') throw new Error((ev.error && ev.error.message) || '스트림 오류');
-    };
-    var reader = r.body.getReader(), dec = new TextDecoder();
-    for (;;) {
-      var chunk = await reader.read().catch(net);
-      if (chunk.done) break;
-      buf += dec.decode(chunk.value, {stream: true});
-      for (var cut; (cut = buf.indexOf('\n\n')) >= 0;) {
-        var data = buf.slice(0, cut).split('\n').filter(function (l) { return l.indexOf('data:') === 0; }).map(function (l) { return l.slice(5).trim(); }).join('');
-        buf = buf.slice(cut + 2);
-        if (data) handle(JSON.parse(data));
-      }
-    }
-    if (!msg || !msg.stop_reason) throw new Error(CUT);
-    if (msg.stop_reason === 'max_tokens') throw new Error('단원이 너무 길어 중간에 끊겼어요. 다시 해 주세요.');
-    if (broken) throw new Error('받는 중에 내용이 깨졌어요. 다시 해 주세요.');
-    msg.content = blocks.filter(Boolean);
-    return msg;
-  }
-  function costOf(u) {
-    return u ? ((u.input_tokens || 0) * PRICE.in + (u.output_tokens || 0) * PRICE.out + (u.cache_read_input_tokens || 0) * PRICE.cacheRead + (u.cache_creation_input_tokens || 0) * PRICE.cacheWrite) / 1e6 +
-      ((u.server_tool_use && u.server_tool_use.web_search_requests) || 0) * PRICE.search : 0;
-  }
-
   /* 새 주제: opt = {topic, why} → 차례 + 1단원.  다음 단원: opt = {info, n, made} → n단원.
    * onProg({stage: 'search'|'outline'|'unit'|'save', log, info}), save(info, unit)는 저장하고 결과를 돌려준다(status 400으로 던지면 한 번 고쳐 받는다). */
   async function generate(opt, signal, onProg, save) {
@@ -186,13 +129,15 @@
     };
 
     for (var round = 0; round < MAX_ROUNDS; round++) {
-      var res = await streamOnce({
+      var res = await root.hubClaude.stream({
         model: MODEL, max_tokens: 40000, system: SYSTEM, tools: tools, messages: convo,
         thinking: {type: 'adaptive'}, output_config: {effort: 'high'}, cache_control: {type: 'ephemeral'}, fallbacks: 'default'
-      }, signal, onBlock);
-      out.usd += costOf(res.usage);
+      }, {signal: signal, onBlock: onBlock});
+      out.usd += root.hubClaude.usd(res.usage);
       convo.push({role: 'assistant', content: res.content});
       if (res.stop_reason === 'refusal') throw new Error('이 주제는 만들 수 없다고 해요.');
+      if (res.stop_reason === 'max_tokens') throw new Error('단원이 너무 길어 중간에 끊겼어요. 다시 해 주세요.');
+      if (res.broken) throw new Error('받는 중에 내용이 깨졌어요. 다시 해 주세요.');
       if (res.stop_reason === 'pause_turn') continue;
       var results = [], done = false;
       var calls = res.content.filter(function (b) { return b.type === 'tool_use'; });
