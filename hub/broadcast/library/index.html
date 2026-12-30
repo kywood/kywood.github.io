@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#12306b">
+<title>배경·앵커 · 방송국</title>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../studio.css?v=1">
+<style>
+  /* 색과 머리줄은 studio.css. 여기는 이 페이지에만 있는 것 */
+  .sec h2{font-size:22px;color:var(--ink);font-weight:900;margin:0 0 4px}
+  .sec>p{margin:0 0 14px;color:var(--muted);font-size:14px}
+  .shot{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:light-dark(#dfe5f0,#0b1d44)}
+  .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .shot .wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;color:var(--muted);font-size:14px}
+  .cast{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+  .cast article{background:var(--panel)}
+  .cast .shot{border:3px solid var(--yellow)}
+  .cast .off .shot{border:3px dashed var(--line)}
+  .cast .chyron{bottom:12px;font-size:17px}
+  .cast dl{display:grid;grid-template-columns:3em 1fr;gap:4px 12px;margin:0;padding:14px 16px 16px;font-size:16px}
+  .cast dt{color:var(--muted);font-size:14px;line-height:24px}
+  .cast dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+  .who{display:grid;grid-template-columns:210px minmax(0,1fr);gap:20px;padding:18px 0;border-top:2px solid var(--line)}
+  .who h3{margin:0;font-size:24px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+  .who h3+p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+  .wear{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(170px,1fr);align-items:start;gap:12px;overflow-x:auto;padding:3px 3px 6px}
+  .grouph{font-size:16px;font-weight:800;margin:24px 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));align-items:start;gap:16px}
+  .tile{all:unset;box-sizing:border-box;cursor:zoom-in;display:block;background:var(--panel)}
+  .tile:focus-visible{outline:3px solid var(--yellow)}
+  .tile .cap{display:block;padding:9px 11px 11px}
+  .tile b{display:block;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+  .tile small{display:block;font-size:13px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+  .tile .on{position:absolute;top:0;left:0;background:var(--yellow);color:var(--navy);font-size:12px;font-weight:800;padding:3px 9px}
+  dialog{border:4px solid var(--yellow);padding:0;background:var(--navy);color:#eef1f6;width:min(1100px,94vw);max-width:none}
+  dialog::backdrop{background:#06102bd9}
+  dialog footer{display:flex;align-items:center;gap:14px;padding:12px 16px;font-size:18px;font-weight:800}
+  dialog footer small{display:block;font-weight:500;font-size:14px;color:#8fa0c4}
+  dialog .btn{flex:none;margin-left:auto;min-height:44px;border-color:#8fa0c4}
+  @media (max-width:900px){.cast{grid-template-columns:1fr}.who{grid-template-columns:1fr;gap:12px}.wear{grid-auto-columns:150px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.desk a{min-height:44px;display:flex;align-items:center}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../../" aria-label="개발 상황판으로">뉴스 보도국</a>
+  <div class="now">
+    <div class="what">배경·앵커<small id="when">&nbsp;</small></div>
+    <nav class="desk" aria-label="방송국 메뉴">
+      <a href="../">제작</a>
+      <a href="../list/">지난 방송</a>
+      <a href="./" aria-current="page">배경·앵커</a>
+    </nav>
+  </div>
+</header>
+<main id="main"><p class="msg">불러오는 중</p></main>
+<dialog id="big" aria-labelledby="bigName"></dialog>
+<script>
+// 보기 전용. 원본은 방송국 PC의 입력 화면이고, 방송국이 PUT /api/broadcast/catalog로 보낸 사본을 보여 준다.
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const SHOW = {news: "뉴스", gitrank: "GitHub 랭킹", skill: "스킬 쇼츠"};
+const label = x => x.name || x.desc || x.id;             // 이름을 아직 안 지었으면 설명으로
+const img = (url, alt) => `<img alt="${esc(alt)}" loading="lazy" src="${esc(url)}">`;
+const WAIT = `<span class="wait">그림을 아직 받지 못했어요</span>`;
+
+function render(c) {
+  if (c.updated) $("when").textContent = new Date(c.updated).toLocaleString("ko-KR", {month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Seoul"}) + "에 고침";
+  if (!c.backgrounds.length && !c.anchors.length) {
+    $("main").innerHTML = `<p class="msg">아직 받은 목록이 없어요. PC의 방송국 입력 화면에서 저장하면 여기에 나와요.</p>`;
+    return;
+  }
+  const usedBy = f => Object.entries(c.casting).filter(([, v]) => v.bg && f(v)).map(([k]) => SHOW[k] || k).join(", ");
+  const tile = (x, on) => {
+    const sub = x.name ? x.desc : "";
+    return `<button class="tile" type="button" data-name="${esc(label(x))}" data-sub="${esc(sub)}" data-url="${esc(x.url)}"><span class="shot">${x.url ? img(x.url, "") : WAIT}` +
+      `${on ? `<span class="on">${esc(on)}</span>` : ""}</span><span class="cap"><b>${esc(label(x))}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
+  };
+  const cast = Object.entries(c.casting).map(([k, v]) => {
+    const chy = `<div class="chyron"><b>${esc(SHOW[k] || k)}</b></div>`;
+    const row = (g, a, o) => `<dl><dt>배경</dt><dd>${g}</dd><dt>앵커</dt><dd>${a}</dd><dt>의상</dt><dd>${o}</dd></dl>`;
+    if (!v.bg) return `<article class="off"><div class="shot"><span class="wait">조합을 아직 정하지 않았어요.<br>정할 때까지 지금 방식으로 만들어요.</span>${chy}</div>${row("–", "–", "–")}</article>`;
+    const g = c.backgrounds.find(x => x.id === v.bg), a = c.anchors.find(x => x.id === v.anchor), o = a.outfits.find(x => x.id === v.outfit);
+    // 앵커가 함께 찍힌 배경은 그 사진 한 장, 아니면 배경 위에 의상을 겹친다. 하나라도 없으면 반쪽 화면을 보이지 않는다.
+    const pics = g.with_anchor ? [g.url] : [g.url, o.url];
+    return `<article><div class="shot">${pics.every(Boolean) ? pics.map((u, i) => img(u, i ? "" : `${SHOW[k] || k} 화면`)).join("") : WAIT}${chy}</div>${row(esc(label(g)), esc(label(a)), esc(label(o)))}</article>`;
+  }).join("");
+  const who = c.anchors.filter(a => a.active).map(a => {
+    const os = a.outfits.filter(o => o.active);
+    return `<div class="who"><div><h3>${esc(label(a))}</h3><p>의상 ${os.length}벌${a.name && a.desc ? "<br>" + esc(a.desc) : ""}</p></div>` +
+      `<div class="wear">${os.map(o => tile(o, usedBy(v => v.anchor === a.id && v.outfit === o.id))).join("")}</div></div>`;
+  }).join("");
+  const bgs = c.backgrounds.filter(g => g.active);
+  const group = (title, list) => list.length ? `<h3 class="grouph">${title} ${list.length}장</h3><div class="grid">${list.map(g => tile(g, usedBy(v => v.bg === g.id))).join("")}</div>` : "";
+  $("main").innerHTML =
+    (cast ? `<section class="sec"><h2>편별 조합</h2><p>편마다 쓰기로 정한 배경과 앵커예요. 바꾸려면 PC의 방송국 입력 화면에서 고쳐요.</p><div class="cast">${cast}</div></section>` : "") +
+    `<section class="sec"><h2>앵커</h2><p>노란 표시는 지금 그 편에 쓰는 의상이에요.</p>${who}</section>` +
+    `<section class="sec"><h2>배경</h2><p>모두 ${bgs.length}장이에요. 누르면 크게 보여요.</p>` +
+    group("앵커를 골라 세울 수 있는 배경", bgs.filter(g => !g.with_anchor)) + group("앵커가 함께 찍힌 배경", bgs.filter(g => g.with_anchor)) + `</section>`;
+}
+
+$("main").addEventListener("click", e => {
+  const t = e.target.closest(".tile");
+  if (!t || !t.dataset.url) return;
+  const {name, sub, url} = t.dataset;
+  $("big").innerHTML = `<div class="shot">${img(url, name)}</div><footer><span id="bigName">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</span><button class="btn" type="button">닫기</button></footer>`;
+  $("big").showModal();
+});
+$("big").addEventListener("click", e => { if (e.target === $("big") || e.target.closest("button")) $("big").close(); });
+
+fetch("/api/broadcast/catalog", {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(render)
+  .catch(() => { $("main").innerHTML = `<p class="msg">목록을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>`; });
+</script>
+<script src="../../bot.js?v=5" defer></script>
+</body>
+</html>

@@ -217,3 +217,86 @@ test('방송 보내기에 info.studio(쓴 단계·배경)를 받고, 틀린 값�
   assert.equal((await send({studio: {anchor: 2, from: 'saved'}})).status, 200);
   assert.equal((await send({studio: {from: 'cache'}})).status, 400);
 });
+
+// ---------- 배경·앵커 목록(catalog) ----------
+const bgItem = (id, w = null, more = {}) => ({id, name: '', desc: '', file: 'bg/' + id + '.png', active: true, with_anchor: w, ...more});
+const catalog = (more = {}) => ({
+  schema: 1, updated: '2026-12-30T22:32:00+09:00',
+  backgrounds: [bgItem('bg01', null, {name: '서울의 밤', desc: '야경'}), bgItem('bg10', {anchor: 'anchor1', outfit: 'pink'})],
+  anchors: [
+    {id: 'anchor1', name: '', desc: '이전 앵커', active: true, outfits: [{id: 'pink', name: '', desc: '분홍', file: 'x.png', active: true, cutout: false}]},
+    {id: 'anchor2', name: '새봄', desc: '', active: true, outfits: [{id: 'navy', name: '남색', desc: '', file: 'y.png', active: true, cutout: true}]}],
+  casting: {news: {bg: 'bg01', anchor: 'anchor2', outfit: 'navy'}, skill: {bg: null, anchor: null, outfit: null}}, ...more});
+const putCat = (b, h = key) => api(ctx('/api/broadcast/catalog', {method: 'PUT', body: b, headers: {'content-type': 'application/json', ...h}}));
+const getCat = async () => (await api(ctx('/api/broadcast/catalog'))).json();
+
+test('목록: 보내기 전에는 빈 목록을 돌려준다', async () => {
+  assert.deepEqual(await getCat(), {updated: null, backgrounds: [], anchors: [], casting: {}});
+});
+
+test('목록: 방송국 열쇠로만 보낸다(기기 암호로는 못 보냄)', async () => {
+  assert.equal((await putCat(catalog(), {})).status, 401);
+  assert.equal((await putCat(catalog(), await cookie())).status, 401);
+  assert.equal((await put('lib/bg/bg01', WEBP, await cookie())).status, 401);
+});
+
+test('목록: 없는 그림을 missing으로 알려 주고, 앵커가 함께 찍힌 의상은 배경 그림을 쓴다', async () => {
+  let r = await putCat(catalog());
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), {ok: true, missing: ['bg/bg01', 'bg/bg10', 'outfit/anchor2.navy']});
+  assert.equal((await getCat()).backgrounds[0].url, null);
+  for (const p of ['bg/bg01', 'bg/bg10', 'outfit/anchor2.navy']) assert.equal((await put('lib/' + p, WEBP)).status, 200, p);
+  assert.deepEqual((await (await putCat(catalog())).json()).missing, []);
+  const c = await getCat();
+  assert.match(c.backgrounds[0].url, /^\/api\/broadcast\/asset\/lib\/bg\/bg01\?v=[0-9a-f]{12}$/);
+  assert.match(c.anchors[1].outfits[0].url, /lib\/outfit\/anchor2\.navy\?v=/);
+  assert.equal(c.anchors[0].outfits[0].url, c.backgrounds[1].url);
+  assert.equal((await api(ctx(c.anchors[1].outfits[0].url))).headers.get('content-type'), 'image/webp');
+  assert.deepEqual(c.casting, catalog().casting);
+  assert.equal(c.updated, '2026-12-30T22:32:00+09:00');
+});
+
+test('목록: 모르는 칸과 PC 파일 경로는 저장하지 않는다', async () => {
+  const r = await putCat(catalog({secret: 'C:\\Users\\x', backgrounds: [bgItem('bg01', null, {memo: 'C:\\Users\\x'}), bgItem('bg10', {anchor: 'anchor1', outfit: 'pink'})]}));
+  assert.equal(r.status, 200);
+  assert.doesNotMatch(JSON.stringify(await getCat()), /file|png|Users|memo|secret/);
+});
+
+test('목록: 배경이 많이 늘어도 받는다', async () => {
+  const many = Array.from({length: 120}, (_, i) => bgItem('n' + i));
+  assert.equal((await putCat(catalog({backgrounds: [...catalog().backgrounds, ...many]}))).status, 200);
+  assert.equal((await getCat()).backgrounds.length, 122);
+});
+
+test('목록: 틀린 모양은 이유와 함께 거절하고 저장된 목록은 그대로 둔다', async () => {
+  await putCat(catalog());
+  const cast = (news) => catalog({casting: {news}});
+  const bads = {
+    '글자': 'x', '판 번호': catalog({schema: 2}), '배경 없음': catalog({backgrounds: null}), 'null 항목': catalog({backgrounds: [null]}),
+    '배경 id': catalog({backgrounds: [bgItem('BG 1')], casting: {}}), '겹친 id': catalog({backgrounds: [bgItem('bg01'), bgItem('bg01')], casting: {}}),
+    '긴 이름': catalog({backgrounds: [bgItem('bg01', null, {name: '가'.repeat(21)})], casting: {}}), '이름이 글자가 아님': catalog({backgrounds: [bgItem('bg01', null, {name: 3})], casting: {}}),
+    '없는 앵커가 찍힘': catalog({backgrounds: [bgItem('bg01', {anchor: 'nobody', outfit: 'pink'})], casting: {}}),
+    '시각': catalog({updated: '어제'}), '없는 배경': cast({bg: 'bg99', anchor: 'anchor2', outfit: 'navy'}), '없는 의상': cast({bg: 'bg01', anchor: 'anchor2', outfit: 'red'}),
+    '일부만 채움': cast({bg: 'bg01', anchor: null, outfit: null}), '찍힌 앵커와 다름': cast({bg: 'bg10', anchor: 'anchor2', outfit: 'navy'}),
+    '오려 내지 않은 의상': cast({bg: 'bg01', anchor: 'anchor1', outfit: 'pink'}), '너무 큼': catalog({memo: 'x'.repeat(100 * 1024)})};
+  for (const [k, b] of Object.entries(bads)) {
+    const r = await putCat(b);
+    assert.equal(r.status, 400, k);
+    assert.ok((await r.json()).error.message, k);
+  }
+  assert.equal((await getCat()).backgrounds.length, 2);
+});
+
+test('목록 그림: 400KB까지, lib에는 bg·outfit만, 다른 편에는 못 올린다', async () => {
+  const big = (n) => { const b = new Uint8Array(n); b.set(WEBP); return b; };
+  assert.equal((await put('lib/bg/bg01', big(400 * 1024))).status, 200);
+  assert.equal((await put('lib/bg/bg01', big(400 * 1024 + 1))).status, 400);
+  for (const p of ['lib/anchor/1', 'lib/set/rain', 'news/bg/bg01', 'lib/outfit/navy', 'lib/outfit/a.b.c', 'lib/bg/BG1']) assert.equal((await put(p, WEBP)).status, 400, p);
+});
+
+test('목록을 보내도 앵커·세트 설정의 편 목록에 섞이지 않는다', async () => {
+  assert.equal((await put('lib/bg/bg01', WEBP)).status, 200);
+  assert.equal((await putCat(catalog())).status, 200);
+  assert.deepEqual((await studio()).shows.map((s) => s.show), ['news', 'gitrank']);
+  assert.equal((await conf({show: 'lib', set_mode: 'manual'})).status, 400);
+});
