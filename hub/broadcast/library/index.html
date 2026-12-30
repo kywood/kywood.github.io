@@ -29,7 +29,7 @@
   .wear{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(170px,1fr);align-items:start;gap:12px;overflow-x:auto;padding:3px 3px 6px}
   .grouph{font-size:16px;font-weight:800;margin:24px 0 10px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));align-items:start;gap:16px}
-  .tile{all:unset;box-sizing:border-box;cursor:zoom-in;display:block;background:var(--panel)}
+  .tile{all:unset;box-sizing:border-box;cursor:pointer;display:block;background:var(--panel)}
   .tile:focus-visible{outline:3px solid var(--yellow)}
   .tile .cap{display:block;padding:9px 11px 11px}
   .tile b{display:block;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
@@ -37,11 +37,41 @@
   .tile .on{position:absolute;top:0;left:0;background:var(--yellow);color:var(--navy);font-size:12px;font-weight:800;padding:3px 9px}
   dialog{border:4px solid var(--yellow);padding:0;background:var(--navy);color:#eef1f6;width:min(1100px,94vw);max-width:none}
   dialog::backdrop{background:#06102bd9}
-  dialog footer{display:flex;align-items:center;gap:14px;padding:12px 16px;font-size:18px;font-weight:800}
-  dialog footer small{display:block;font-weight:500;font-size:14px;color:#8fa0c4}
-  dialog .btn{flex:none;margin-left:auto;min-height:44px;border-color:#8fa0c4}
+  dialog footer{display:flex;align-items:center;gap:14px;padding:12px 16px}
   @media (max-width:900px){.cast{grid-template-columns:1fr}.who{grid-template-columns:1fr;gap:12px}.wear{grid-auto-columns:150px}
     .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.desk a{min-height:44px;display:flex;align-items:center}}
+  /* 고치기: 조합 고르기(.pick)와 이름 짓기(.namer) 창 */
+  .cast .edit{margin:0 16px 16px;min-height:44px;width:calc(100% - 32px);font-size:15px}
+  .who .btn{margin-top:10px;min-height:40px}
+  dialog.pick{background:var(--bg);color:var(--ink);width:min(920px,96vw);max-height:94dvh}
+  dialog.pick[open]{display:flex;flex-direction:column}
+  .pick .top{display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:20px;align-items:center;background:var(--navy);color:#eef1f6;padding:14px 18px}
+  .pick .top .shot{border:3px solid var(--yellow)}
+  .pick .top h2{font-size:22px;font-weight:900;color:#eef1f6;margin:0 0 6px}
+  .pick .top p{margin:0;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+  .pick .opts{overflow-y:auto;padding:4px 18px 18px;flex:1}
+  .pick fieldset{border:0;margin:0;padding:0}
+  .pick legend{font-size:16px;font-weight:800;padding:16px 0 8px}
+  .pick .row2{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+  .pick label{position:relative;display:block;cursor:pointer;background:var(--panel);border:3px solid transparent}
+  .pick label:has(:checked){border-color:var(--yellow)}
+  .pick label:has(:focus-visible){outline:3px solid var(--accent);outline-offset:1px}
+  .pick label input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer;z-index:1}
+  .pick label span.t{display:block;padding:6px 9px 8px;font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+  .pick label:has(:checked) span.t{background:var(--yellow);color:var(--navy)}
+  .pick .none{grid-column:1/-1;border-color:var(--line)}
+  .pick .none span.t{padding:12px 14px}
+  .pick .lock{margin:0;font-size:15px;display:block;border:0;padding:0;font-weight:500;color:var(--muted)}
+  .err{margin:0;padding:10px 16px;background:var(--red);color:#fff;font-size:15px;font-weight:700}
+  .err:empty{display:none}
+  .pick footer,.namer footer{border-top:2px solid var(--line);color:var(--ink);background:var(--panel)}
+  .pick footer .btn,.namer footer .btn{min-height:44px;padding:5px 20px;font-size:16px;margin:0;border-color:var(--line)}
+  .pick footer .btn.main,.namer footer .btn.main{margin-left:auto;border-color:var(--yellow)}
+  dialog.namer{background:var(--panel);color:var(--ink);width:min(560px,94vw)}
+  .namer label{display:grid;gap:6px;font-size:14px;font-weight:700;color:var(--muted);padding:16px}
+  .namer input{width:100%;color:var(--ink);font-size:18px;font-weight:700}
+  @media (max-width:600px){.pick .top{grid-template-columns:128px 1fr;gap:12px;padding:10px 12px}.pick .top h2{font-size:18px;margin:0 0 2px}.pick .top p{font-size:14px}
+    .pick .opts{padding:0 12px 14px}.pick .row2{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.pick label span.t{font-size:14px}}
 </style>
 </head>
 <body>
@@ -57,9 +87,10 @@
   </div>
 </header>
 <main id="main"><p class="msg">불러오는 중</p></main>
-<dialog id="big" aria-labelledby="bigName"></dialog>
+<dialog id="pick" class="pick" aria-labelledby="pickName"></dialog>
+<dialog id="namer" class="namer" aria-label="이름 짓기"></dialog>
 <script>
-// 보기 전용. 원본은 방송국 PC의 입력 화면이고, 방송국이 PUT /api/broadcast/catalog로 보낸 사본을 보여 준다.
+// 이름과 편별 조합은 여기서 정하고(POST, 이 기기 암호), 방송국이 제작을 시작할 때 읽는다. 그림과 항목은 방송국 PC가 보낸다(PUT).
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const SHOW = {news: "뉴스", gitrank: "GitHub 랭킹", skill: "스킬 쇼츠"};
@@ -67,49 +98,127 @@ const label = x => x.name || x.desc || x.id;             // 이름을 아직 안
 const img = (url, alt) => `<img alt="${esc(alt)}" loading="lazy" src="${esc(url)}">`;
 const WAIT = `<span class="wait">그림을 아직 받지 못했어요</span>`;
 
+let cat = null; // 서버가 준 지금 목록
 function render(c) {
+  cat = c;
   if (c.updated) $("when").textContent = new Date(c.updated).toLocaleString("ko-KR", {month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Seoul"}) + "에 고침";
   if (!c.backgrounds.length && !c.anchors.length) {
-    $("main").innerHTML = `<p class="msg">아직 받은 목록이 없어요. PC의 방송국 입력 화면에서 저장하면 여기에 나와요.</p>`;
+    $("main").innerHTML = `<p class="msg">아직 받은 목록이 없어요. 방송국 PC가 그림과 목록을 보내면 여기에 나와요.</p>`;
     return;
   }
   const usedBy = f => Object.entries(c.casting).filter(([, v]) => v.bg && f(v)).map(([k]) => SHOW[k] || k).join(", ");
-  const tile = (x, on) => {
+  const tile = (key, x, on) => {
     const sub = x.name ? x.desc : "";
-    return `<button class="tile" type="button" data-name="${esc(label(x))}" data-sub="${esc(sub)}" data-url="${esc(x.url)}"><span class="shot">${x.url ? img(x.url, "") : WAIT}` +
+    return `<button class="tile" type="button" data-name="${esc(key)}"><span class="shot">${x.url ? img(x.url, "") : WAIT}` +
       `${on ? `<span class="on">${esc(on)}</span>` : ""}</span><span class="cap"><b>${esc(label(x))}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
   };
   const cast = Object.entries(c.casting).map(([k, v]) => {
     const chy = `<div class="chyron"><b>${esc(SHOW[k] || k)}</b></div>`;
     const row = (g, a, o) => `<dl><dt>배경</dt><dd>${g}</dd><dt>앵커</dt><dd>${a}</dd><dt>의상</dt><dd>${o}</dd></dl>`;
-    if (!v.bg) return `<article class="off"><div class="shot"><span class="wait">조합을 아직 정하지 않았어요.<br>정할 때까지 지금 방식으로 만들어요.</span>${chy}</div>${row("–", "–", "–")}</article>`;
+    if (!v.bg) return `<article class="off"><div class="shot"><span class="wait">조합을 아직 정하지 않았어요.<br>정할 때까지 지금 방식으로 만들어요.</span>${chy}</div>${row("–", "–", "–")}<button class="btn edit" type="button" data-pick="${esc(k)}">조합 정하기</button></article>`;
     const g = c.backgrounds.find(x => x.id === v.bg), a = c.anchors.find(x => x.id === v.anchor), o = a.outfits.find(x => x.id === v.outfit);
     // 앵커가 함께 찍힌 배경은 그 사진 한 장, 아니면 배경 위에 의상을 겹친다. 하나라도 없으면 반쪽 화면을 보이지 않는다.
     const pics = g.with_anchor ? [g.url] : [g.url, o.url];
-    return `<article><div class="shot">${pics.every(Boolean) ? pics.map((u, i) => img(u, i ? "" : `${SHOW[k] || k} 화면`)).join("") : WAIT}${chy}</div>${row(esc(label(g)), esc(label(a)), esc(label(o)))}</article>`;
+    return `<article><div class="shot">${pics.every(Boolean) ? pics.map((u, i) => img(u, i ? "" : `${SHOW[k] || k} 화면`)).join("") : WAIT}${chy}</div>${row(esc(label(g)), esc(label(a)), esc(label(o)))}<button class="btn edit" type="button" data-pick="${esc(k)}">조합 바꾸기</button></article>`;
   }).join("");
   const who = c.anchors.filter(a => a.active).map(a => {
     const os = a.outfits.filter(o => o.active);
-    return `<div class="who"><div><h3>${esc(label(a))}</h3><p>의상 ${os.length}벌${a.name && a.desc ? "<br>" + esc(a.desc) : ""}</p></div>` +
-      `<div class="wear">${os.map(o => tile(o, usedBy(v => v.anchor === a.id && v.outfit === o.id))).join("")}</div></div>`;
+    return `<div class="who"><div><h3>${esc(label(a))}</h3><p>의상 ${os.length}벌${a.name && a.desc ? "<br>" + esc(a.desc) : ""}</p><button class="btn" type="button" data-name="anchor/${esc(a.id)}">앵커 이름 짓기</button></div>` +
+      `<div class="wear">${os.map(o => tile(`outfit/${a.id}.${o.id}`, o, usedBy(v => v.anchor === a.id && v.outfit === o.id))).join("")}</div></div>`;
   }).join("");
   const bgs = c.backgrounds.filter(g => g.active);
-  const group = (title, list) => list.length ? `<h3 class="grouph">${title} ${list.length}장</h3><div class="grid">${list.map(g => tile(g, usedBy(v => v.bg === g.id))).join("")}</div>` : "";
+  const group = (title, list) => list.length ? `<h3 class="grouph">${title} ${list.length}장</h3><div class="grid">${list.map(g => tile("bg/" + g.id, g, usedBy(v => v.bg === g.id))).join("")}</div>` : "";
   $("main").innerHTML =
-    (cast ? `<section class="sec"><h2>편별 조합</h2><p>편마다 쓰기로 정한 배경과 앵커예요. 바꾸려면 PC의 방송국 입력 화면에서 고쳐요.</p><div class="cast">${cast}</div></section>` : "") +
+    (cast ? `<section class="sec"><h2>편별 조합</h2><p>편마다 쓰기로 정한 배경과 앵커예요. 새벽 5시 전에 바꾸면 그날 방송에 반영돼요.</p><div class="cast">${cast}</div></section>` : "") +
     `<section class="sec"><h2>앵커</h2><p>노란 표시는 지금 그 편에 쓰는 의상이에요.</p>${who}</section>` +
-    `<section class="sec"><h2>배경</h2><p>모두 ${bgs.length}장이에요. 누르면 크게 보여요.</p>` +
+    `<section class="sec"><h2>배경</h2><p>모두 ${bgs.length}장이에요. 누르면 크게 보고 이름을 지을 수 있어요.</p>` +
     group("앵커를 골라 세울 수 있는 배경", bgs.filter(g => !g.with_anchor)) + group("앵커가 함께 찍힌 배경", bgs.filter(g => g.with_anchor)) + `</section>`;
 }
 
+function toast(t) {
+  const el = document.createElement("div");
+  el.className = "toast"; el.setAttribute("role", "status"); el.textContent = t;
+  document.body.append(el);
+  setTimeout(() => el.remove(), 3500);
+}
+// 고친 것을 저장한다. 암호 창(bot.js)은 열린 dialog 밑에 깔리므로 창을 닫고 보내고, 실패하면 고르던 그대로 다시 연다.
+async function save(d, body, done) {
+  const err = d.querySelector(".err"); err.textContent = "";
+  d.close();
+  const send = () => fetch("/api/broadcast/catalog", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)});
+  try {
+    let res = await send();
+    if (res.status === 401) {
+      for (let i = 0; i < 50 && !window.hubUnlock; i++) await new Promise(ok => setTimeout(ok, 100));
+      if (!window.hubUnlock || !await window.hubUnlock()) throw new Error("암호를 넣어야 저장할 수 있어요.");
+      res = await send();
+    }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error && j.error.message || "저장하지 못했어요. 다시 해 주세요.");
+    render(j); toast(done);
+  } catch (e) {
+    err.textContent = e instanceof TypeError ? "저장하지 못했어요. 인터넷 연결을 확인해 주세요." : e.message;
+    await new Promise(ok => setTimeout(ok, 0)); // 암호 창을 닫은 Esc가 다시 연 창까지 닫지 않게
+    d.showModal();
+  }
+}
+
+// 조합 고르기: 배경을 고르면 그 배경에 세울 수 있는 의상만 나온다
+function openPick(k) {
+  const d = $("pick"), shots = (x, t, name, val, on) => `<label><input type="radio" name="${name}" value="${esc(val)}"${on ? " checked" : ""}><span class="shot">${x.url ? img(x.url, "") : WAIT}</span><span class="t">${esc(t)}</span></label>`;
+  let v = {...cat.casting[k]};
+  // 숨긴 항목은 빼되, 지금 쓰고 있으면 보인다
+  const bgs = cat.backgrounds.filter(g => g.active || g.id === v.bg);
+  const outs = cat.anchors.flatMap(a => a.outfits.filter(o => o.cutout && (a.active && o.active || a.id === v.anchor && o.id === v.outfit)).map(o => ({a, o})));
+  d.innerHTML = `<div class="top"><div class="shot" id="pv"></div><div><h2 id="pickName">${esc(SHOW[k] || k)}</h2><p id="pvText"></p></div></div><p class="err" role="alert"></p>
+    <div class="opts"><fieldset><legend>배경</legend><div class="row2"><label class="none"><input type="radio" name="bg" value=""${v.bg ? "" : " checked"}><span class="t">정하지 않기 (지금 방식대로 만들기)</span></label>` +
+    bgs.map(g => shots(g, label(g), "bg", g.id, g.id === v.bg)).join("") + `</div></fieldset><fieldset id="outs"></fieldset></div>
+    <footer><button class="btn" type="button" data-x>취소</button><button class="btn main" type="button" data-ok>저장</button></footer>`;
+  const draw = () => {
+    const g = cat.backgrounds.find(x => x.id === v.bg), a = cat.anchors.find(x => x.id === v.anchor), o = a && a.outfits.find(x => x.id === v.outfit);
+    $("pv").innerHTML = !g ? `<span class="wait">지금 방식</span>` : !g.url ? WAIT : img(g.url, "") + (g.with_anchor || !o || !o.url ? "" : img(o.url, ""));
+    $("pvText").innerHTML = !g ? "조합을 정하지 않아요" : [g, a, o].filter(Boolean).map(x => esc(label(x))).join("<br>") + (o ? "" : "<br>아래에서 의상을 골라 주세요");
+    d.querySelector("[data-ok]").disabled = !!g && !o;
+  };
+  const drawOuts = () => {
+    const g = cat.backgrounds.find(x => x.id === v.bg);
+    $("outs").innerHTML = !g ? "" : `<legend>앵커와 의상</legend>` + (g.with_anchor
+      ? `<p class="lock">이 배경에는 앵커가 함께 찍혀 있어 그대로 써요. 다른 앵커를 세우려면 위에서 다른 배경을 골라 주세요.</p>`
+      : `<div class="row2">${outs.map(({a, o}) => shots(o, label(a) + " " + label(o), "out", a.id + "/" + o.id, a.id === v.anchor && o.id === v.outfit)).join("")}</div>`);
+  };
+  d.onchange = e => {
+    if (e.target.name === "bg") {
+      const g = cat.backgrounds.find(x => x.id === e.target.value);
+      if (!g) v = {bg: null, anchor: null, outfit: null};
+      else if (g.with_anchor) v = {bg: g.id, ...g.with_anchor};
+      else v = outs.some(({a, o}) => a.id === v.anchor && o.id === v.outfit) ? {...v, bg: g.id} : {bg: g.id, anchor: null, outfit: null};
+      drawOuts();
+      if (g && !v.outfit) $("outs").scrollIntoView({block: "start"});
+    } else { const [anchor, outfit] = e.target.value.split("/"); v = {...v, anchor, outfit}; }
+    draw();
+  };
+  d.onclick = e => {
+    if (e.target === d || e.target.closest("[data-x]")) d.close();
+    else if (e.target.closest("[data-ok]")) save(d, {casting: {[k]: v}}, `${SHOW[k] || k} ${v.bg ? "조합을 저장했어요. 다음 제작부터 써요." : "조합을 비웠어요. 지금 방식대로 만들어요."}`);
+  };
+  drawOuts(); draw(); d.showModal(); d.querySelector(".opts").scrollTop = 0;
+}
+
+// 이름 짓기: 그림을 크게 보면서. key는 서버와 같은 bg/{배경}, anchor/{앵커}, outfit/{앵커}.{의상}
+function openName(key) {
+  const d = $("namer"), [kind, id] = key.split("/"), [a, o] = id.split(".");
+  const x = kind === "bg" ? cat.backgrounds.find(g => g.id === id) : (y => kind === "anchor" ? y : y.outfits.find(z => z.id === o))(cat.anchors.find(y => y.id === a));
+  d.innerHTML = (kind === "anchor" ? "" : `<div class="shot">${x.url ? img(x.url, label(x)) : WAIT}</div>`) + `<p class="err" role="alert"></p>
+    <form><label>${kind === "anchor" ? "앵커 이름" : "이름"}${x.desc ? ` (${esc(x.desc)})` : ""}<input name="n" maxlength="20" autocomplete="off" value="${esc(x.name)}"></label>
+    <footer><button class="btn" type="button" data-x>닫기</button><button class="btn main">이름 저장</button></footer></form>`;
+  d.querySelector("form").onsubmit = e => { e.preventDefault(); save(d, {names: {[key]: e.target.n.value}}, "이름을 저장했어요."); };
+  d.onclick = e => { if (e.target === d || e.target.closest("[data-x]")) d.close(); };
+  d.showModal();
+}
 $("main").addEventListener("click", e => {
-  const t = e.target.closest(".tile");
-  if (!t || !t.dataset.url) return;
-  const {name, sub, url} = t.dataset;
-  $("big").innerHTML = `<div class="shot">${img(url, name)}</div><footer><span id="bigName">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</span><button class="btn" type="button">닫기</button></footer>`;
-  $("big").showModal();
+  const b = e.target.closest("[data-pick],[data-name]");
+  if (b) b.dataset.pick ? openPick(b.dataset.pick) : openName(b.dataset.name);
 });
-$("big").addEventListener("click", e => { if (e.target === $("big") || e.target.closest("button")) $("big").close(); });
 
 fetch("/api/broadcast/catalog", {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(render)
   .catch(() => { $("main").innerHTML = `<p class="msg">목록을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>`; });

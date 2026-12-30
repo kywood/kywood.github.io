@@ -1,6 +1,6 @@
 import {json, fail, authed, login, logout, locked, claude, github, db, paperList, savePaper, spentToday, limitUsd, kstDay, broadcastData, saveBroadcast, studyProgress, saveStudy, tts, ttsInfo} from '../../lib/server.js';
 import {studioData, saveStudio, getAsset, putAsset} from '../../lib/studio.js';
-import {getCatalog, putCatalog} from '../../lib/catalog.js';
+import {getCatalog, putCatalog, editCatalog} from '../../lib/catalog.js';
 import {dailyList, dailyGet, saveDaily} from '../../lib/daily.js';
 import {scraps} from '../../lib/scrap.js';
 import {topics} from '../../lib/topics.js';
@@ -39,10 +39,11 @@ export async function onRequest(ctx) {
       if (req.method === 'GET') return await getAsset(req, env, rest.slice(6));
       if (req.method === 'PUT' || req.method === 'DELETE') return await putAsset(req, env, rest.slice(6));
     }
-    // 배경·앵커 목록: 읽기는 공개, 보내기는 방송국 열쇠만
+    // 배경·앵커 목록: 읽기는 공개, PC에서 보내기는 방송국 열쇠만, 이름·조합 고치기는 기기 암호만
     if (head === 'broadcast' && rest === 'catalog') {
       if (req.method === 'GET') return await getCatalog(env);
       if (req.method === 'PUT') return await putCatalog(req, env);
+      if (req.method === 'POST') return await editCatalog(req, env);
     }
     // 공부 주제: 읽기는 공개, 등록과 단원 붙이기는 기기 암호
     if (head === 'topics' && !rest.includes('/') && req.method === 'GET') return await topics(req, env, rest);
