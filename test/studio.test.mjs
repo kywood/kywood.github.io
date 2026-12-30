@@ -227,6 +227,7 @@ const catalog = (more = {}) => ({
     {id: 'anchor1', name: '', desc: '이전 앵커', active: true, outfits: [{id: 'pink', name: '', desc: '분홍', file: 'x.png', active: true, cutout: false}]},
     {id: 'anchor2', name: '새봄', desc: '', active: true, outfits: [{id: 'navy', name: '남색', desc: '', file: 'y.png', active: true, cutout: true}]}],
   casting: {news: {bg: 'bg01', anchor: 'anchor2', outfit: 'navy'}, skill: {bg: null, anchor: null, outfit: null}}, ...more});
+const NONE = {bg: null, anchor: null, outfit: null};
 const putCat = (b, h = key) => api(ctx('/api/broadcast/catalog', {method: 'PUT', body: b, headers: {'content-type': 'application/json', ...h}}));
 const getCat = async () => (await api(ctx('/api/broadcast/catalog'))).json();
 
@@ -252,7 +253,7 @@ test('목록: 없는 그림을 missing으로 알려 주고, 앵커가 함께 찍
   assert.match(c.anchors[1].outfits[0].url, /lib\/outfit\/anchor2\.navy\?v=/);
   assert.equal(c.anchors[0].outfits[0].url, c.backgrounds[1].url);
   assert.equal((await api(ctx(c.anchors[1].outfits[0].url))).headers.get('content-type'), 'image/webp');
-  assert.deepEqual(c.casting, catalog().casting);
+  assert.deepEqual(c.casting, {...catalog().casting, gitrank: NONE});
   assert.equal(c.updated, '2026-12-30T22:32:00+09:00');
 });
 
@@ -299,4 +300,81 @@ test('목록을 보내도 앵커·세트 설정의 편 목록에 섞이지 않�
   assert.equal((await putCat(catalog())).status, 200);
   assert.deepEqual((await studio()).shows.map((s) => s.show), ['news', 'gitrank']);
   assert.equal((await conf({show: 'lib', set_mode: 'manual'})).status, 400);
+});
+
+// ---------- 사이트에서 이름·조합 고치기 ----------
+const editCat = async (b, h) => api(ctx('/api/broadcast/catalog', {method: 'POST', body: b, headers: {'content-type': 'application/json', ...(h || await cookie())}}));
+const NAVY = {bg: 'bg01', anchor: 'anchor2', outfit: 'navy'}, PINK = {bg: 'bg10', anchor: 'anchor1', outfit: 'pink'};
+
+test('고치기: 기기 암호만. 암호가 없거나 방송국 열쇠면 hub_locked', async () => {
+  await putCat(catalog());
+  for (const h of [{}, key]) {
+    const r = await editCat({casting: {news: PINK}}, h);
+    assert.equal(r.status, 401);
+    assert.equal((await r.json()).error.type, 'hub_locked');
+  }
+  assert.deepEqual((await getCat()).casting.news, NAVY);
+});
+
+test('고치기: 조합과 이름을 저장하고 바뀐 목록을 돌려준다. 보낸 것만 바뀐다', async () => {
+  await putCat(catalog());
+  let r = await editCat({casting: {gitrank: PINK}});
+  assert.equal(r.status, 200);
+  assert.deepEqual((await r.json()).casting, {news: NAVY, gitrank: PINK, skill: NONE});
+  r = await editCat({names: {'bg/bg10': ' 랭킹 방 ', 'anchor/anchor1': '한결', 'outfit/anchor2.navy': '정장'}});
+  const c = await r.json();
+  assert.deepEqual([c.backgrounds[0].name, c.backgrounds[1].name, c.anchors[0].name, c.anchors[1].name, c.anchors[1].outfits[0].name], ['서울의 밤', '랭킹 방', '한결', '새봄', '정장']);
+  assert.deepEqual(c.casting.gitrank, PINK);
+  assert.deepEqual(await getCat(), c);
+  assert.ok(Date.parse(c.updated) > Date.parse(catalog().updated) || c.updated === catalog().updated);
+});
+
+test('고치기: PC가 다시 보내도 사이트에서 정한 이름·조합은 그대로, 정하지 않은 것만 PC 값', async () => {
+  await putCat(catalog());
+  await editCat({casting: {news: NONE}, names: {'bg/bg01': '한밤'}});
+  await putCat(catalog({casting: {news: NAVY, gitrank: PINK}, backgrounds: [bgItem('bg01', null, {name: 'PC 이름'}), bgItem('bg10', {anchor: 'anchor1', outfit: 'pink'}, {name: 'PC 랭킹'}), bgItem('bg14')]}));
+  const c = await getCat();
+  assert.deepEqual(c.backgrounds.map((x) => x.name), ['한밤', 'PC 랭킹', '']);
+  assert.deepEqual(c.casting, {news: NONE, gitrank: PINK, skill: NONE});
+});
+
+test('고치기: 이름을 지우면 PC 이름으로 돌아가지 않고 비워진다', async () => {
+  await putCat(catalog());
+  await editCat({names: {'bg/bg01': ''}});
+  assert.equal((await getCat()).backgrounds[0].name, '');
+});
+
+test('고치기: PC가 이름·조합 칸 없이 보내도 받는다', async () => {
+  const {casting, ...rest} = catalog();
+  const strip = ({name, ...x}) => x;
+  assert.equal((await putCat({...rest, backgrounds: rest.backgrounds.map(strip), anchors: rest.anchors.map((a) => ({...strip(a), outfits: a.outfits.map(strip)}))})).status, 200);
+  assert.deepEqual((await getCat()).casting, {news: NONE, gitrank: NONE, skill: NONE});
+});
+
+test('고치기: 조합이 가리키던 항목이 목록에서 사라지면 정하지 않은 것으로 읽는다', async () => {
+  await putCat(catalog());
+  await editCat({casting: {news: NAVY}});
+  await putCat(catalog({backgrounds: [bgItem('bg10', {anchor: 'anchor1', outfit: 'pink'})], casting: {}}));
+  assert.deepEqual((await getCat()).casting.news, NONE);
+});
+
+test('고치기: 틀린 값은 이유와 함께 거절하고 아무것도 바꾸지 않는다', async () => {
+  assert.equal((await editCat({casting: {news: NONE}})).status, 400); // 목록이 아직 없음
+  await putCat(catalog());
+  const before = await getCat();
+  const bads = {'빈 요청': {}, '글자': 'x', '배열': [], '없는 편': {casting: {weather: NAVY}}, '모양': {casting: {news: 'bg01'}}, 'casting 모양': {casting: []}, '없는 배경': {casting: {news: {...NAVY, bg: 'bg99'}}},
+    '일부만': {casting: {news: {...NAVY, outfit: null}}}, '못 쓰는 조합': {casting: {news: {...NAVY, bg: 'bg10'}}}, '없는 항목 이름': {names: {'bg/bg99': 'x'}}, '이상한 키': {names: {__proto__x: 'x', constructor: 'y'}},
+    '긴 이름': {names: {'bg/bg01': '가'.repeat(21)}}, '글자가 아님': {names: {'bg/bg01': 3}}, '하나만 틀림': {casting: {news: NONE}, names: {'bg/bg99': 'x'}}};
+  for (const [k, b] of Object.entries(bads)) {
+    const r = await editCat(b);
+    assert.equal(r.status, 400, k);
+    assert.ok((await r.json()).error.message, k);
+  }
+  assert.deepEqual(await getCat(), before);
+});
+
+test('고친 설정도 앵커·세트 설정의 편 목록에 섞이지 않는다', async () => {
+  await putCat(catalog());
+  assert.equal((await editCat({casting: {news: NONE}})).status, 200);
+  assert.deepEqual((await studio()).shows.map((s) => s.show), ['news', 'gitrank']);
 });
