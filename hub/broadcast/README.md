@@ -11,3 +11,6 @@
 - 쇼츠: POST 맨 위 `short`(한 번에 하나, `id`로 덮어쓰기, `remove: true`면 빼기)로 받아 그 편·판의 `info.shorts`에 쌓는다(편·판마다 30개). 쇼츠 하나는 날짜 + show + version + id로 구분. 새 판은 쇼츠 없이 시작. 화면은 본편 아래 쇼츠 줄(세로 카드, 누르면 세로 재생). 본편과 상관없는 독립 쇼츠는 `show: "shorts"` 편으로 받고, 화면에서 본편·제작 순서 없이 쇼츠 줄만 있는 "쇼츠" 탭(맨 뒤)으로 보인다.
 - 영상 파일은 저장소와 서버에 올리지 않는다. 완성 영상은 유튜브(일부 공개) 주소, 제작 중 영상은 Tailscale Serve https 주소(`preview`)만 보낸다.
 - 만든 모델: `info.models`에 `[{role, name}]`(12개까지, 통째로 바뀜, 새 판은 이어받음). 화면 오른쪽 "만든 모델" 칸, 판이 여럿이면 "N판 기준".
+- 배경·앵커(`library/`): 보기 전용. 원본은 방송국 PC의 `catalog.json`이고, 방송국이 보기용 그림(`PUT /api/broadcast/asset/lib/bg/{배경}`, `/lib/outfit/{앵커}.{의상}`, 400KB까지)과 목록(`PUT /api/broadcast/catalog`, 100KB까지, 답의 `missing`은 아직 없는 그림)을 보낸다. 읽기 `GET /api/broadcast/catalog`는 공개. 검사는 `lib/catalog.js`.
+- 이 편의 배경·앵커: `info.studio.look`에 `{bg, bg_name, anchor, anchor_name, outfit, outfit_name}`. 제작 화면 오른쪽 칸에 보인다.
+- 옛 `anchor/`(다이어트 단계)·`set/`(날씨 배경) 페이지는 메뉴에서만 뺐다. 주소와 창구는 그대로 있다.

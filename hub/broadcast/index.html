@@ -34,7 +34,7 @@
   .onair i{width:10px;height:10px;border-radius:50%;background:currentColor}
   .st-running .onair{color:#ff5a6c} .st-running .onair i{animation:blink 1.2s steps(2,start) infinite}
   .st-done .onair{color:var(--green)} .st-failed .onair,.st-stale .onair{color:#8fa0c4}
-  /* 방송국 안 메뉴: 제작 / 앵커 / 세트 */
+  /* 방송국 안 메뉴 */
   .desk{display:flex;gap:4px}
   .desk a{color:#8fa0c4;text-decoration:none;font-weight:800;font-size:16px;padding:8px 16px;border:2px solid transparent;border-radius:3px}
   .desk a[aria-current=page]{color:var(--navy);background:var(--yellow)}
@@ -146,6 +146,14 @@
   .playing .vscreen{overflow:hidden;text-align:center;padding:0 12px}
   .short:focus-visible .face{outline:3px solid var(--yellow);outline-offset:2px}
   @media (prefers-reduced-motion:reduce){.short .face .live::before{animation:none}}
+  /* 이 편이 실제로 쓴 배경·앵커 (방송국이 info.studio.look으로 보냄) */
+  .look{margin-top:24px}
+  .look[hidden],.look .pic:empty{display:none}
+  .look .pic{position:relative;aspect-ratio:16/9;border:3px solid var(--yellow);background:var(--navy)}
+  .look img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .look dl{display:grid;grid-template-columns:3em 1fr;gap:4px 12px;margin:10px 0 0;font-size:16px}
+  .look dt{color:var(--muted);font-size:14px;line-height:24px} .look dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+  .look p{margin:8px 0 0;font-size:14px}
   /* 이 편을 만든 모델 (방송국이 info.models로 보냄) */
   .models{margin-top:24px}
   .models[hidden]{display:none}
@@ -165,8 +173,7 @@
     <nav class="desk" aria-label="방송국 메뉴">
       <a href="./" aria-current="page">제작</a>
       <a href="list/">지난 방송</a>
-      <a href="anchor/">앵커</a>
-      <a href="set/">세트</a>
+      <a href="library/">배경·앵커</a>
     </nav>
   </div>
 </header>
@@ -197,6 +204,12 @@
         <dt>제작 시작</dt><dd id="started">–</dd>
         <dt>유튜브</dt><dd id="yt">–</dd>
       </dl>
+    </div>
+    <div class="look" id="look" hidden>
+      <h2>이 편의 배경·앵커</h2>
+      <div class="pic" id="lookPic"></div>
+      <dl id="lookList"></dl>
+      <p><a href="library/">배경·앵커 모두 보기</a></p>
     </div>
     <div class="models" id="models" hidden>
       <h2>만든 모델</h2>
@@ -259,7 +272,7 @@ function render(b) {
   if (solo) {
     document.body.className = "solo st-" + (state(b)[0] === "run" ? "running" : "done");
     $("news").parentElement.hidden = true;
-    $("models").hidden = true;
+    $("models").hidden = $("look").hidden = true;
     $("onairText").textContent = state(b)[1];
     $("what").firstChild.textContent = b.title || dayTitle(b.date);
     $("whatsub").textContent = b.date.slice(0, 10).replaceAll("-", ".");
@@ -295,6 +308,7 @@ function render(b) {
   $("yt").textContent = !b.youtube ? "올리기 전" : ytId(b.youtube) ? ({public: "공개로 올림", unlisted: "일부 공개로 올림"}[b.visibility] || "유튜브에 올림") : "주소를 읽지 못했어요";
   $("news").innerHTML = (b.headlines || []).map(h => `<li>${esc(h)}</li>`).join("");
   $("news").parentElement.hidden = !(b.headlines || []).length;
+  renderLook(b.studio && b.studio.look);
   // 만든 모델: 판마다 다를 수 있어 판이 여럿이면 어느 판 기준인지 적는다
   const ms = Array.isArray(b.models) ? b.models.filter(m => m && m.name) : [];
   $("models").hidden = !ms.length;
@@ -304,6 +318,27 @@ function render(b) {
   const p = player(b);
   if (p !== shownPlayer) { shownPlayer = p; $("player").innerHTML = p; }
   renderShorts(b);
+}
+
+// 이 편의 배경·앵커: 이름은 그날 보낸 값, 그림은 지금 목록의 것. 목록에 그림이 없으면 이름만 보인다.
+let catalog = null;
+function renderLook(k) {
+  $("look").hidden = !k;
+  if (!k) return;
+  catalog ||= getJSON("/api/broadcast/catalog").catch(() => { catalog = null; return {backgrounds: [], anchors: []}; });
+  const rows = [["배경", k.bg_name || k.bg], ["앵커", k.anchor_name || k.anchor], ["의상", k.outfit_name || k.outfit]];
+  $("lookList").innerHTML = rows.filter(r => r[1]).map(([n, v]) => `<dt>${n}</dt><dd>${esc(v)}</dd>`).join("");
+  const key = [k.bg, k.anchor, k.outfit].join("/");
+  if ($("lookPic").dataset.k === key) return;
+  $("lookPic").dataset.k = key; $("lookPic").innerHTML = "";
+  catalog.then(c => {
+    if ($("lookPic").dataset.k !== key) return; // 그사이 다른 편으로 옮김
+    const g = c.backgrounds.find(x => x.id === k.bg);
+    const o = (c.anchors.find(x => x.id === k.anchor) || {outfits: []}).outfits.find(x => x.id === k.outfit);
+    const pics = g ? g.with_anchor ? [g.url] : [g.url, o && o.url] : [];
+    if (pics.length && pics.every(Boolean)) $("lookPic").innerHTML = pics.map((u, i) => `<img alt="${i ? "" : "이 편의 화면"}" src="${esc(u)}">`).join("");
+    else $("lookPic").dataset.k = "";
+  });
 }
 
 // 쇼츠: 그 편·판에 딸린 짧은 영상들. 방송국이 short로 하나씩 보낸다.
@@ -404,7 +439,7 @@ function show() {
     return `<button type="button" data-k="${esc(b.date)}@${x.v}" aria-pressed="${on}">${x.v}판${last ? " · 최신" : ""}<small>${esc(sub)}</small></button>`; }).join("");
   if ($("versBtns").dataset.v !== vb) { $("versBtns").innerHTML = vb; $("versBtns").dataset.v = vb; }
   $("vers").hidden = vs.length < 2;
-  render(cur && cur !== vs[vs.length - 1] ? {...b, ...cur.info, shorts: (cur.info || {}).shorts, models: (cur.info || {}).models, version: cur.v, _run: cur.run} : b);
+  render(cur && cur !== vs[vs.length - 1] ? {...b, ...cur.info, shorts: (cur.info || {}).shorts, models: (cur.info || {}).models, studio: (cur.info || {}).studio, version: cur.v, _run: cur.run} : b);
 }
 
 async function getJSON(path) {
