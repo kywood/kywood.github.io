@@ -89,6 +89,7 @@
   main .file{position:relative;display:flex;align-items:center;color:var(--ink);cursor:pointer}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}.file:focus-within{outline:3px solid var(--yellow)}
   .out{position:sticky;top:12px;display:grid;gap:10px}.out h3{margin:0;font-size:14px;color:var(--muted)}
   .play{position:relative;border:3px solid var(--yellow)}.play video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+  .lost{display:grid;place-items:center;aspect-ratio:16/9;margin:0;padding:16px;text-align:center}
   .play.off{border-color:var(--line)}.play.off>:first-child{opacity:.25}.cover{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-weight:800}
   .judge{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}.dirty{margin:0;color:var(--accent);font-weight:700;font-size:14px}
   .prog{list-style:none;margin:0;padding:0;font-size:14px;color:var(--muted)}.prog .running{color:var(--ink);font-weight:800}.prog .done::after{content:" 끝";color:var(--ok)}
@@ -135,7 +136,6 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "
 const mmss = n => n < 60 ? `${n}초` : `${Math.floor(n / 60)}분 ${n % 60}초`;
 const when = t => new Date(t).toLocaleString("ko-KR", {month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Seoul"});
 const NAME = {none: "시작 전", mscript: "대본 쓰는 중", mboard: "시안 만드는 중", board: "시안 봐 주세요", mclip: "영상 만드는 중", clip: "영상 봐 주세요", ok: "통과"};
-const TAILSCALE = "영상이 안 나오면 이 기기에 Tailscale이 켜져 있는지 봐 주세요.";
 const ANCHOR = `<svg viewBox="0 0 320 180" aria-hidden="true"><g transform="translate(262 96)"><path d="M-40 84 q0 -42 40 -42 q40 0 40 42Z" fill="#efe6d2"/><rect x="-8" y="26" width="16" height="20" fill="#e6b594"/><ellipse cx="0" cy="12" rx="19" ry="23" fill="#f1c9ab"/><path d="M-22 16 q-4 -34 22 -34 q26 0 22 34 q-6 -20 -22 -20 q-16 0 -22 20Z" fill="#3a2418"/></g></svg>`;
 let J = null, BG = [], open = new Set(), wopen = true, bopen = false, big = null, pcAt = null, mode = "now", date = "";
 
@@ -241,7 +241,7 @@ function outHtml(s) {
   const again = s.dirty ? `<p class="dirty">왼쪽에서 고친 내용은 다시 만들어야 들어가요.</p>` : "";
   if (s.st === "board") return `<h3>시안</h3><div class="play">${view(s)}</div>${again}${why(s)}<div class="judge"><button class="btn" data-do="board">시안 다시 만들기</button><button class="btn main" data-do="clip">이대로 영상 만들기</button></div>`;
   const ok = s.st === "ok";
-  return `<h3>완성된 영상</h3><div class="play">${video(s.clip.preview, s.board)}</div><p class="tip">${TAILSCALE}</p>${again}${why(s)}<div class="judge"><button class="btn${s.dirty ? " main" : ""}" data-do="clip">다시 만들기</button><button class="btn${s.dirty ? "" : " main"}" data-do="ok"${ok || s.dirty ? " disabled" : ""}>${ok ? "통과함" : "통과"}</button></div>`;
+  return `<h3>완성된 영상</h3><div class="play">${video(s.clip.preview, s.board)}</div>${again}${why(s)}<div class="judge"><button class="btn${s.dirty ? " main" : ""}" data-do="clip">다시 만들기</button><button class="btn${s.dirty ? "" : " main"}" data-do="ok"${ok || s.dirty ? " disabled" : ""}>${ok ? "통과함" : "통과"}</button></div>`;
 }
 const hintHtml = s => !s.say.trim() ? "이 단계만 써요. 앞뒤 단계의 대본에 이어지게 써요." :
   `읽는 데 약 ${len(s.say)}초예요.` + (len(s.say) > s.sec ? ` 정한 ${s.sec}초보다 길어요. <button type="button" class="btn" data-do="fit">${len(s.say)}초로 바꾸기</button>` : "");
@@ -345,7 +345,7 @@ function drawFinal() {
   const err = [t, u].find(x => x?.state === "fail")?.error;
   put($("#fin"), J.youtube ? `<section><h2 class="h">유튜브에 올렸어요</h2><p>${when(J.updated)}</p><p><a class="btn main" href="${esc(J.youtube)}" target="_blank" rel="noopener noreferrer">유튜브에서 보기</a></p></section>` :
     on(t) || !f ? `<section><h2 class="h">${t?.later ? AFTER(t.later) : t?.wait ? "이어 붙이기를 요청했어요" : on(t) ? "이어 붙이는 중이에요" : "완성본이 아직 없어요"}</h2><p class="tip">${t?.later ? dawn(t.later) + " 모두 이어 붙여요." : on(t) ? waitTip(t) : "단계로 돌아가 모두 통과시킨 뒤 이어 붙여 주세요."}</p>${prog(t?.progress)}${err ? `<p class="bad" role="alert">${esc(err)}</p>` : ""}</section><div class="act"><a class="btn" href="#${J.id}">단계로 돌아가기</a>${t?.later ? `<button class="btn" data-do="unlater">예약 취소</button><button class="btn main" data-do="now">지금 만들기</button>` : on(t) ? `<button class="btn" data-do="stop">그만 만들기</button>` : ""}</div>` :
-    `<section class="final"><div class="play">${video(f.preview, poster)}</div><div><h2 class="h">${mmss(Math.round(f.seconds))} 영상이 나왔어요</h2><p>이어지는 곳과 음악 크기를 봐 주세요. 고칠 곳이 있으면 단계로 돌아가 고치면 돼요.</p><p class="tip">${TAILSCALE}</p>${f.dirty ? `<p class="dirty">단계가 바뀌었어요. 다시 이어 붙여야 올릴 수 있어요.</p>` : ""}${err ? `<p class="bad" role="alert">${esc(err)}</p>` : ""}</div></section>` +
+    `<section class="final"><div class="play">${video(f.preview, poster)}</div><div><h2 class="h">${mmss(Math.round(f.seconds))} 영상이 나왔어요</h2><p>이어지는 곳과 음악 크기를 봐 주세요. 고칠 곳이 있으면 단계로 돌아가 고치면 돼요.</p>${f.dirty ? `<p class="dirty">단계가 바뀌었어요. 다시 이어 붙여야 올릴 수 있어요.</p>` : ""}${err ? `<p class="bad" role="alert">${esc(err)}</p>` : ""}</div></section>` +
     `<section class="yt"><h2 class="h">유튜브에 올릴 내용</h2><label>제목<input id="ytT" maxlength="100" value="${esc(J.topic)}"></label><label>공개 범위<select id="ytV"><option value="unlisted">일부 공개</option><option value="public">전체 공개</option></select></label></section>${on(u) ? `<p class="tip">유튜브에 올리는 중이에요.</p>${prog(u.progress)}` : ""}` +
     `<div class="act"><a class="btn" href="#${J.id}">단계로 돌아가기</a><button class="btn" data-do="join"${on(u) || J.stages.some(s => s.st !== "ok") ? " disabled" : ""}>다시 잇기</button><button class="btn main" data-do="upload"${on(u) || f.dirty ? " disabled" : ""}>${on(u) ? "올리는 중" : "유튜브에 올리기"}</button></div>`);
 }
@@ -411,6 +411,7 @@ const DO = {
   join: async (s, b) => { if (await (b.closest("#bar") ? produce : ask)({task: "final"}) && !J.tasks.final?.later) location.hash = J.id + "/final"; },
   upload: () => ask({task: "upload", title: $("#ytT").value, visibility: $("#ytV").value})
 };
+document.addEventListener("error", e => { if (e.target.tagName === "VIDEO") e.target.outerHTML = `<p class="lost">영상을 불러오지 못했어요. 올린 지 30일이 지났으면 지워진 거예요. 다시 만들 수 있어요.</p>`; }, true);
 document.addEventListener("click", async e => {
   const b = e.target.closest("button[data-do],button[data-to]");
   if (!b) return;
