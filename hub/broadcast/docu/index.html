@@ -103,14 +103,14 @@
   .steps .was{color:var(--ink)}.steps .was::before,.steps li.on:last-child::before{content:"✓";margin-right:5px}.steps .on{background:var(--yellow);border-color:var(--yellow);color:var(--navy)}
   .pick{display:flex;align-items:center;gap:10px;margin:0 auto 0 0;padding:0;border:0;font-size:15px}.pick>b{font-size:14px;color:var(--muted)}
   .pick label{display:flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid var(--line);font-weight:700;cursor:pointer;white-space:nowrap}.pick label+label{margin-left:-12px}
-  .pick label:has(:checked){background:var(--yellow);border-color:var(--yellow);color:var(--navy)}.pick label:has(:focus-visible){outline:3px solid var(--accent)}.pick input{position:absolute;opacity:0;pointer-events:none}
+  .pick label:has(:checked){background:var(--yellow);border-color:var(--yellow);color:var(--navy)}.pick label:has(:focus-visible){outline:3px solid var(--accent)}.pick input[type=radio]{position:absolute;opacity:0;pointer-events:none}main .pick [name=date]{width:auto;min-height:44px;font-size:15px}
   #big .h small{font-size:14px;color:var(--muted)}#big .view{width:min(100%,calc((92vh - 210px)*16/9));margin:12px auto}#big video{width:100%;aspect-ratio:16/9;background:#000}#big .btn{min-height:44px;padding:6px 16px;font-size:15px}
   @media (max-width:900px){.two,.final{grid-template-columns:1fr}.desk{overflow-x:auto;max-width:100%}.desk a{white-space:nowrap;min-height:44px;display:flex;align-items:center}}
   @media (max-width:760px){.step{padding:12px}.top{grid-template-columns:24px 1fr 70px;gap:8px 10px}.top .gl{grid-column:2/-1;grid-row:2}.top .an{grid-column:2;grid-row:3}.top .mv{grid-column:2/-1;grid-row:3;justify-self:end}
     .fr{margin-left:0;grid-template-columns:104px 1fr;gap:10px}.fold{grid-template-columns:1fr auto;gap:8px}.fold .chip{justify-self:start}.fold .say{grid-column:1/-1;grid-row:2}
     .io{grid-template-columns:1fr;padding-left:0;gap:18px}.out{position:static;order:-1}main .flow label{grid-template-columns:1fr;gap:0}}
   @media (max-width:600px){h1{font-size:24px}.new{padding:18px 14px}.desk a{padding:6px 9px;font-size:15px}.jobs a{grid-template-columns:1fr auto}.jobs span{grid-column:1/-1;grid-row:2}.yt{grid-template-columns:1fr;gap:12px}
-    .tape button{padding-left:3px}.tape b{font-size:0}.tape b::before{content:attr(data-n);font-size:15px}.tape small{font-size:10px}.judge .btn{flex:1}.act .btn{flex:1 1 auto}.wbg .bgs{grid-template-columns:repeat(3,1fr)}.steps{width:100%}.pick{width:100%}.pick label{flex:1;justify-content:center;padding:0 4px}}
+    .tape button{padding-left:3px}.tape b{font-size:0}.tape b::before{content:attr(data-n);font-size:15px}.tape small{font-size:10px}.judge .btn{flex:1}.act .btn{flex:1 1 auto}.wbg .bgs{grid-template-columns:repeat(3,1fr)}.steps{width:100%}.pick{width:100%;flex-wrap:wrap}main .pick [name=date]{width:100%}.pick label{flex:1;justify-content:center;padding:0 4px}}
 </style>
 </head>
 <body>
@@ -137,7 +137,7 @@ const when = t => new Date(t).toLocaleString("ko-KR", {month: "long", day: "nume
 const NAME = {none: "시작 전", mscript: "대본 쓰는 중", mboard: "시안 만드는 중", board: "시안 봐 주세요", mclip: "영상 만드는 중", clip: "영상 봐 주세요", ok: "통과"};
 const TAILSCALE = "영상이 안 나오면 이 기기에 Tailscale이 켜져 있는지 봐 주세요.";
 const ANCHOR = `<svg viewBox="0 0 320 180" aria-hidden="true"><g transform="translate(262 96)"><path d="M-40 84 q0 -42 40 -42 q40 0 40 42Z" fill="#efe6d2"/><rect x="-8" y="26" width="16" height="20" fill="#e6b594"/><ellipse cx="0" cy="12" rx="19" ry="23" fill="#f1c9ab"/><path d="M-22 16 q-4 -34 22 -34 q26 0 22 34 q-6 -20 -22 -20 q-16 0 -22 20Z" fill="#3a2418"/></g></svg>`;
-let J = null, BG = [], open = new Set(), wopen = true, bopen = false, big = null, pcAt = null, morning = false;
+let J = null, BG = [], open = new Set(), wopen = true, bopen = false, big = null, pcAt = null, mode = "now", date = "";
 
 // ---------- 서버 ----------
 function toast(t) {
@@ -195,7 +195,12 @@ async function act(method, path, body) {
   try { take(await api(method, "/jobs/" + J.id + path, body), n); return true; }
   catch (e) { toast(e.message); tick(0); return false; }
 }
-const patch = b => act("PATCH", "", b), ask = b => act("POST", "/tasks", b), produce = b => ask({...b, when: morning ? "morning" : "now"});
+const patch = b => act("PATCH", "", b), ask = b => act("POST", "/tasks", b), produce = b => {
+  const at = mode === "date" ? new Date(date + ":00+09:00") : null; // 입력 칸은 늘 한국 시간
+  if (at && !(at > Date.now())) { toast("앞으로 올 날짜와 시간을 넣어 주세요."); return false; }
+  return ask({...b, when: at ? at.toISOString() : mode});
+};
+const kst = t => new Date(t + 324e5).toISOString().slice(0, 16);
 
 // 만드는 중이면 자주(대본은 1초), 아니면 가끔 다시 읽는다
 let timer = 0;
@@ -214,8 +219,9 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && J)
 // ---------- 그리기 ----------
 const len = s => Math.ceil(s.replace(/[^0-9A-Za-z가-힣]/g, "").length / 6) + 1; // 1초에 6자, 쉼 1초
 const making = s => s.st[0] === "m";
-const AFTER = "아침 방송 뒤 시작", name = s => s.later ? AFTER : s.wait ? {mscript: "대본", mboard: "시안", mclip: "영상"}[s.st] + " 요청 중" : NAME[s.st];
-const dawn = t => new Date(t).toLocaleDateString("ko-KR", {month: "long", day: "numeric", timeZone: "Asia/Seoul"}) + " 아침 방송이 끝나면";
+const dawned = t => new Date(t).getTime() % 864e5 === 726e5; // 05:10(KST) = 아침 방송 뒤
+const AFTER = t => dawned(t) ? "아침 방송 뒤 시작" : when(t) + " 시작", name = s => s.later ? AFTER(s.later) : s.wait ? {mscript: "대본", mboard: "시안", mclip: "영상"}[s.st] + " 요청 중" : NAME[s.st];
+const dawn = t => !dawned(t) ? when(t) + "에" : new Date(t).toLocaleDateString("ko-KR", {month: "long", day: "numeric", timeZone: "Asia/Seoul"}) + " 아침 방송이 끝나면";
 const away = () => !pcAt || Date.now() - Date.parse(pcAt) > 12e4;
 const said = s => s.st === "mscript" ? s.live ?? "" : s.say;
 // 대강 보기: 시안 전에 고른 배경, 앵커 자리, 첫 참고 그림, 대본 첫 문장을 화면이 바로 맞춘다
@@ -282,13 +288,14 @@ const needBoard = s => s.st === "none" || s.st === "board" && s.dirty;
 function barHtml() {
   const S = J.stages, f = J.tasks.final?.state !== "fail" && J.tasks.final, all = S.every(s => s.st === "ok");
   const wait = [...S, f].filter(x => x?.later), busy = S.some(s => making(s) && !s.later) || f && !f.later, cnt = k => S.filter(s => s.later && s.st === k).length;
+  const first = wait.map(x => x.later).sort()[0];
   const nb = S.filter(needBoard).length, nc = S.filter(s => s.st === "board" || s.st === "clip" && s.dirty).length, writing = S.some(s => s.st === "mscript");
   const n1 = n => n && n < S.length ? ` (${n}개)` : "";
   let hot = true; // 노란색은 다음에 누를 버튼 하나만
   const btn = (t, d, on) => { const m = on && hot; if (m) hot = false; return on || !wait.length ? `<button class="btn${m ? " main big" : ""}" data-do="${d}"${on ? "" : " disabled"}>${t}</button>` : ""; };
   const what = [cnt("mboard") && `시안 ${cnt("mboard")}개를 만들어요`, cnt("mclip") && `영상 ${cnt("mclip")}개를 만들어요`, f?.later && "모두 이어 붙여요"].filter(Boolean).join(", ");
-  return (wait.length ? `<p class="pick">${dawn(wait[0].later)} ${what}.</p><button class="btn" data-do="unlater">예약 취소</button><button class="btn${nb && !writing || nc ? "" : " main big"}" data-do="now">지금 만들기</button>` :
-    `<fieldset class="pick" aria-label="제작 시간"><b>제작 시간</b><label><input type="radio" name="when" value=""${morning ? "" : " checked"}>지금</label><label><input type="radio" name="when" value="1"${morning ? " checked" : ""}>아침 방송 뒤</label></fieldset>`) +
+  return (wait.length ? `<p class="pick">${dawn(first)}${wait.some(x => x.later !== first) ? "부터" : ""} ${what}.</p><button class="btn" data-do="unlater">예약 취소</button><button class="btn${nb && !writing || nc ? "" : " main big"}" data-do="now">지금 만들기</button>` :
+    `<fieldset class="pick" aria-label="제작 시간"><b>제작 시간</b>${[["now", "지금"], ["morning", "아침 방송 뒤"], ["date", "날짜·시간"]].map(([v, x]) => `<label><input type="radio" name="when" value="${v}"${v === mode ? " checked" : ""}>${x}</label>`).join("")}${mode === "date" ? `<input type="datetime-local" name="date" aria-label="시작할 날짜와 시간" value="${date}" min="${kst(Date.now()).slice(0, 10)}T00:00" max="${kst(Date.now() + 2592e6).slice(0, 10)}T23:59">` : ""}</fieldset>`) +
     (busy ? `<button class="btn" data-do="stop">그만 만들기</button>` : "") + btn("전체 시안 만들기" + n1(nb), "allboard", nb && !writing) + btn("전체 영상 만들기" + n1(nc), "allclip", nc) +
     (nb || nc || S.some(making) ? "" : J.final && !J.final.dirty && !f ? btn("완성본 보기", "tofinal", 1) : btn("모두 이어 붙이기", "join", all && !f));
 }
@@ -337,7 +344,7 @@ function drawFinal() {
   const f = J.final, t = J.tasks.final, u = J.tasks.upload, on = x => x && x.state !== "fail", poster = J.stages[0].board;
   const err = [t, u].find(x => x?.state === "fail")?.error;
   put($("#fin"), J.youtube ? `<section><h2 class="h">유튜브에 올렸어요</h2><p>${when(J.updated)}</p><p><a class="btn main" href="${esc(J.youtube)}" target="_blank" rel="noopener noreferrer">유튜브에서 보기</a></p></section>` :
-    on(t) || !f ? `<section><h2 class="h">${t?.later ? AFTER : t?.wait ? "이어 붙이기를 요청했어요" : on(t) ? "이어 붙이는 중이에요" : "완성본이 아직 없어요"}</h2><p class="tip">${t?.later ? dawn(t.later) + " 모두 이어 붙여요." : on(t) ? waitTip(t) : "단계로 돌아가 모두 통과시킨 뒤 이어 붙여 주세요."}</p>${prog(t?.progress)}${err ? `<p class="bad" role="alert">${esc(err)}</p>` : ""}</section><div class="act"><a class="btn" href="#${J.id}">단계로 돌아가기</a>${t?.later ? `<button class="btn" data-do="unlater">예약 취소</button><button class="btn main" data-do="now">지금 만들기</button>` : on(t) ? `<button class="btn" data-do="stop">그만 만들기</button>` : ""}</div>` :
+    on(t) || !f ? `<section><h2 class="h">${t?.later ? AFTER(t.later) : t?.wait ? "이어 붙이기를 요청했어요" : on(t) ? "이어 붙이는 중이에요" : "완성본이 아직 없어요"}</h2><p class="tip">${t?.later ? dawn(t.later) + " 모두 이어 붙여요." : on(t) ? waitTip(t) : "단계로 돌아가 모두 통과시킨 뒤 이어 붙여 주세요."}</p>${prog(t?.progress)}${err ? `<p class="bad" role="alert">${esc(err)}</p>` : ""}</section><div class="act"><a class="btn" href="#${J.id}">단계로 돌아가기</a>${t?.later ? `<button class="btn" data-do="unlater">예약 취소</button><button class="btn main" data-do="now">지금 만들기</button>` : on(t) ? `<button class="btn" data-do="stop">그만 만들기</button>` : ""}</div>` :
     `<section class="final"><div class="play">${video(f.preview, poster)}</div><div><h2 class="h">${mmss(Math.round(f.seconds))} 영상이 나왔어요</h2><p>이어지는 곳과 음악 크기를 봐 주세요. 고칠 곳이 있으면 단계로 돌아가 고치면 돼요.</p><p class="tip">${TAILSCALE}</p>${f.dirty ? `<p class="dirty">단계가 바뀌었어요. 다시 이어 붙여야 올릴 수 있어요.</p>` : ""}${err ? `<p class="bad" role="alert">${esc(err)}</p>` : ""}</div></section>` +
     `<section class="yt"><h2 class="h">유튜브에 올릴 내용</h2><label>제목<input id="ytT" maxlength="100" value="${esc(J.topic)}"></label><label>공개 범위<select id="ytV"><option value="unlisted">일부 공개</option><option value="public">전체 공개</option></select></label></section>${on(u) ? `<p class="tip">유튜브에 올리는 중이에요.</p>${prog(u.progress)}` : ""}` +
     `<div class="act"><a class="btn" href="#${J.id}">단계로 돌아가기</a><button class="btn" data-do="join"${on(u) || J.stages.some(s => s.st !== "ok") ? " disabled" : ""}>다시 잇기</button><button class="btn main" data-do="upload"${on(u) || f.dirty ? " disabled" : ""}>${on(u) ? "올리는 중" : "유튜브에 올리기"}</button></div>`);
@@ -415,7 +422,8 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("input", e => {
   if (e.target.name === "wbg") { J.bg = e.target.value; draw(); return patch({bg: J.bg}); }
-  if (e.target.name === "when") { morning = !!e.target.value; return draw(); }
+  if (e.target.name === "when") { mode = e.target.value; date ||= kst(Date.now() + 36e5).slice(0, 14) + "00"; return draw(); }
+  if (e.target.name === "date") { date = e.target.value; return; }
   if (J && "note" in e.target.dataset) { J.note = e.target.value; draft.note = {note: J.note}; return later(); }
   const t = e.target, w = t.dataset.w, k = w ? "say" : t.dataset.k;
   if (!k || !J) return;
