@@ -417,3 +417,28 @@ test('전체 배경이 없던 때의 방송과 기본 틀은 기본 배경 단�
   const n = await get(await make());
   assert.deepEqual([n.bg, n.stages.map((s) => s.bg)], ['bg05', ['']]);
 });
+
+test('전체 시안·전체 영상: 없거나 고친 단계만 만들고, 대본은 빈 단계만 쓴다', async () => {
+  const id = await make();
+  for (const s of ['p4', 'p5', 'p6', 'p7']) await patch(id, {remove: s});
+  await written(id);
+  for (const s of ['p1', 'p2', 'p3']) await board(id, s);
+  await clip(id, 'p3');
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'board'})).status, 400);
+  await patch(id, {stage: 'p1', set: {direction: '크게'}});
+  let j = await ask(id, {task: 'board'});
+  assert.deepEqual(j.stages.map((s) => s.st), ['mboard', 'board', 'clip']);
+  await ok('POST', `/jobs/${id}/stop`, {});
+  await patch(id, {stage: 'p3', set: {direction: '작게'}});
+  j = await ask(id, {task: 'clip'});
+  assert.deepEqual(j.stages.map((s) => s.st), ['mclip', 'mclip', 'mclip']);
+  await ok('POST', `/jobs/${id}/stop`, {});
+  await patch(id, {stage: 'p2', set: {say: ''}});
+  await ask(id, {task: 'script', board: true});
+  const t = await next();
+  assert.deepEqual(t.write, ['p2']); // AI가 써 둔 다른 단계는 그대로
+  await report(t, {result: {say: {p2: '새 글'}, sources: []}});
+  j = await get(id);
+  assert.deepEqual(j.stages.map((s) => s.st), ['mboard', 'mboard', 'clip']);
+  assert.equal(by(j, 'p1').say, 'p1 대본');
+});

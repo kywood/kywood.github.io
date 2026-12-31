@@ -274,19 +274,23 @@ function wholeHtml() {
 }
 const oneshot = () => J.tasks.script && J.tasks.script.state !== "fail" && J.tasks.script.board != null;
 const nextTip = () => { if (!oneshot()) return "";
-  const t = J.tasks.script.board, n = J.stages.filter(s => !s.clip && (!s.board || s.st === "mscript")).length;
+  const t = J.tasks.script.board, n = J.stages.filter(s => needBoard(s) || s.st === "mscript" && !s.clip).length;
   return t > Date.now() ? ` 시안 ${n}개는 ${dawn(t)} 만들어요.` : ` 다 쓰면 시안 ${n}개를 이어서 만들어요.`; };
 const stepsHtml = n => `<ol class="steps">${["요청 중", "쓰는 중", "완료"].map((x, i) => `<li${i < n ? ` class="was"` : i === n ? ` class="on" aria-current="step"` : ""}>${x}</li>`).join("")}</ol>`;
 const noteHtml = () => `<label>전체 지침<textarea rows="3" maxlength="1000" data-note placeholder="예: 처음 듣는 사람도 알게 쉬운 말로 써 줘. 이야기 하나로 처음부터 끝까지 이어 줘">${esc(J.note)}</textarea></label><p class="tip">전체를 어떻게 쓸지 적어 주세요. 안 적어도 돼요. 한 단계만 다시 쓸 때도 이 지침을 따라요.</p>`;
+const needBoard = s => s.st === "none" || s.st === "board" && s.dirty;
 function barHtml() {
   const S = J.stages, f = J.tasks.final?.state !== "fail" && J.tasks.final, all = S.every(s => s.st === "ok");
-  const wait = [...S, f].filter(x => x?.later), busy = S.some(s => making(s) && !s.later) || f && !f.later, n = k => S.filter(s => s.later && s.st === k).length;
-  const [t, d, on] = S.some(s => s.st === "mscript") ? [(S.some(s => s.st === "mscript" && !s.wait) ? "대본 쓰는 중" : "대본 요청 중") + (oneshot() ? ", 다음은 시안" : ""), "", 0] : S.some(s => !s.say.trim()) ? ["대본부터 시안까지 한 번에", "oneshot", 1] : S.some(s => s.st === "none") ? ["시안 모두 만들기", "allboard", 1] :
-    S.some(s => s.st === "board") ? ["남은 시안으로 영상 모두 만들기", "allclip", 1] : J.final && !J.final.dirty && !f ? ["완성본 보기", "tofinal", 1] : ["모두 이어 붙이기", "join", all && !f];
-  const what = [n("mboard") && `시안 ${n("mboard")}개를 만들어요`, n("mclip") && `영상 ${n("mclip")}개를 만들어요`, f?.later && "모두 이어 붙여요"].filter(Boolean).join(", ");
-  return (wait.length ? `<p class="pick">${dawn(wait[0].later)} ${what}.</p><button class="btn" data-do="unlater">예약 취소</button><button class="btn${on ? "" : " main big"}" data-do="now">지금 만들기</button>` :
+  const wait = [...S, f].filter(x => x?.later), busy = S.some(s => making(s) && !s.later) || f && !f.later, cnt = k => S.filter(s => s.later && s.st === k).length;
+  const nb = S.filter(needBoard).length, nc = S.filter(s => s.st === "board" || s.st === "clip" && s.dirty).length, writing = S.some(s => s.st === "mscript");
+  const n1 = n => n && n < S.length ? ` (${n}개)` : "";
+  let hot = true; // 노란색은 다음에 누를 버튼 하나만
+  const btn = (t, d, on) => { const m = on && hot; if (m) hot = false; return on || !wait.length ? `<button class="btn${m ? " main big" : ""}" data-do="${d}"${on ? "" : " disabled"}>${t}</button>` : ""; };
+  const what = [cnt("mboard") && `시안 ${cnt("mboard")}개를 만들어요`, cnt("mclip") && `영상 ${cnt("mclip")}개를 만들어요`, f?.later && "모두 이어 붙여요"].filter(Boolean).join(", ");
+  return (wait.length ? `<p class="pick">${dawn(wait[0].later)} ${what}.</p><button class="btn" data-do="unlater">예약 취소</button><button class="btn${nb && !writing || nc ? "" : " main big"}" data-do="now">지금 만들기</button>` :
     `<fieldset class="pick" aria-label="제작 시간"><b>제작 시간</b><label><input type="radio" name="when" value=""${morning ? "" : " checked"}>지금</label><label><input type="radio" name="when" value="1"${morning ? " checked" : ""}>아침 방송 뒤</label></fieldset>`) +
-    (busy ? `<button class="btn" data-do="stop">그만 만들기</button>` : "") + (on || !wait.length ? `<button class="btn main big" data-do="${d}"${on ? "" : " disabled"}>${t}</button>` : "");
+    (busy ? `<button class="btn" data-do="stop">그만 만들기</button>` : "") + btn("전체 시안 만들기" + n1(nb), "allboard", nb && !writing) + btn("전체 영상 만들기" + n1(nc), "allclip", nc) +
+    (nb || nc || S.some(making) ? "" : J.final && !J.final.dirty && !f ? btn("완성본 보기", "tofinal", 1) : btn("모두 이어 붙이기", "join", all && !f));
 }
 const headHtml = sub => `<a class="btn" href="#">목록으로</a><h1>${esc(J.topic)}</h1><p class="muted">${sub}</p>`;
 
@@ -389,13 +393,12 @@ const DO = {
   fit: s => { keep(s, "sec", Math.min(120, len(s.say))); draw(); },
   undo: s => patch({stage: s.id, undo: true}), wundo: () => patch({undo: true}), wfold: () => { wopen = !wopen; draw(); }, bfold: () => { bopen = !bopen; draw(); },
   write: s => ask({task: "script", stage: s.id}), wwrite: () => { wopen = true; return ask({task: "script"}); },
-  board: s => produce({task: "board", stage: s.id}), clip: s => produce({task: "clip", stage: s.id}), allboard: () => produce({task: "board"}), allclip: () => produce({task: "clip"}),
+  board: s => produce({task: "board", stage: s.id}), clip: s => produce({task: "clip", stage: s.id}), allboard: () => { if (J.stages.every(s => s.say.trim())) return produce({task: "board"}); wopen = true; return produce({task: "script", board: true}); }, allclip: () => produce({task: "clip"}),
   now: () => act("POST", "/now", {}), unlater: () => act("POST", "/stop", {later: true}),
   ok: async s => { if (await patch({stage: s.id, ok: true})) { const n = J.stages.find(x => x.st === "clip"); if (n) { open.delete(s.id); open.add(n.id); draw(); } } },
   unpic: (s, b) => patch({stage: s.id, unpic: b.dataset.n}),
   add: async () => { if (await patch({add: true})) { const s = J.stages.at(-2) || J.stages[0]; open.add(s.id); draw(); $(`[data-id="${s.id}"] .nm input`).focus(); } },
   base: async () => { if (!await flush()) return; await api("POST", "/base", {job: J.id}); toast("기본 틀로 저장했어요. 다음 방송부터 이 틀로 시작해요."); },
-  oneshot: () => { wopen = true; return produce({task: "script", board: true}); },
   wstop: () => act("POST", "/stop", {task: "script"}),
   stop: () => act("POST", "/stop", {}), tofinal: () => { location.hash = J.id + "/final"; },
   join: async (s, b) => { if (await (b.closest("#bar") ? produce : ask)({task: "final"}) && !J.tasks.final?.later) location.hash = J.id + "/final"; },
