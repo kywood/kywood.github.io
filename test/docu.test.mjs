@@ -442,3 +442,20 @@ test('전체 시안·전체 영상: 없거나 고친 단계만 만들고, 대본
   assert.deepEqual(j.stages.map((s) => s.st), ['mboard', 'mboard', 'clip']);
   assert.equal(by(j, 'p1').say, 'p1 대본');
 });
+
+test('날짜와 시간을 정하면 그때 나간다. 지난 시간과 30일 넘는 때는 안 받는다', async () => {
+  const id = await make();
+  await patch(id, {stage: 'p1', set: {say: '글'}});
+  mock.timers.enable({apis: ['Date'], now: Date.parse('2026-12-31T14:00:00Z')});
+  try {
+    const at = (when, o = {task: 'board', stage: 'p1'}) => call('POST', `/jobs/${id}/tasks`, {...o, when});
+    for (const bad of ['2026-12-31T13:59:00Z', '2027-02-01T00:00:00Z', '아무때나', 5]) assert.equal((await at(bad)).status, 400);
+    assert.equal((await at('2027-01-02T14:00:00+09:00', {task: 'script'})).status, 400);
+    assert.equal(by((await at('2027-01-02T14:00:00+09:00')).body, 'p1').later, '2027-01-02T05:00:00.000Z');
+    assert.equal((await ok('GET', '/jobs')).jobs[0].text, '정한 시간에 만들어요');
+    mock.timers.setTime(Date.parse('2027-01-02T04:59:00Z'));
+    assert.equal((await next()).job, null);
+    mock.timers.setTime(Date.parse('2027-01-02T05:00:01Z'));
+    assert.equal((await next()).task, 'board');
+  } finally { mock.timers.reset(); }
+});
