@@ -72,7 +72,7 @@ test('새 방송은 일곱 단계 기본 틀로 시작하고 목록에 나온다
   const id = await make(), j = await get(id);
   assert.deepEqual(j.stages.map((s) => s.name), ['문제', '이유', '해결책', '개념', '사용법', '장단점', '인사']);
   assert.equal(j.stages.reduce((a, s) => a + s.sec, 0), 99);
-  assert.deepEqual([by(j, 'p1').st, by(j, 'p1').bg, by(j, 'p2').anchor], ['none', 'bg05', true]);
+  assert.deepEqual([by(j, 'p1').st, by(j, 'p1').bg, j.bg, by(j, 'p2').anchor], ['none', '', 'bg05', true]);
   const l = await ok('GET', '/jobs');
   assert.deepEqual([l.jobs[0].id, l.jobs[0].turn], [id, 'me']);
   assert.equal((await call('POST', '/jobs', {topic: ' '})).status, 400);
@@ -384,4 +384,36 @@ test('한 번에 만들기에서 아침을 고르면 대본은 바로, 시안은
     await go();
     assert.equal((await next()).task, 'board');
   } finally { mock.timers.reset(); }
+});
+
+test('전체 배경: 단계에서 안 골랐으면 전체 배경으로 나가고, 고른 단계는 그대로다', async () => {
+  const id = await make();
+  await written(id);
+  await board(id, 'p1');
+  await patch(id, {stage: 'p2', set: {bg: 'bg04'}});
+  await board(id, 'p2');
+  let j = await patch(id, {bg: 'bg01'});
+  assert.deepEqual([j.bg, by(j, 'p1').bg, by(j, 'p2').bg], ['bg01', '', 'bg04']);
+  assert.deepEqual([by(j, 'p1').dirty, by(j, 'p2').dirty], [true, false]);
+  await ask(id, {task: 'board', stage: 'p3'});
+  assert.deepEqual((await next()).recipe.stages.slice(0, 3).map((s) => s.bg), ['bg01', 'bg04', 'bg01']);
+  j = await patch(id, {stage: 'p2', set: {bg: ''}});
+  assert.equal(by(j, 'p2').bg, '');
+  assert.equal((await call('PATCH', '/jobs/' + id, {bg: ''})).status, 400);
+  await ok('POST', '/base', {job: id});
+  assert.equal((await get(await make())).bg, 'bg01');
+});
+
+test('전체 배경이 없던 때의 방송과 기본 틀은 기본 배경 단계를 "안 고름"으로 읽는다', async () => {
+  const id = await make();
+  await written(id);
+  await board(id, 'p1');
+  const row = env.DB._sql.prepare('SELECT doc FROM docu_job WHERE id = ?').get(id), doc = JSON.parse(row.doc);
+  delete doc.bg; doc.stages.forEach((s, i) => { s.bg = i === 1 ? 'bg04' : 'bg05'; });
+  env.DB._sql.prepare('UPDATE docu_job SET doc = ? WHERE id = ?').run(JSON.stringify(doc), id);
+  const j = await get(id);
+  assert.deepEqual([j.bg, by(j, 'p1').bg, by(j, 'p2').bg, by(j, 'p1').dirty], ['bg05', '', 'bg04', false]);
+  env.DB._sql.prepare("INSERT INTO docu_conf (key, val) VALUES ('base', ?)").run(JSON.stringify([{name: '문제', sec: 10, goal: '', anchor: false, bg: 'bg05'}]));
+  const n = await get(await make());
+  assert.deepEqual([n.bg, n.stages.map((s) => s.bg)], ['bg05', ['']]);
 });
