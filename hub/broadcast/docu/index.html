@@ -98,6 +98,8 @@
   .act{position:sticky;bottom:0;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;background:var(--bg);border-top:3px solid var(--line);padding:12px 84px calc(12px + env(safe-area-inset-bottom)) 0}
   .toast{z-index:60}
   #big{width:min(960px,94vw);max-width:none;border:0;border-top:4px solid var(--yellow);background:var(--panel);color:inherit;padding:18px}#big::backdrop{background:#000b}
+  .steps{display:flex;list-style:none;margin:0;padding:0;font-size:14px;font-weight:700}.steps li{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:2px solid var(--line);color:var(--muted);white-space:nowrap}.steps li+li{margin-left:-2px}
+  .steps .was{color:var(--ink)}.steps .was::before,.steps li.on:last-child::before{content:"✓";margin-right:5px}.steps .on{background:var(--yellow);border-color:var(--yellow);color:var(--navy)}
   .pick{display:flex;align-items:center;gap:10px;margin:0 auto 0 0;padding:0;border:0;font-size:15px}.pick>b{font-size:14px;color:var(--muted)}
   .pick label{display:flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid var(--line);font-weight:700;cursor:pointer;white-space:nowrap}.pick label+label{margin-left:-12px}
   .pick label:has(:checked){background:var(--yellow);border-color:var(--yellow);color:var(--navy)}.pick label:has(:focus-visible){outline:3px solid var(--accent)}.pick input{position:absolute;opacity:0;pointer-events:none}
@@ -107,7 +109,7 @@
     .fr{margin-left:0;grid-template-columns:104px 1fr;gap:10px}.fold{grid-template-columns:1fr auto;gap:8px}.fold .chip{justify-self:start}.fold .say{grid-column:1/-1;grid-row:2}
     .io{grid-template-columns:1fr;padding-left:0;gap:18px}.out{position:static;order:-1}main .flow label{grid-template-columns:1fr;gap:0}}
   @media (max-width:600px){h1{font-size:24px}.new{padding:18px 14px}.desk a{padding:6px 9px;font-size:15px}.jobs a{grid-template-columns:1fr auto}.jobs span{grid-column:1/-1;grid-row:2}.yt{grid-template-columns:1fr;gap:12px}
-    .tape button{padding-left:3px}.tape b{font-size:0}.tape b::before{content:attr(data-n);font-size:15px}.tape small{font-size:10px}.judge .btn{flex:1}.act .btn{flex:1 1 auto}.pick{width:100%}.pick label{flex:1;justify-content:center;padding:0 4px}}
+    .tape button{padding-left:3px}.tape b{font-size:0}.tape b::before{content:attr(data-n);font-size:15px}.tape small{font-size:10px}.judge .btn{flex:1}.act .btn{flex:1 1 auto}.steps{width:100%}.pick{width:100%}.pick label{flex:1;justify-content:center;padding:0 4px}}
 </style>
 </head>
 <body>
@@ -211,7 +213,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && J)
 // ---------- 그리기 ----------
 const len = s => Math.ceil(s.replace(/[^0-9A-Za-z가-힣]/g, "").length / 6) + 1; // 1초에 6자, 쉼 1초
 const making = s => s.st[0] === "m";
-const AFTER = "아침 방송 뒤 시작", name = s => s.later ? AFTER : NAME[s.st];
+const AFTER = "아침 방송 뒤 시작", name = s => s.later ? AFTER : s.wait ? {mscript: "대본", mboard: "시안", mclip: "영상"}[s.st] + " 요청 중" : NAME[s.st];
 const dawn = t => new Date(t).toLocaleDateString("ko-KR", {month: "long", day: "numeric", timeZone: "Asia/Seoul"}) + " 아침 방송이 끝나면";
 const away = () => !pcAt || Date.now() - Date.parse(pcAt) > 12e4;
 const said = s => s.st === "mscript" ? s.live ?? "" : s.say;
@@ -222,12 +224,12 @@ const view = s => s.board ? `<img class="pic" alt="${esc(s.name)} 시안" src="$
 const video = (url, poster) => `<video controls preload="none" playsinline${poster ? ` poster="${esc(poster)}"` : ""} src="${esc(url)}"></video>`;
 const kind = s => s.clip ? "영상" : s.board ? "시안" : "대강 보기";
 const prog = p => p ? `<ul class="prog">${p.map(x => `<li class="${x.state}">${esc(x.label)}</li>`).join("")}</ul>` : "";
-const waitTip = () => away() ? "집 PC가 아직 연결되지 않았어요. 켜지면 바로 시작해요." : "집 PC가 만들고 있어요. 다 되면 이 자리에 나와요.";
+const waitTip = x => x.wait && away() ? "집 PC가 연결되어 있지 않아요. 연결되면 바로 시작해요." : x.wait ? "집 PC에 요청했어요. 차례가 되면 시작해요." : "집 PC가 만들고 있어요. 다 되면 이 자리에 나와요.";
 const why = s => s.error ? `<p class="bad" role="alert">${esc(s.error)}</p>` : "";
 
 // 단계 오른쪽: 지금까지 나온 결과. 시안 그림이 나왔던 자리에 영상이 나온다
 function outHtml(s) {
-  if (making(s)) return `<h3>${name(s)}</h3><div class="play off">${view(s)}<span class="cover">${name(s)}</span></div><p class="tip">${s.later ? `${dawn(s.later)} ${s.st === "mclip" ? "영상을" : "시안을"} 만들어요. 그 전에 고친 내용도 들어가요.` : waitTip()}</p>${prog(s.progress)}`;
+  if (making(s)) return `<h3>${name(s)}</h3><div class="play off">${view(s)}<span class="cover">${name(s)}</span></div><p class="tip">${s.later ? `${dawn(s.later)} ${s.st === "mclip" ? "영상을" : "시안을"} 만들어요. 그 전에 고친 내용도 들어가요.` : waitTip(s)}</p>${prog(s.progress)}`;
   if (s.st === "none") return `<h3>대강 보기</h3>${rough(s)}<p class="tip">${s.say.trim() ? "배경과 앵커 자리만 맞춘 그림이에요. 시안을 만들면 영상 지침대로 그려요." : "대본이 있어야 시안을 만들 수 있어요."}</p>${why(s)}<div class="judge"><button class="btn main" data-do="board"${s.say.trim() ? "" : " disabled"}>시안 만들기</button></div>`;
   const again = s.dirty ? `<p class="dirty">왼쪽에서 고친 내용은 다시 만들어야 들어가요.</p>` : "";
   if (s.st === "board") return `<h3>시안</h3><div class="play">${view(s)}</div>${again}${why(s)}<div class="judge"><button class="btn" data-do="board">시안 다시 만들기</button><button class="btn main" data-do="clip">이대로 영상 만들기</button></div>`;
@@ -242,7 +244,7 @@ const topHtml = (s, i) => `<span class="n">${i + 1}</span><label class="nm">이�
 const rowHtml = s => `<button class="thumb" data-do="big" aria-label="${esc(s.name)} ${kind(s)} 크게 보기">${view(s)}<small>${kind(s)}</small></button>` +
   `<button class="fold" data-do="fold" aria-expanded="${open.has(s.id)}"><span class="chip">${name(s)}</span><span class="say">${esc(said(s)) || "대본이 아직 없어요"}</span><b>${open.has(s.id) ? "접기" : "펼치기"}</b></button>`;
 const sayHtml = s => { const w = s.st === "mscript";
-  return `<div class="sayh"><label for="say-${s.id}">대본 (읽을 말)</label>${s.old && !w ? `<button class="btn" data-do="undo">쓰기 전으로</button>` : ""}<button class="btn ai" data-do="write"${making(s) && !s.later ? " disabled" : ""}>${w ? "쓰는 중" : s.say.trim() ? "AI로 다시 쓰기" : "AI로 대본 쓰기"}</button></div>` +
+  return `<div class="sayh"><label for="say-${s.id}">대본 (읽을 말)</label>${s.old && !w ? `<button class="btn" data-do="undo">쓰기 전으로</button>` : ""}<button class="btn ai" data-do="write"${making(s) && !s.later ? " disabled" : ""}>${w ? s.wait ? "요청 중" : "쓰는 중" : s.say.trim() ? "AI로 다시 쓰기" : "AI로 대본 쓰기"}</button></div>` +
     `<textarea id="say-${s.id}" rows="4" maxlength="1500" data-k="say"${w ? " disabled" : ""} placeholder="${w ? "곧 쓰기 시작해요" : "직접 쓰거나 AI로 대본 쓰기를 누르세요"}">${esc(said(s))}</textarea>`; };
 const guideHtml = s => `<label>영상 지침<textarea rows="3" maxlength="1000" data-k="direction" placeholder="예: 왼쪽에 시킨 말, 오른쪽에 바뀌는 야구장. 글자는 크게">${esc(s.direction)}</textarea></label><p class="tip">캡처한 그림은 이 칸에 바로 붙여넣으세요 (Ctrl+V). 끌어다 놓아도 돼요. 그림은 세 장까지예요.</p>`;
 const picsHtml = s => s.pics.map((p, k) => `<span><img src="${esc(p.url)}" alt="그림 ${k + 1}"><b>그림 ${k + 1}</b><button class="btn" data-do="unpic" data-n="${esc(p.id)}">빼기</button></span>`).join("") +
@@ -257,18 +259,19 @@ function tapeHtml() {
 }
 // 전체 대본: 단계의 대본을 이어 보여 준다. 따로 저장하지 않으므로 어느 쪽에서 고쳐도 같다
 function wholeHtml() {
-  const S = J.stages, busy = S.some(s => s.st === "mscript"), any = busy || S.some(s => s.say.trim()), sum = S.reduce((a, s) => a + (s.say.trim() ? len(s.say) : 0), 0), err = J.tasks.script?.state === "fail" && J.tasks.script.error;
-  return [`<div class="sayh"><h2 class="h">전체 대본</h2>${any ? `<button class="btn" data-do="wfold" aria-expanded="${wopen}">${wopen ? "접기" : "펼치기"}</button>` : ""}${!busy && S.some(s => s.old) ? `<button class="btn" data-do="wundo">쓰기 전으로</button>` : ""}<button class="btn ${any ? "ai" : "main"}" data-do="wwrite"${busy ? " disabled" : ""}>${busy ? "쓰는 중" : any ? "AI로 전체 다시 쓰기" : "AI로 전체 대본 쓰기"}</button></div>` +
-    `<p class="tip">${busy ? (away() ? waitTip() : "모든 단계를 확인하고 이어지게 쓰고 있어요. 쓰는 대로 여기에 나와요.") : any ? `읽는 데 모두 약 ${mmss(sum)}예요. 여기서 고치면 아래 단계에도 바로 들어가요. 직접 쓰거나 고친 단계는 다시 쓸 때 그대로 둬요.` : "AI가 전체 지침과 아래 단계를 모두 확인한 뒤 전체를 이어서 쓰고 단계마다 채워요."}</p>` +
+  const S = J.stages, W = S.filter(s => s.st === "mscript"), busy = W.length > 0, wait = busy && W.every(s => s.wait), any = busy || S.some(s => s.say.trim()), sum = S.reduce((a, s) => a + (s.say.trim() ? len(s.say) : 0), 0), err = J.tasks.script?.state === "fail" && J.tasks.script.error;
+  return [`<div class="sayh"><h2 class="h">전체 대본</h2>${busy || !err && S.every(s => s.say.trim()) ? stepsHtml(wait ? 0 : busy ? 1 : 2) : ""}${any ? `<button class="btn" data-do="wfold" aria-expanded="${wopen}">${wopen ? "접기" : "펼치기"}</button>` : ""}${!busy && S.some(s => s.old) ? `<button class="btn" data-do="wundo">쓰기 전으로</button>` : ""}${busy ? `<button class="btn" data-do="wstop">${wait ? "요청 취소" : "그만 쓰기"}` : `<button class="btn ${any ? "ai" : "main"}" data-do="wwrite">${any ? "AI로 전체 다시 쓰기" : "AI로 전체 대본 쓰기"}`}</button></div>` +
+    `<p class="tip">${busy ? (wait ? waitTip({wait}) : "모든 단계를 확인하고 이어지게 쓰고 있어요. 쓰는 대로 여기에 나와요.") : any ? `읽는 데 모두 약 ${mmss(sum)}예요. 여기서 고치면 아래 단계에도 바로 들어가요. 직접 쓰거나 고친 단계는 다시 쓸 때 그대로 둬요.` : "AI가 전체 지침과 아래 단계를 모두 확인한 뒤 전체를 이어서 쓰고 단계마다 채워요."}</p>` +
     (err ? `<p class="bad" role="alert">${esc(err)}</p>` : ""),
     (any && wopen ? `<div class="flow">${S.map(s => `<label><b>${esc(s.name) || "이름 없음"}${s.mine ? "<small>직접 씀</small>" : ""}</b><textarea maxlength="1500" data-w="${s.id}"${s.st === "mscript" ? " disabled" : ""} placeholder="대본이 아직 없어요">${esc(said(s))}</textarea></label>`).join("")}</div>` : "") +
     (J.sources.length && wopen ? `<details><summary>AI가 확인한 자료 ${J.sources.length}개</summary><ul class="src">${J.sources.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>${x.used_for ? ` ${esc(x.used_for)}` : ""}</li>`).join("")}</ul></details>` : "")];
 }
+const stepsHtml = n => `<ol class="steps">${["요청 중", "쓰는 중", "완료"].map((x, i) => `<li${i < n ? ` class="was"` : i === n ? ` class="on" aria-current="step"` : ""}>${x}</li>`).join("")}</ol>`;
 const noteHtml = () => `<label>전체 지침<textarea rows="3" maxlength="1000" data-note placeholder="예: 처음 듣는 사람도 알게 쉬운 말로 써 줘. 이야기 하나로 처음부터 끝까지 이어 줘">${esc(J.note)}</textarea></label><p class="tip">전체를 어떻게 쓸지 적어 주세요. 안 적어도 돼요. 한 단계만 다시 쓸 때도 이 지침을 따라요.</p>`;
 function barHtml() {
   const S = J.stages, f = J.tasks.final?.state !== "fail" && J.tasks.final, all = S.every(s => s.st === "ok");
   const wait = [...S, f].filter(x => x?.later), busy = S.some(s => making(s) && !s.later) || f && !f.later, n = k => S.filter(s => s.later && s.st === k).length;
-  const [t, d, on] = S.some(s => s.st === "mscript") ? ["대본 쓰는 중", "wwrite", 0] : S.some(s => !s.say.trim()) ? ["AI로 전체 대본 쓰기", "wwrite", 1] : S.some(s => s.st === "none") ? ["시안 모두 만들기", "allboard", 1] :
+  const [t, d, on] = S.some(s => s.st === "mscript") ? [S.some(s => s.st === "mscript" && !s.wait) ? "대본 쓰는 중" : "대본 요청 중", "wwrite", 0] : S.some(s => !s.say.trim()) ? ["AI로 전체 대본 쓰기", "wwrite", 1] : S.some(s => s.st === "none") ? ["시안 모두 만들기", "allboard", 1] :
     S.some(s => s.st === "board") ? ["남은 시안으로 영상 모두 만들기", "allclip", 1] : J.final && !J.final.dirty && !f ? ["완성본 보기", "tofinal", 1] : ["모두 이어 붙이기", "join", all && !f];
   const what = [n("mboard") && `시안 ${n("mboard")}개를 만들어요`, n("mclip") && `영상 ${n("mclip")}개를 만들어요`, f?.later && "모두 이어 붙여요"].filter(Boolean).join(", ");
   return (wait.length ? `<p class="pick">${dawn(wait[0].later)} ${what}.</p><button class="btn" data-do="unlater">예약 취소</button><button class="btn${on ? "" : " main big"}" data-do="now">지금 만들기</button>` :
@@ -320,7 +323,7 @@ function drawFinal() {
   const f = J.final, t = J.tasks.final, u = J.tasks.upload, on = x => x && x.state !== "fail", poster = J.stages[0].board;
   const err = [t, u].find(x => x?.state === "fail")?.error;
   put($("#fin"), J.youtube ? `<section><h2 class="h">유튜브에 올렸어요</h2><p>${when(J.updated)}</p><p><a class="btn main" href="${esc(J.youtube)}" target="_blank" rel="noopener noreferrer">유튜브에서 보기</a></p></section>` :
-    on(t) || !f ? `<section><h2 class="h">${t?.later ? AFTER : on(t) ? "이어 붙이는 중이에요" : "완성본이 아직 없어요"}</h2><p class="tip">${t?.later ? dawn(t.later) + " 모두 이어 붙여요." : on(t) ? waitTip() : "단계로 돌아가 모두 통과시킨 뒤 이어 붙여 주세요."}</p>${prog(t?.progress)}${err ? `<p class="bad" role="alert">${esc(err)}</p>` : ""}</section><div class="act"><a class="btn" href="#${J.id}">단계로 돌아가기</a>${t?.later ? `<button class="btn" data-do="unlater">예약 취소</button><button class="btn main" data-do="now">지금 만들기</button>` : on(t) ? `<button class="btn" data-do="stop">그만 만들기</button>` : ""}</div>` :
+    on(t) || !f ? `<section><h2 class="h">${t?.later ? AFTER : t?.wait ? "이어 붙이기를 요청했어요" : on(t) ? "이어 붙이는 중이에요" : "완성본이 아직 없어요"}</h2><p class="tip">${t?.later ? dawn(t.later) + " 모두 이어 붙여요." : on(t) ? waitTip(t) : "단계로 돌아가 모두 통과시킨 뒤 이어 붙여 주세요."}</p>${prog(t?.progress)}${err ? `<p class="bad" role="alert">${esc(err)}</p>` : ""}</section><div class="act"><a class="btn" href="#${J.id}">단계로 돌아가기</a>${t?.later ? `<button class="btn" data-do="unlater">예약 취소</button><button class="btn main" data-do="now">지금 만들기</button>` : on(t) ? `<button class="btn" data-do="stop">그만 만들기</button>` : ""}</div>` :
     `<section class="final"><div class="play">${video(f.preview, poster)}</div><div><h2 class="h">${mmss(Math.round(f.seconds))} 영상이 나왔어요</h2><p>이어지는 곳과 음악 크기를 봐 주세요. 고칠 곳이 있으면 단계로 돌아가 고치면 돼요.</p><p class="tip">${TAILSCALE}</p>${f.dirty ? `<p class="dirty">단계가 바뀌었어요. 다시 이어 붙여야 올릴 수 있어요.</p>` : ""}${err ? `<p class="bad" role="alert">${esc(err)}</p>` : ""}</div></section>` +
     `<section class="yt"><h2 class="h">유튜브에 올릴 내용</h2><label>제목<input id="ytT" maxlength="100" value="${esc(J.topic)}"></label><label>공개 범위<select id="ytV"><option value="unlisted">일부 공개</option><option value="public">전체 공개</option></select></label></section>${on(u) ? `<p class="tip">유튜브에 올리는 중이에요.</p>${prog(u.progress)}` : ""}` +
     `<div class="act"><a class="btn" href="#${J.id}">단계로 돌아가기</a><button class="btn" data-do="join"${on(u) || J.stages.some(s => s.st !== "ok") ? " disabled" : ""}>다시 잇기</button><button class="btn main" data-do="upload"${on(u) || f.dirty ? " disabled" : ""}>${on(u) ? "올리는 중" : "유튜브에 올리기"}</button></div>`);
@@ -382,6 +385,7 @@ const DO = {
   unpic: (s, b) => patch({stage: s.id, unpic: b.dataset.n}),
   add: async () => { if (await patch({add: true})) { const s = J.stages.at(-2) || J.stages[0]; open.add(s.id); draw(); $(`[data-id="${s.id}"] .nm input`).focus(); } },
   base: async () => { if (!await flush()) return; await api("POST", "/base", {job: J.id}); toast("기본 틀로 저장했어요. 다음 방송부터 이 틀로 시작해요."); },
+  wstop: () => act("POST", "/stop", {task: "script"}),
   stop: () => act("POST", "/stop", {}), tofinal: () => { location.hash = J.id + "/final"; },
   join: async (s, b) => { if (await (b.closest("#bar") ? produce : ask)({task: "final"}) && !J.tasks.final?.later) location.hash = J.id + "/final"; },
   upload: () => ask({task: "upload", title: $("#ytT").value, visibility: $("#ytV").value})

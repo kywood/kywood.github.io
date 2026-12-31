@@ -329,3 +329,25 @@ test('전체 지침(note)을 고치면 다음 대본 일에 고친 글이 나간
   assert.equal((await next()).note, '쉬운 말로');
   assert.equal((await patch(id, {note: ''})).note, '');
 });
+
+test('집 PC가 받아 가기 전은 요청 중(wait)이고, 대본만 멈출 수 있다', async () => {
+  const id = await make();
+  await patch(id, {stage: 'p1', set: {say: '직접 쓴 말'}});
+  let j = await ask(id, {task: 'script'});
+  assert.deepEqual([by(j, 'p2').st, by(j, 'p2').wait], ['mscript', true]);
+  assert.equal((await ok('GET', '/jobs')).jobs[0].text, '집 PC가 받기를 기다리는 중');
+  j = await ask(id, {task: 'board', stage: 'p1'});
+  const t = await next();
+  assert.equal(t.task, 'script');
+  j = await get(id);
+  assert.deepEqual([by(j, 'p2').wait, by(j, 'p1').wait], [false, true]);
+  j = await ok('POST', `/jobs/${id}/stop`, {task: 'script'});
+  assert.deepEqual([by(j, 'p2').st, by(j, 'p1').st], ['none', 'mboard']);
+  assert.equal((await report(t, {partial: {p2: '글'}})).status, 409);
+  await ask(id, {task: 'script'});
+  await next();
+  env.DB._sql.exec('UPDATE docu_task SET lease = 1'); // 받고 소식이 끊기면 다시 요청 중
+  assert.equal(by(await get(id), 'p2').wait, true);
+  j = await ok('POST', `/jobs/${id}/stop`, {});
+  assert.deepEqual([by(j, 'p2').st, by(j, 'p2').wait], ['none', false]);
+});
