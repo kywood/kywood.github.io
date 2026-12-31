@@ -351,3 +351,37 @@ test('집 PC가 받아 가기 전은 요청 중(wait)이고, 대본만 멈출 �
   j = await ok('POST', `/jobs/${id}/stop`, {});
   assert.deepEqual([by(j, 'p2').st, by(j, 'p2').wait], ['none', false]);
 });
+
+test('대본부터 시안까지 한 번에: 대본이 끝나면 모든 단계의 시안이 이어서 나간다', async () => {
+  const id = await make();
+  await patch(id, {stage: 'p1', set: {say: '직접 쓴 말'}});
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'script', stage: 'p2', board: true})).status, 400);
+  let j = await ask(id, {task: 'script', board: true});
+  assert.equal(j.tasks.script.board, 0);
+  let t = await next();
+  assert.deepEqual([t.task, t.write.length, 'board' in t], ['script', 6, false]);
+  const say = Object.fromEntries(t.write.map((s) => [s, s + ' 대본']));
+  assert.equal((await report(t, {result: {say, sources: []}})).status, 200);
+  j = await get(id);
+  assert.ok(j.stages.every((s) => s.st === 'mboard' && s.wait));
+  t = await next();
+  assert.deepEqual([t.task, t.stage, t.recipe.stages[1].say], ['board', 'p1', 'p2 대본']);
+});
+
+test('한 번에 만들기에서 아침을 고르면 대본은 바로, 시안은 누른 날 기준 다음 아침에 나간다', async () => {
+  mock.timers.enable({apis: ['Date'], now: Date.parse('2026-12-31T13:20:00Z')});
+  try {
+    const go = async () => { const t = await next(); await report(t, {result: {say: Object.fromEntries(t.write.map((s) => [s, '글'])), sources: []}}); return t.job; };
+    const a = await make();
+    await ask(a, {task: 'script', board: true, when: 'morning'});
+    await go();
+    assert.equal(by(await get(a), 'p1').later, '2026-12-31T20:10:00.000Z');
+    assert.equal((await next()).job, null);
+    await ok('POST', `/jobs/${a}/stop`, {later: true});
+    const b = await make();
+    await ask(b, {task: 'script', board: true, when: 'morning'});
+    mock.timers.setTime(Date.parse('2026-12-31T23:00:00Z')); // 집 PC가 아침 8시에야 켜졌다
+    await go();
+    assert.equal((await next()).task, 'board');
+  } finally { mock.timers.reset(); }
+});
