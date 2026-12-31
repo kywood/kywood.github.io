@@ -320,3 +320,12 @@ test('미룬 일은 지금 만들기로 바꾸거나 예약만 취소할 수 있
   assert.equal(by(j, 'p1').later, null);
   assert.equal((await next()).stage, 'p1');
 });
+
+test('전체 지침(note)을 고치면 다음 대본 일에 고친 글이 나간다', async () => {
+  const id = await make();
+  assert.equal((await patch(id, {note: '쉬운 말로'})).note, '쉬운 말로');
+  assert.equal((await call('PATCH', '/jobs/' + id, {note: 'x'.repeat(1001)})).status, 400);
+  await ask(id, {task: 'script'});
+  assert.equal((await next()).note, '쉬운 말로');
+  assert.equal((await patch(id, {note: ''})).note, '');
+});

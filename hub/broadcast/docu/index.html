@@ -46,7 +46,7 @@
   .tape b{display:block;font-size:14px}.tape small{font-size:12px;color:#c9c9cf}
   .tape .t-board,.tape .t-clip{border-bottom-color:var(--yellow)}.tape .t-ok{border-bottom-color:var(--ok)}
   .line p{margin:8px 0 0;font-size:15px}.over{color:var(--bad)}
-  .whole{background:var(--panel);border-top:4px solid var(--yellow);padding:14px 18px;display:grid;gap:8px}
+  .whole{background:var(--panel);border-top:4px solid var(--yellow);padding:14px 18px}.whole,.wtop,.wflow{display:grid;gap:8px}.wflow:empty{display:none}
   .sayh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sayh .h{margin:0 auto 0 0}.sayh label{margin-right:auto}
   .flow{display:grid}
   main .flow label{grid-template-columns:90px 1fr;gap:12px;align-items:start;border-top:1px solid var(--line);padding:6px 0}
@@ -162,14 +162,15 @@ async function api(method, path, body) {
 
 // 입력은 잠깐 모았다가 저장한다. 아직 저장하지 못한 칸은 서버가 준 값으로 덮지 않는다.
 let draft = {}, sending = {}, saveT = 0, saving = null, asked = 0;
-function keep(s, k, v) { s[k] = v; if (k === "say") { s.mine = !!v.trim(); s.old = null; } (draft[s.id] ||= {})[k] = v; clearTimeout(saveT); saveT = setTimeout(flush, 700); }
+function keep(s, k, v) { s[k] = v; if (k === "say") { s.mine = !!v.trim(); s.old = null; } (draft[s.id] ||= {})[k] = v; later(); }
+const later = () => { clearTimeout(saveT); saveT = setTimeout(flush, 700); };
 function flush() {
   clearTimeout(saveT);
   return saving = (saving || Promise.resolve()).then(async () => {
     const id = J?.id;
     for (const [stage, set] of Object.entries(draft)) {
       delete draft[stage]; sending = {[stage]: set};
-      try { take(await api("PATCH", "/jobs/" + id, {stage, set}), ++asked); }
+      try { take(await api("PATCH", "/jobs/" + id, stage === "note" ? set : {stage, set}), ++asked); }
       catch (e) {
         if (e.status) toast("저장하지 못했어요. " + e.message); // 서버가 거절한 값은 다시 보내지 않는다
         else { draft[stage] = {...set, ...draft[stage]}; toast(e.message); saveT = setTimeout(flush, 5000); sending = {}; return false; }
@@ -182,6 +183,7 @@ function flush() {
 function take(j, n) {
   if (n < asked || J && J.id !== j.id) return; // 그 사이 더 새로운 요청을 보냈다
   for (const s of j.stages) for (const d of [sending[s.id], draft[s.id]]) if (d) Object.assign(s, d, "say" in d ? {mine: !!d.say.trim(), old: null} : {});
+  Object.assign(j, sending.note, draft.note);
   J = j; pcAt = j.pc; draw(); tick();
 }
 async function act(method, path, body) {
@@ -256,12 +258,13 @@ function tapeHtml() {
 // 전체 대본: 단계의 대본을 이어 보여 준다. 따로 저장하지 않으므로 어느 쪽에서 고쳐도 같다
 function wholeHtml() {
   const S = J.stages, busy = S.some(s => s.st === "mscript"), any = busy || S.some(s => s.say.trim()), sum = S.reduce((a, s) => a + (s.say.trim() ? len(s.say) : 0), 0), err = J.tasks.script?.state === "fail" && J.tasks.script.error;
-  return `<div class="sayh"><h2 class="h">전체 대본</h2>${any ? `<button class="btn" data-do="wfold" aria-expanded="${wopen}">${wopen ? "접기" : "펼치기"}</button>` : ""}${!busy && S.some(s => s.old) ? `<button class="btn" data-do="wundo">쓰기 전으로</button>` : ""}<button class="btn ${any ? "ai" : "main"}" data-do="wwrite"${busy ? " disabled" : ""}>${busy ? "쓰는 중" : any ? "AI로 전체 다시 쓰기" : "AI로 전체 대본 쓰기"}</button></div>` +
-    `<p class="tip">${busy ? (away() ? waitTip() : "모든 단계를 확인하고 이어지게 쓰고 있어요. 쓰는 대로 여기에 나와요.") : any ? `읽는 데 모두 약 ${mmss(sum)}예요. 여기서 고치면 아래 단계에도 바로 들어가요. 직접 쓰거나 고친 단계는 다시 쓸 때 그대로 둬요.` : "AI가 아래 단계를 하나씩 모두 확인한 뒤 전체를 이어서 쓰고 단계마다 채워요. 내용, 초, 앵커, 영상 지침, 그림, 참고 자료, 직접 쓴 대본을 봐요."}</p>` +
-    (err ? `<p class="bad" role="alert">${esc(err)}</p>` : "") +
+  return [`<div class="sayh"><h2 class="h">전체 대본</h2>${any ? `<button class="btn" data-do="wfold" aria-expanded="${wopen}">${wopen ? "접기" : "펼치기"}</button>` : ""}${!busy && S.some(s => s.old) ? `<button class="btn" data-do="wundo">쓰기 전으로</button>` : ""}<button class="btn ${any ? "ai" : "main"}" data-do="wwrite"${busy ? " disabled" : ""}>${busy ? "쓰는 중" : any ? "AI로 전체 다시 쓰기" : "AI로 전체 대본 쓰기"}</button></div>` +
+    `<p class="tip">${busy ? (away() ? waitTip() : "모든 단계를 확인하고 이어지게 쓰고 있어요. 쓰는 대로 여기에 나와요.") : any ? `읽는 데 모두 약 ${mmss(sum)}예요. 여기서 고치면 아래 단계에도 바로 들어가요. 직접 쓰거나 고친 단계는 다시 쓸 때 그대로 둬요.` : "AI가 전체 지침과 아래 단계를 모두 확인한 뒤 전체를 이어서 쓰고 단계마다 채워요."}</p>` +
+    (err ? `<p class="bad" role="alert">${esc(err)}</p>` : ""),
     (any && wopen ? `<div class="flow">${S.map(s => `<label><b>${esc(s.name) || "이름 없음"}${s.mine ? "<small>직접 씀</small>" : ""}</b><textarea maxlength="1500" data-w="${s.id}"${s.st === "mscript" ? " disabled" : ""} placeholder="대본이 아직 없어요">${esc(said(s))}</textarea></label>`).join("")}</div>` : "") +
-    (J.sources.length && wopen ? `<details><summary>AI가 확인한 자료 ${J.sources.length}개</summary><ul class="src">${J.sources.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>${x.used_for ? ` ${esc(x.used_for)}` : ""}</li>`).join("")}</ul></details>` : "");
+    (J.sources.length && wopen ? `<details><summary>AI가 확인한 자료 ${J.sources.length}개</summary><ul class="src">${J.sources.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>${x.used_for ? ` ${esc(x.used_for)}` : ""}</li>`).join("")}</ul></details>` : "")];
 }
+const noteHtml = () => `<label>전체 지침<textarea rows="3" maxlength="1000" data-note placeholder="예: 처음 듣는 사람도 알게 쉬운 말로 써 줘. 이야기 하나로 처음부터 끝까지 이어 줘">${esc(J.note)}</textarea></label><p class="tip">전체를 어떻게 쓸지 적어 주세요. 안 적어도 돼요. 한 단계만 다시 쓸 때도 이 지침을 따라요.</p>`;
 function barHtml() {
   const S = J.stages, f = J.tasks.final?.state !== "fail" && J.tasks.final, all = S.every(s => s.st === "ok");
   const wait = [...S, f].filter(x => x?.later), busy = S.some(s => making(s) && !s.later) || f && !f.later, n = k => S.filter(s => s.later && s.st === k).length;
@@ -292,11 +295,11 @@ function draw() {
   const final = J.youtube || location.hash.endsWith("/final");
   if ($("#main").dataset.v !== J.id + !!final) {
     $("#main").dataset.v = J.id + !!final;
-    $("#main").innerHTML = final ? `<div class="jobh"></div><div id="fin"></div>` : `<div class="jobh"></div><div id="tape" class="line"></div><section id="whole" class="whole"></section><div><div id="list"></div><div class="add"><button class="btn" data-do="add">단계 추가</button><button class="btn" data-do="base">이 틀을 기본으로 저장</button></div></div><div id="bar" class="act"></div>`;
+    $("#main").innerHTML = final ? `<div class="jobh"></div><div id="fin"></div>` : `<div class="jobh"></div><div id="tape" class="line"></div><section id="whole" class="whole"><div class="wtop"></div><div class="wnote"></div><div class="wflow"></div></section><div><div id="list"></div><div class="add"><button class="btn" data-do="add">단계 추가</button><button class="btn" data-do="base">이 틀을 기본으로 저장</button></div></div><div id="bar" class="act"></div>`;
   }
   if (final) return drawFinal();
   put($(".jobh"), headHtml("문제 해결형 전개"));
-  put($("#tape"), tapeHtml()); put($("#whole"), wholeHtml()); put($("#bar"), barHtml());
+  put($("#tape"), tapeHtml()); const w = wholeHtml(); put($(".wtop"), w[0]); put($(".wnote"), noteHtml()); put($(".wflow"), w[1]); put($("#bar"), barHtml());
   const list = $("#list"), ids = J.stages.map(s => s.id);
   for (const x of [...list.children]) if (!ids.includes(x.dataset.id)) x.remove();
   J.stages.forEach((s, i) => {
@@ -343,7 +346,7 @@ async function home() {
   pcAt = l.pc; draw();
   const group = (turn, title) => { const a = l.jobs.filter(x => x.turn === turn);
     return a.length ? `<section><h2 class="h">${title}</h2><ul class="jobs ${turn}">${a.map(x => `<li><a href="#${esc(x.id)}"><b>${esc(x.topic)}</b><span>${esc(x.text)}</span><small>${when(x.updated)}</small></a></li>`).join("")}</ul></section>` : ""; };
-  $("#main").innerHTML = `<section class="new"><h1>새 방송 만들기</h1><form><div class="two"><label>주제<input name="topic" required maxlength="80" placeholder="예: OpenSpec"></label><label>하고 싶은 말 (안 적어도 돼요)<textarea name="note" rows="1" maxlength="1000" placeholder="예: 야구 게임을 만들다가 자꾸 어긋난 이야기로 시작해 줘"></textarea></label></div><div class="save"><p class="tip">단계로 나뉜 기본 틀이 열려요.</p><button class="btn main big">시작하기</button></div></form></section>` +
+  $("#main").innerHTML = `<section class="new"><h1>새 방송 만들기</h1><form><div class="two"><label>주제<input name="topic" required maxlength="80" placeholder="예: OpenSpec"></label><label>전체 지침 (안 적어도 돼요)<textarea name="note" rows="1" maxlength="1000" placeholder="예: 쉬운 말로, 야구 게임을 만들다가 자꾸 어긋난 이야기로 이어 줘"></textarea></label></div><div class="save"><p class="tip">단계로 나뉜 기본 틀이 열려요.</p><button class="btn main big">시작하기</button></div></form></section>` +
     group("me", "내가 볼 차례") + group("pc", "집 PC가 만드는 중") + group("done", "끝난 방송");
 }
 async function route() {
@@ -390,10 +393,11 @@ document.addEventListener("click", async e => {
   const quick = ["fold", "wfold", "big", "close", "prev", "next", "fit", "tofinal"].includes(b.dataset.do);
   if (!quick) b.disabled = true; // 두 번 눌리지 않게
   try { await DO[b.dataset.do](stageAt(b), b); } catch (x) { toast(x.message); }
-  if (!quick && b.isConnected) { b.disabled = false; const p = [...document.querySelectorAll(".top,.fr,.sayb,.hint,.pics,.out,#whole,#bar,#fin")].find(x => x.contains(b)); if (p && J) { last.delete(p); draw(); } }
+  if (!quick && b.isConnected) { b.disabled = false; const p = [...document.querySelectorAll(".top,.fr,.sayb,.hint,.pics,.out,.wtop,.wflow,#bar,#fin")].find(x => x.contains(b)); if (p && J) { last.delete(p); draw(); } }
 });
 document.addEventListener("input", e => {
   if (e.target.name === "when") { morning = !!e.target.value; return draw(); }
+  if (J && "note" in e.target.dataset) { J.note = e.target.value; draft.note = {note: J.note}; return later(); }
   const t = e.target, w = t.dataset.w, k = w ? "say" : t.dataset.k;
   if (!k || !J) return;
   const s = w ? J.stages.find(x => x.id === w) : stageAt(t);
