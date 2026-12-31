@@ -1,5 +1,5 @@
 // 다큐제작실(lib/docu.js) — 실제 SQLite로 흉내 낸 D1 위에서.  실행: node --test test/
-import {test, beforeEach} from 'node:test';
+import {test, beforeEach, mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {onRequest as api} from '../functions/api/[[path]].js';
@@ -276,4 +276,47 @@ test('레시피를 받으면 새 방송이 그 규칙을 쓰고, 단계는 사�
   await ask(id, {task: 'script'});
   const t = await next();
   assert.deepEqual([t.recipe.version, t.recipe.voice.speed, t.recipe.stages.length], [2, 1.1, 7]);
+});
+
+test('아침 방송 뒤로 미룬 일은 다음 05:10(KST)까지 안 나가고, 대본은 바로 나간다', async () => {
+  const id = await make();
+  await written(id);
+  mock.timers.enable({apis: ['Date'], now: Date.parse('2026-12-31T13:20:00Z')}); // 22:20 KST
+  try {
+    assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'script', stage: 'p1', when: 'morning'})).status, 400);
+    assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'board', when: 'x'})).status, 400);
+    const j = await ask(id, {task: 'board', when: 'morning'});
+    assert.deepEqual([by(j, 'p1').st, by(j, 'p1').later], ['mboard', '2026-12-31T20:10:00.000Z']);
+    assert.equal((await ok('GET', '/jobs')).jobs[0].text, '아침 방송 뒤에 만들어요');
+    assert.equal((await next()).job, null);
+    await ask(id, {task: 'script', stage: 'p1'}); // 기다리는 동안에도 다시 쓸 수 있다
+    const t = await next();
+    assert.equal(t.task, 'script');
+    await report(t, {result: {say: {p1: '고친 대본'}, sources: []}});
+    mock.timers.setTime(Date.parse('2026-12-31T20:10:01Z'));
+    const b = await next();
+    assert.deepEqual([b.task, b.stage, b.recipe.stages[0].say], ['board', 'p1', '고친 대본']);
+    assert.equal(by(await get(id), 'p2').later, null);
+    mock.timers.setTime(Date.parse('2027-01-01T01:00:00Z')); // 10:00 KST면 그다음 날
+    const n = await make();
+    await patch(n, {stage: 'p1', set: {say: '글'}});
+    assert.equal(by(await ask(n, {task: 'board', stage: 'p1', when: 'morning'}), 'p1').later, '2027-01-01T20:10:00.000Z');
+  } finally { mock.timers.reset(); }
+});
+
+test('미룬 일은 지금 만들기로 바꾸거나 예약만 취소할 수 있고, 멈추기는 예약을 지우지 않는다', async () => {
+  const id = await make();
+  await written(id);
+  await ask(id, {task: 'board', stage: 'p1', when: 'morning'});
+  await ask(id, {task: 'board', stage: 'p2'});
+  let j = await ok('POST', `/jobs/${id}/stop`, {});
+  assert.deepEqual([by(j, 'p1').st, by(j, 'p2').st], ['mboard', 'none']);
+  await ask(id, {task: 'board', stage: 'p2'});
+  j = await ok('POST', `/jobs/${id}/stop`, {later: true});
+  assert.deepEqual([by(j, 'p1').st, by(j, 'p2').st], ['none', 'mboard']);
+  assert.equal((await next()).stage, 'p2');
+  await ask(id, {task: 'board', stage: 'p1', when: 'morning'});
+  j = await ok('POST', `/jobs/${id}/now`, {});
+  assert.equal(by(j, 'p1').later, null);
+  assert.equal((await next()).stage, 'p1');
 });
