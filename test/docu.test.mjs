@@ -1,0 +1,279 @@
+// 다큐제작실(lib/docu.js) — 실제 SQLite로 흉내 낸 D1 위에서.  실행: node --test test/
+import {test, beforeEach} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {onRequest as api} from '../functions/api/[[path]].js';
+import {WAIT} from '../lib/docu.js';
+
+function fakeD1() {
+  const sql = new DatabaseSync(':memory:');
+  const stmt = (q, args = []) => {
+    const run = () => { const r = sql.prepare(q).run(...args); return {success: true, meta: {changes: Number(r.changes)}}; };
+    return {bind: (...a) => stmt(q, a), run: async () => run(), _exec: run,
+      first: async (col) => { const r = sql.prepare(q).get(...args); return r == null ? null : col ? r[col] : r; },
+      all: async () => ({results: sql.prepare(q).all(...args)})};
+  };
+  return {prepare: (q) => stmt(q), batch: async (list) => list.map((s) => s._exec()), _sql: sql};
+}
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+let env, cookie;
+const PC = {authorization: 'Bearer bc-token-1'};
+async function call(method, path, body, headers = {cookie}) {
+  const url = 'https://wood-hub.pages.dev/api/docu' + path, raw = body instanceof Uint8Array;
+  const request = new Request(url, {method, headers, body: body == null ? undefined : raw ? body : JSON.stringify(body)});
+  const r = await api({request, env, params: {path: new URL(url).pathname.replace('/api/', '').split('/')}, waitUntil: () => {}});
+  return {status: r.status, type: r.headers.get('content-type'), body: await r.json().catch(() => null)};
+}
+const ok = async (...a) => { const r = await call(...a); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body; };
+const next = async (b = {}) => ok('POST', '/next', b, PC);
+const report = (t, o) => call('POST', `/jobs/${t.job}/report`, {rev: t.rev, ...o}, PC);
+const make = async () => (await ok('POST', '/jobs', {topic: 'OpenSpec', note: '야구 이야기로'})).id;
+const get = (id) => ok('GET', '/jobs/' + id);
+const patch = (id, b) => ok('PATCH', '/jobs/' + id, b);
+const ask = (id, b) => ok('POST', `/jobs/${id}/tasks`, b);
+const by = (j, s) => j.stages.find((x) => x.id === s);
+// 대본을 모두 채운다
+async function written(id) {
+  await ask(id, {task: 'script'});
+  const t = await next();
+  const r = await report(t, {result: {say: Object.fromEntries(t.write.map((s) => [s, s + ' 대본'])), sources: [{title: '공식', url: 'https://openspec.dev/'}]}});
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+}
+// 한 단계를 시안까지, 또는 영상까지
+async function board(id, s) {
+  await ask(id, {task: 'board', stage: s});
+  const t = await next();
+  await ok('PUT', `/jobs/${id}/pics/${s}?rev=${t.rev}`, PNG, PC);
+  assert.equal((await report(t, {result: {}})).status, 200);
+}
+async function clip(id, s) {
+  await ask(id, {task: 'clip', stage: s});
+  const t = await next();
+  assert.equal((await report(t, {result: {preview: `https://pc.example.ts.net/${s}.mp4`, seconds: 7}})).status, 200);
+}
+beforeEach(async () => {
+  WAIT.total = 0; WAIT.step = 5;
+  env = {DB: fakeD1(), HUB_PASSWORD: 'pw-123', HUB_BROADCAST_TOKEN: 'bc-token-1'};
+  const r = await api({request: new Request('https://wood-hub.pages.dev/api/login', {method: 'POST', body: '{"password":"pw-123"}'}), env, params: {path: ['login']}});
+  cookie = r.headers.get('set-cookie').split(';')[0];
+});
+
+test('암호 없는 기기는 보지도 누르지도 못하고, 방송국 열쇠로는 승인할 수 없다', async () => {
+  const id = await make();
+  for (const h of [{}, PC]) for (const [m, p] of [['GET', '/jobs'], ['GET', '/jobs/' + id], ['POST', '/jobs'], ['PATCH', '/jobs/' + id], ['POST', `/jobs/${id}/tasks`], ['POST', `/jobs/${id}/stop`]]) {
+    const r = await call(m, p, m === 'GET' ? null : {}, h);
+    assert.equal(r.status, 401, m + ' ' + p);
+    assert.equal(r.body.error.type, 'hub_locked');
+  }
+  for (const [m, p] of [['POST', '/next'], ['PUT', '/recipes/explainer'], ['POST', `/jobs/${id}/report`]]) assert.equal((await call(m, p, {})).status, 401, p);
+});
+
+test('새 방송은 일곱 단계 기본 틀로 시작하고 목록에 나온다', async () => {
+  const id = await make(), j = await get(id);
+  assert.deepEqual(j.stages.map((s) => s.name), ['문제', '이유', '해결책', '개념', '사용법', '장단점', '인사']);
+  assert.equal(j.stages.reduce((a, s) => a + s.sec, 0), 99);
+  assert.deepEqual([by(j, 'p1').st, by(j, 'p1').bg, by(j, 'p2').anchor], ['none', 'bg05', true]);
+  const l = await ok('GET', '/jobs');
+  assert.deepEqual([l.jobs[0].id, l.jobs[0].turn], [id, 'me']);
+  assert.equal((await call('POST', '/jobs', {topic: ' '})).status, 400);
+});
+
+test('단계를 고치고, 더하고, 옮기고, 뺀다. 뺀 번호는 다시 쓰지 않는다', async () => {
+  const id = await make();
+  let j = await patch(id, {stage: 'p1', set: {name: '걱정', sec: 18, direction: '크게', bg: 'bg04', refs: 'https://a.b', anchor: true, goal: '새 내용'}});
+  assert.deepEqual([by(j, 'p1').name, by(j, 'p1').sec, by(j, 'p1').bg], ['걱정', 18, 'bg04']);
+  j = await patch(id, {add: true});
+  assert.equal(j.stages.at(-2).id, 'p8');
+  j = await patch(id, {remove: 'p8'});
+  j = await patch(id, {add: true});
+  assert.equal(j.stages.at(-2).id, 'p9');
+  j = await patch(id, {order: ['p2', 'p1', 'p3', 'p4', 'p5', 'p6', 'p9', 'p7']});
+  assert.equal(j.stages[0].id, 'p2');
+  for (const b of [{order: ['p1']}, {stage: 'p1', set: {sec: 0}}, {stage: 'p1', set: {hack: 1}}, {stage: 'zz', set: {sec: 3}}, {stage: 'p1', set: {bg: '../x'}}, {}]) assert.equal((await call('PATCH', '/jobs/' + id, b)).status, 400, JSON.stringify(b));
+});
+
+test('고친 틀을 기본으로 저장하면 다음 방송이 그 틀로 시작하고 대본은 따라가지 않는다', async () => {
+  const id = await make();
+  await patch(id, {remove: 'p6'});
+  await patch(id, {stage: 'p1', set: {name: '시작', say: '비밀 대본'}});
+  await ok('POST', '/base', {job: id});
+  const j = await get(await make());
+  assert.deepEqual([j.stages.length, j.stages[0].name, j.stages[0].say], [6, '시작', '']);
+});
+
+test('전체 대본: 모든 단계를 주고, 직접 쓴 단계는 빼고 쓰게 한다. 쓰기 전으로 돌릴 수 있다', async () => {
+  const id = await make();
+  await patch(id, {stage: 'p2', set: {say: '내가 쓴 말'}});
+  let j = await ask(id, {task: 'script'});
+  assert.deepEqual([by(j, 'p1').st, by(j, 'p2').st], ['mscript', 'none']);
+  const t = await next();
+  assert.deepEqual([t.job, t.task, t.stage, t.topic, t.note], [id, 'script', null, 'OpenSpec', '야구 이야기로']);
+  assert.deepEqual(t.write, ['p1', 'p3', 'p4', 'p5', 'p6', 'p7']);
+  assert.equal(t.recipe.stages.length, 7);
+  assert.equal(t.recipe.stages[1].say, '내가 쓴 말');
+  // 쓰는 중인 글이 화면에 보인다
+  assert.equal((await report(t, {partial: {p1: '쓰는 중'}})).status, 200);
+  assert.equal(by(await get(id), 'p1').live, '쓰는 중');
+  // 빠진 단계나 시키지 않은 단계가 있으면 받지 않는다
+  assert.equal((await report(t, {result: {say: {p1: 'x'}, sources: []}})).status, 400);
+  const say = Object.fromEntries(t.write.map((s) => [s, s + ' 대본']));
+  assert.equal((await report(t, {result: {say: {...say, p2: '덮기'}, sources: []}})).status, 400);
+  assert.equal((await report(t, {result: {say, sources: [{title: 'x', url: 'javascript:1'}]}})).status, 400);
+  assert.equal((await report(t, {result: {say, sources: [{title: '공식', url: 'https://openspec.dev/', used_for: '순서'}]}})).status, 200);
+  j = await get(id);
+  assert.deepEqual([by(j, 'p1').say, by(j, 'p2').say, by(j, 'p1').mine, by(j, 'p2').mine], ['p1 대본', '내가 쓴 말', false, true]);
+  assert.equal(j.sources[0].url, 'https://openspec.dev/');
+  j = await patch(id, {undo: true});
+  assert.deepEqual([by(j, 'p1').say, by(j, 'p2').say], ['', '내가 쓴 말']);
+});
+
+test('한 단계만 다시 쓰면 그 단계만 바뀌고, 쓰는 동안 다른 단계를 고친 것은 남는다', async () => {
+  const id = await make();
+  await written(id);
+  await ask(id, {task: 'script', stage: 'p3'});
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'script', stage: 'p3'})).status, 409);
+  const t = await next();
+  assert.deepEqual([t.stage, t.write], ['p3', ['p3']]);
+  await patch(id, {stage: 'p1', set: {say: '그 사이 고침'}});
+  assert.equal((await report(t, {result: {say: {p3: '새로'}, sources: []}})).status, 200);
+  const j = await get(id);
+  assert.deepEqual([by(j, 'p1').say, by(j, 'p3').say, by(j, 'p4').say], ['그 사이 고침', '새로', 'p4 대본']);
+});
+
+test('시안, 영상, 통과를 거치고 고치면 다시 만들어야 한다고 알린다', async () => {
+  const id = await make();
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'board', stage: 'p1'})).status, 400); // 대본이 없다
+  await written(id);
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'clip', stage: 'p1'})).status, 400); // 시안이 없다
+  await ask(id, {task: 'board', stage: 'p1'});
+  let t = await next();
+  assert.equal(by(await get(id), 'p1').st, 'mboard');
+  assert.equal((await report(t, {result: {}})).status, 400); // 그림이 아직 없다
+  assert.equal((await call('PUT', `/jobs/${id}/pics/p1?rev=${t.rev}`, new Uint8Array([1, 2, 3]), PC)).status, 400);
+  await ok('PUT', `/jobs/${id}/pics/p1?rev=${t.rev}`, PNG, PC);
+  assert.equal((await report(t, {result: {}})).status, 200);
+  let s = by(await get(id), 'p1');
+  assert.deepEqual([s.st, s.dirty], ['board', false]);
+  assert.equal((await call('GET', s.board.replace('/api/docu', ''))).type, 'image/png');
+  assert.equal((await call('GET', s.board.replace('/api/docu', ''), null, {})).status, 401);
+  assert.equal((await call('PATCH', '/jobs/' + id, {stage: 'p1', ok: true})).status, 400); // 볼 영상이 없다
+  await ask(id, {task: 'clip', stage: 'p1'});
+  t = await next();
+  for (const preview of ['http://a.ts.net/x', 'https://evil.com/x.mp4', 'https://evil.com/.ts.net']) assert.equal((await report(t, {result: {preview, seconds: 7}})).status, 400, preview);
+  assert.equal((await report(t, {result: {preview: 'https://pc.example.ts.net/p1.mp4', seconds: 7}})).status, 200);
+  s = by(await get(id), 'p1');
+  assert.deepEqual([s.st, s.clip.preview], ['clip', 'https://pc.example.ts.net/p1.mp4']);
+  s = by(await patch(id, {stage: 'p1', ok: true}), 'p1');
+  assert.equal(s.st, 'ok');
+  s = by(await patch(id, {stage: 'p1', set: {direction: '글자 크게'}}), 'p1');
+  assert.deepEqual([s.st, s.dirty], ['clip', true]);
+  s = by(await patch(id, {stage: 'p1', set: {direction: ''}}), 'p1');
+  assert.deepEqual([s.st, s.dirty], ['ok', false]); // 되돌리면 그 영상 그대로다
+});
+
+test('모두 통과해야 이어 붙이고, 완성본이 있어야 올린다', async () => {
+  const id = await make();
+  for (const p of ['p3', 'p4', 'p5', 'p6', 'p7']) await patch(id, {remove: p});
+  await written(id);
+  for (const p of ['p1', 'p2']) { await board(id, p); await clip(id, p); }
+  await patch(id, {stage: 'p1', ok: true});
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'final'})).status, 400);
+  await patch(id, {stage: 'p2', ok: true});
+  const up = {task: 'upload', title: '제목', visibility: 'unlisted'};
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, up)).status, 400);
+  await ask(id, {task: 'final'});
+  let t = await next();
+  assert.equal(t.task, 'final');
+  assert.deepEqual(t.recipe.stages.map((s) => s.clip), ['https://pc.example.ts.net/p1.mp4', 'https://pc.example.ts.net/p2.mp4']);
+  await report(t, {result: {preview: 'https://pc.example.ts.net/final.mp4', seconds: 20}});
+  let j = await get(id);
+  assert.deepEqual([j.final.preview, j.final.dirty], ['https://pc.example.ts.net/final.mp4', false]);
+  // 단계 하나를 다시 만들면 옛 완성본은 올릴 수 없다
+  await clip(id, 'p1');
+  await patch(id, {stage: 'p1', ok: true});
+  assert.equal((await get(id)).final.dirty, true);
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, up)).status, 400);
+  await ask(id, {task: 'final'});
+  await report(await next(), {result: {preview: 'https://pc.example.ts.net/final2.mp4', seconds: 20}});
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, {...up, visibility: 'x'})).status, 400);
+  await ask(id, up);
+  t = await next();
+  assert.deepEqual(t.upload, {title: '제목', visibility: 'unlisted'});
+  assert.equal((await report(t, {result: {youtube: 'https://evil.com/a'}})).status, 400);
+  assert.equal((await report(t, {result: {youtube: 'https://youtu.be/abc'}})).status, 200);
+  j = await get(id);
+  assert.equal(j.youtube, 'https://youtu.be/abc');
+  assert.equal((await ok('GET', '/jobs')).jobs[0].turn, 'done');
+  assert.equal((await call('PATCH', '/jobs/' + id, {stage: 'p1', set: {sec: 5}})).status, 409); // 끝난 방송
+});
+
+test('할 일은 대본부터 하나씩 나가고, 같은 일이 두 번 나가지 않는다', async () => {
+  const id = await make();
+  await written(id);
+  await ask(id, {task: 'board'}); // 모든 단계
+  await ask(id, {task: 'script', stage: 'p1'});
+  assert.equal((await next({tasks: ['clip']})).job, null);
+  const a = await next(), b = await next(), c = await next({tasks: ['script']});
+  assert.deepEqual([a.task, b.task, b.stage, c.job], ['script', 'board', 'p1', null]);
+});
+
+test('기다리는 동안 버튼이 눌리면 그 연결로 바로 받는다', async () => {
+  const id = await make();
+  WAIT.total = 2000;
+  const waiting = next(), t0 = Date.now();
+  await new Promise((r) => setTimeout(r, 30));
+  await ask(id, {task: 'script'});
+  assert.equal((await waiting).task, 'script');
+  assert.ok(Date.now() - t0 < 1000);
+  assert.ok((await ok('GET', '/jobs')).pc); // 집 PC가 연결된 때
+});
+
+test('받고 소식이 없으면 다시 나가고, 멈추면 그 뒤 보고는 409', async () => {
+  const id = await make();
+  await ask(id, {task: 'script'});
+  const a = await next();
+  assert.equal((await next()).job, null);
+  env.DB._sql.exec('UPDATE docu_task SET lease = 0');
+  const b = await next();
+  assert.equal(b.rev, a.rev);
+  const j = await ok('POST', `/jobs/${id}/stop`, {});
+  assert.equal(by(j, 'p1').st, 'none');
+  assert.equal((await report(b, {partial: {p1: 'x'}})).status, 409);
+  assert.equal((await call('POST', '/jobs/d-none/report', {rev: 1}, PC)).status, 404);
+});
+
+test('실패하면 이유가 보이고 다시 시킬 수 있다', async () => {
+  const id = await make();
+  await ask(id, {task: 'script', stage: 'p1'});
+  await report(await next(), {error: '로그인이 풀렸어요.'});
+  let s = by(await get(id), 'p1');
+  assert.deepEqual([s.st, s.error], ['none', '로그인이 풀렸어요.']);
+  s = by(await ask(id, {task: 'script', stage: 'p1'}), 'p1');
+  assert.deepEqual([s.st, s.error], ['mscript', null]);
+});
+
+test('참고 그림은 단계마다 세 장까지, 방송국도 볼 수 있다', async () => {
+  const id = await make();
+  let j;
+  for (let i = 0; i < 3; i++) j = await ok('POST', `/jobs/${id}/refs?stage=p1`, PNG);
+  assert.equal(by(j, 'p1').pics.length, 3);
+  assert.equal((await call('POST', `/jobs/${id}/refs?stage=p1`, PNG)).status, 400);
+  assert.equal((await call('POST', `/jobs/${id}/refs?stage=p2`, new Uint8Array([1]))).status, 400);
+  const url = by(j, 'p1').pics[0].url;
+  j = await patch(id, {stage: 'p1', unpic: by(j, 'p1').pics[2].id});
+  assert.equal(by(j, 'p1').pics.length, 2);
+  await ask(id, {task: 'script'});
+  const t = await next();
+  assert.equal(t.recipe.stages[0].pics[0], 'https://wood-hub.pages.dev' + url);
+  assert.equal((await call('GET', url.replace('/api/docu', ''), null, PC)).type, 'image/png');
+});
+
+test('레시피를 받으면 새 방송이 그 규칙을 쓰고, 단계는 사이트 것을 지킨다', async () => {
+  assert.equal((await call('PUT', '/recipes/explainer', {id: 'explainer', name: '설명', version: 2}, PC)).status, 400);
+  await ok('PUT', '/recipes/explainer', {id: 'explainer', name: '설명', version: 2, limits: {max_sec: 120}, voice: {speed: 1.1}, stages: [{id: 'x'}]}, PC);
+  const id = await make();
+  await ok('PUT', '/recipes/explainer', {id: 'explainer', name: '설명', version: 3, limits: {max_sec: 120}}, PC);
+  await ask(id, {task: 'script'});
+  const t = await next();
+  assert.deepEqual([t.recipe.version, t.recipe.voice.speed, t.recipe.stages.length], [2, 1.1, 7]);
+});
