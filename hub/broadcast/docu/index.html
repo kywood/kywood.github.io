@@ -80,6 +80,7 @@
   .io fieldset{border:0;margin:0;padding:0}.io legend{font-size:14px;font-weight:700;color:var(--muted);padding:0 0 5px}
   main .hint .btn{min-height:36px;margin-left:6px;font-size:14px}
   .bgs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .wbg{background:var(--panel);padding:14px 18px;display:grid;gap:10px}.wbg .now{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.wbg .now img{width:128px;aspect-ratio:16/9;object-fit:cover;border:3px solid var(--yellow)}.wbg .now div{flex:1;min-width:180px}.wbg .now p,.wbg .h{margin:0}.wbg .bgs{grid-template-columns:repeat(6,1fr)}
   main .bgs label{position:relative;display:block;border:3px solid var(--line);cursor:pointer;color:var(--ink)}
   .bgs input{position:absolute;opacity:0}.bgs img{display:block;width:100%;aspect-ratio:16/7;object-fit:cover}
   .bgs span{display:block;padding:5px 8px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -109,7 +110,7 @@
     .fr{margin-left:0;grid-template-columns:104px 1fr;gap:10px}.fold{grid-template-columns:1fr auto;gap:8px}.fold .chip{justify-self:start}.fold .say{grid-column:1/-1;grid-row:2}
     .io{grid-template-columns:1fr;padding-left:0;gap:18px}.out{position:static;order:-1}main .flow label{grid-template-columns:1fr;gap:0}}
   @media (max-width:600px){h1{font-size:24px}.new{padding:18px 14px}.desk a{padding:6px 9px;font-size:15px}.jobs a{grid-template-columns:1fr auto}.jobs span{grid-column:1/-1;grid-row:2}.yt{grid-template-columns:1fr;gap:12px}
-    .tape button{padding-left:3px}.tape b{font-size:0}.tape b::before{content:attr(data-n);font-size:15px}.tape small{font-size:10px}.judge .btn{flex:1}.act .btn{flex:1 1 auto}.steps{width:100%}.pick{width:100%}.pick label{flex:1;justify-content:center;padding:0 4px}}
+    .tape button{padding-left:3px}.tape b{font-size:0}.tape b::before{content:attr(data-n);font-size:15px}.tape small{font-size:10px}.judge .btn{flex:1}.act .btn{flex:1 1 auto}.wbg .bgs{grid-template-columns:repeat(3,1fr)}.steps{width:100%}.pick{width:100%}.pick label{flex:1;justify-content:center;padding:0 4px}}
 </style>
 </head>
 <body>
@@ -136,7 +137,7 @@ const when = t => new Date(t).toLocaleString("ko-KR", {month: "long", day: "nume
 const NAME = {none: "시작 전", mscript: "대본 쓰는 중", mboard: "시안 만드는 중", board: "시안 봐 주세요", mclip: "영상 만드는 중", clip: "영상 봐 주세요", ok: "통과"};
 const TAILSCALE = "영상이 안 나오면 이 기기에 Tailscale이 켜져 있는지 봐 주세요.";
 const ANCHOR = `<svg viewBox="0 0 320 180" aria-hidden="true"><g transform="translate(262 96)"><path d="M-40 84 q0 -42 40 -42 q40 0 40 42Z" fill="#efe6d2"/><rect x="-8" y="26" width="16" height="20" fill="#e6b594"/><ellipse cx="0" cy="12" rx="19" ry="23" fill="#f1c9ab"/><path d="M-22 16 q-4 -34 22 -34 q26 0 22 34 q-6 -20 -22 -20 q-16 0 -22 20Z" fill="#3a2418"/></g></svg>`;
-let J = null, BG = [], open = new Set(), wopen = true, big = null, pcAt = null, morning = false;
+let J = null, BG = [], open = new Set(), wopen = true, bopen = false, big = null, pcAt = null, morning = false;
 
 // ---------- 서버 ----------
 function toast(t) {
@@ -218,7 +219,7 @@ const dawn = t => new Date(t).toLocaleDateString("ko-KR", {month: "long", day: "
 const away = () => !pcAt || Date.now() - Date.parse(pcAt) > 12e4;
 const said = s => s.st === "mscript" ? s.live ?? "" : s.say;
 // 대강 보기: 시안 전에 고른 배경, 앵커 자리, 첫 참고 그림, 대본 첫 문장을 화면이 바로 맞춘다
-const rough = s => { const g = BG.find(b => b.id === s.bg);
+const rough = s => { const g = BG.find(b => b.id === (s.bg || J.bg));
   return `<div class="rough">${g?.url ? `<img class="bg" alt="" src="${esc(g.url)}">` : ""}${s.pics[0] ? `<img class="ref" alt="" src="${esc(s.pics[0].url)}">` : ""}<b>${esc(s.say.trim().split(/(?<=[.?!])\s/)[0] || s.goal || s.name)}</b>${s.anchor ? ANCHOR : ""}</div>`; };
 const view = s => s.board ? `<img class="pic" alt="${esc(s.name)} 시안" src="${esc(s.board)}">` : rough(s);
 const video = (url, poster) => `<video controls preload="none" playsinline${poster ? ` poster="${esc(poster)}"` : ""} src="${esc(url)}"></video>`;
@@ -249,7 +250,12 @@ const sayHtml = s => { const w = s.st === "mscript";
 const guideHtml = s => `<label>영상 지침<textarea rows="3" maxlength="1000" data-k="direction" placeholder="예: 왼쪽에 시킨 말, 오른쪽에 바뀌는 야구장. 글자는 크게">${esc(s.direction)}</textarea></label><p class="tip">캡처한 그림은 이 칸에 바로 붙여넣으세요 (Ctrl+V). 끌어다 놓아도 돼요. 그림은 세 장까지예요.</p>`;
 const picsHtml = s => s.pics.map((p, k) => `<span><img src="${esc(p.url)}" alt="그림 ${k + 1}"><b>그림 ${k + 1}</b><button class="btn" data-do="unpic" data-n="${esc(p.id)}">빼기</button></span>`).join("") +
   (s.pics.length < 3 ? `<label class="btn file">참고 그림 넣기<input type="file" accept="image/*" multiple data-pic aria-label="참고 그림 넣기"></label>` : "");
-const bgHtml = s => `<legend>배경</legend><div class="bgs">${BG.map(b => `<label><input type="radio" name="bg-${s.id}" data-k="bg" value="${esc(b.id)}"${b.id === s.bg ? " checked" : ""}>${b.url ? `<img alt="" loading="lazy" src="${esc(b.url)}">` : ""}<span>${esc(b.name || b.desc || b.id)}</span></label>`).join("") || `<p class="tip">배경 목록을 불러오지 못했어요. 기본 배경으로 만들어요.</p>`}</div>`;
+const bgName = b => esc(b?.name || b?.desc || b?.id || "");
+const bgPick = (name, k, at, first = "") => `<div class="bgs">${BG.length ? first + BG.map(b => bgItem(name, k, b.id, b.id === at, b, bgName(b))).join("") : `<p class="tip">배경 목록을 불러오지 못했어요. 지금 배경으로 만들어요.</p>`}</div>`;
+const bgItem = (name, k, value, on, b, label) => `<label><input type="radio" name="${name}"${k} value="${esc(value)}"${on ? " checked" : ""}>${b?.url ? `<img alt="" loading="lazy" src="${esc(b.url)}">` : ""}<span>${label}</span></label>`;
+const bgHtml = s => `<legend>배경</legend>` + bgPick("bg-" + s.id, ` data-k="bg"`, s.bg, bgItem("bg-" + s.id, ` data-k="bg"`, "", !s.bg, BG.find(b => b.id === J.bg), "전체 배경 그대로"));
+const wbgHtml = () => { const b = BG.find(x => x.id === J.bg);
+  return `<div class="now">${b?.url ? `<img alt="" src="${esc(b.url)}">` : ""}<div><h2 class="h">전체 배경</h2><p><b>${bgName(b) || esc(J.bg)}</b></p><p class="tip">단계에서 배경을 따로 고르지 않으면 이 배경으로 만들어요.</p></div><button class="btn" data-do="bfold" aria-expanded="${bopen}">${bopen ? "접기" : "배경 고르기"}</button></div>` + (bopen ? bgPick("wbg", "", J.bg) : ""); };
 const refsHtml = s => `참고 자료<textarea rows="1" maxlength="2000" data-k="refs" placeholder="공식 문서 링크나 메모를 한 줄에 하나씩">${esc(s.refs)}</textarea>`;
 
 function tapeHtml() {
@@ -290,7 +296,7 @@ function put(el, html, force) {
   if (last.get(el) === html) return;
   const a = document.activeElement, inside = el.contains(a);
   if (inside && !force && a.matches("textarea,input:not([type=checkbox],[type=radio],[type=file])")) return;
-  const key = inside && (a.dataset.do ? `[data-do="${a.dataset.do}"]` : a.dataset.k ? `[data-k="${a.dataset.k}"]${a.type === "radio" ? ":checked" : ""}` : a.dataset.to ? `[data-to="${a.dataset.to}"]` : a.name === "when" ? "[name=when]:checked" : "");
+  const key = inside && (a.dataset.do ? `[data-do="${a.dataset.do}"]` : a.dataset.k ? `[data-k="${a.dataset.k}"]${a.type === "radio" ? ":checked" : ""}` : a.dataset.to ? `[data-to="${a.dataset.to}"]` : ["when", "wbg"].includes(a.name) ? `[name=${a.name}]:checked` : "");
   el.innerHTML = html; last.set(el, html);
   if (key) el.querySelector(key)?.focus({preventScroll: true});
 }
@@ -302,11 +308,11 @@ function draw() {
   const final = J.youtube || location.hash.endsWith("/final");
   if ($("#main").dataset.v !== J.id + !!final) {
     $("#main").dataset.v = J.id + !!final;
-    $("#main").innerHTML = final ? `<div class="jobh"></div><div id="fin"></div>` : `<div class="jobh"></div><div id="tape" class="line"></div><section id="whole" class="whole"><div class="wtop"></div><div class="wnote"></div><div class="wflow"></div></section><div><div id="list"></div><div class="add"><button class="btn" data-do="add">단계 추가</button><button class="btn" data-do="base">이 틀을 기본으로 저장</button></div></div><div id="bar" class="act"></div>`;
+    $("#main").innerHTML = final ? `<div class="jobh"></div><div id="fin"></div>` : `<div class="jobh"></div><div id="tape" class="line"></div><section id="whole" class="whole"><div class="wtop"></div><div class="wnote"></div><div class="wflow"></div></section><section class="wbg" aria-label="전체 배경"></section><div><div id="list"></div><div class="add"><button class="btn" data-do="add">단계 추가</button><button class="btn" data-do="base">이 틀을 기본으로 저장</button></div></div><div id="bar" class="act"></div>`;
   }
   if (final) return drawFinal();
   put($(".jobh"), headHtml("문제 해결형 전개"));
-  put($("#tape"), tapeHtml()); const w = wholeHtml(); put($(".wtop"), w[0]); put($(".wnote"), noteHtml()); put($(".wflow"), w[1]); put($("#bar"), barHtml());
+  put($("#tape"), tapeHtml()); const w = wholeHtml(); put($(".wtop"), w[0]); put($(".wnote"), noteHtml()); put($(".wflow"), w[1]); put($(".wbg"), wbgHtml()); put($("#bar"), barHtml());
   const list = $("#list"), ids = J.stages.map(s => s.id);
   for (const x of [...list.children]) if (!ids.includes(x.dataset.id)) x.remove();
   J.stages.forEach((s, i) => {
@@ -381,7 +387,7 @@ const DO = {
   up: s => { const o = J.stages.map(x => x.id), i = o.indexOf(s.id); o.splice(i - 1, 0, o.splice(i, 1)[0]); return patch({order: o}); },
   del: s => { if (!s.say && !s.direction && !s.pics.length || confirm(`"${s.name}" 단계를 뺄까요? 대본과 만든 것도 함께 지워져요.`)) return patch({remove: s.id}); },
   fit: s => { keep(s, "sec", Math.min(120, len(s.say))); draw(); },
-  undo: s => patch({stage: s.id, undo: true}), wundo: () => patch({undo: true}), wfold: () => { wopen = !wopen; draw(); },
+  undo: s => patch({stage: s.id, undo: true}), wundo: () => patch({undo: true}), wfold: () => { wopen = !wopen; draw(); }, bfold: () => { bopen = !bopen; draw(); },
   write: s => ask({task: "script", stage: s.id}), wwrite: () => { wopen = true; return ask({task: "script"}); },
   board: s => produce({task: "board", stage: s.id}), clip: s => produce({task: "clip", stage: s.id}), allboard: () => produce({task: "board"}), allclip: () => produce({task: "clip"}),
   now: () => act("POST", "/now", {}), unlater: () => act("POST", "/stop", {later: true}),
@@ -399,12 +405,13 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("button[data-do],button[data-to]");
   if (!b) return;
   if (b.dataset.to) { open.add(b.dataset.to); draw(); return $(`[data-id="${b.dataset.to}"]`).scrollIntoView({block: "start"}); }
-  const quick = ["fold", "wfold", "big", "close", "prev", "next", "fit", "tofinal"].includes(b.dataset.do);
+  const quick = ["fold", "wfold", "bfold", "big", "close", "prev", "next", "fit", "tofinal"].includes(b.dataset.do);
   if (!quick) b.disabled = true; // 두 번 눌리지 않게
   try { await DO[b.dataset.do](stageAt(b), b); } catch (x) { toast(x.message); }
   if (!quick && b.isConnected) { b.disabled = false; const p = [...document.querySelectorAll(".top,.fr,.sayb,.hint,.pics,.out,.wtop,.wflow,#bar,#fin")].find(x => x.contains(b)); if (p && J) { last.delete(p); draw(); } }
 });
 document.addEventListener("input", e => {
+  if (e.target.name === "wbg") { J.bg = e.target.value; draw(); return patch({bg: J.bg}); }
   if (e.target.name === "when") { morning = !!e.target.value; return draw(); }
   if (J && "note" in e.target.dataset) { J.note = e.target.value; draft.note = {note: J.note}; return later(); }
   const t = e.target, w = t.dataset.w, k = w ? "say" : t.dataset.k;
