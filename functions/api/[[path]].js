@@ -4,6 +4,7 @@ import {getCatalog, putCatalog, editCatalog} from '../../lib/catalog.js';
 import {dailyList, dailyGet, saveDaily} from '../../lib/daily.js';
 import {scraps} from '../../lib/scrap.js';
 import {topics} from '../../lib/topics.js';
+import {docu} from '../../lib/docu.js';
 import {deepGet, deepMake} from '../../lib/deep.js';
 
 // /api/* : 서버 일. 논문 목록, 공부 주제, 방송국 기록 보기는 암호 없이 열리고, 방송 보내기는 방송국 열쇠, 나머지(공부 진도·스크랩 포함)는 기기 암호가 필요하다.
@@ -45,6 +46,8 @@ export async function onRequest(ctx) {
       if (req.method === 'PUT') return await putCatalog(req, env);
       if (req.method === 'POST') return await editCatalog(req, env);
     }
+    // 다큐제작실: 공개 없음. 방송국 열쇠와 기기 암호를 안에서 나눠 확인한다
+    if (head === 'docu') return await docu(req, env, parts.slice(1));
     // 공부 주제: 읽기는 공개, 등록과 단원 붙이기는 기기 암호
     if (head === 'topics' && !rest.includes('/') && req.method === 'GET') return await topics(req, env, rest);
     // 심화: 저장된 소개 읽기는 공개, 새로 쓰기는 아래에서 기기 암호를 확인한 뒤
