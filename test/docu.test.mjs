@@ -16,6 +16,24 @@ function fakeD1() {
   return {prepare: (q) => stmt(q), batch: async (list) => list.map((s) => s._exec()), _sql: sql};
 }
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+// R2 흉내: 길이를 아는 몸만 받고, Range 머리글을 읽는다
+function fakeR2() {
+  const m = new Map();
+  return {_m: m,
+    put: async (k, body) => { m.set(k, new Uint8Array(await new Response(body).arrayBuffer())); },
+    head: async (k) => m.has(k) ? {size: m.get(k).length} : null,
+    delete: async (k) => { m.delete(k); },
+    get: async (k, {range} = {}) => {
+      const b = m.get(k); if (!b) return null;
+      const r = /^bytes=(\d*)-(\d*)$/.exec(range?.get('range') || '');
+      if (r && +r[1] >= b.length) throw new Error('get: The requested range is not satisfiable (10039)');
+      const at = !r ? {offset: 0, length: b.length} : r[1] === '' ? {suffix: +r[2]} : {offset: +r[1], length: Math.min(r[2] === '' ? b.length : +r[2] + 1, b.length) - r[1]};
+      return {size: b.length, httpEtag: '"e"', range: at, body: at.suffix ? b.slice(-at.suffix) : b.slice(at.offset, at.offset + at.length)};
+    }};
+}
+const MP4 = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 1, 2]);
+const film = (t, body = MP4, h = {}) => call('PUT', `/jobs/${t.job}/${t.stage ? 'clips/' + t.stage : 'final'}?rev=${t.rev}`, body, {...PC, 'content-type': 'video/mp4', 'content-length': String(body.length), ...h});
+const watch = (path, headers) => { const u = new URL(path, 'https://wood-hub.pages.dev'); return api({request: new Request(u, {headers}), env, params: {path: u.pathname.slice(5).split('/')}, waitUntil: () => {}}); };
 let env, cookie;
 const PC = {authorization: 'Bearer bc-token-1'};
 async function call(method, path, body, headers = {cookie}) {
@@ -49,11 +67,12 @@ async function board(id, s) {
 async function clip(id, s) {
   await ask(id, {task: 'clip', stage: s});
   const t = await next();
-  assert.equal((await report(t, {result: {preview: `https://pc.example.ts.net/${s}.mp4`, seconds: 7}})).status, 200);
+  assert.equal((await film(t)).status, 200);
+  assert.equal((await report(t, {result: {seconds: 7}})).status, 200);
 }
 beforeEach(async () => {
   WAIT.total = 0; WAIT.step = 5;
-  env = {DB: fakeD1(), HUB_PASSWORD: 'pw-123', HUB_BROADCAST_TOKEN: 'bc-token-1'};
+  env = {DB: fakeD1(), DOCU_VIDEO: fakeR2(), HUB_PASSWORD: 'pw-123', HUB_BROADCAST_TOKEN: 'bc-token-1'};
   const r = await api({request: new Request('https://wood-hub.pages.dev/api/login', {method: 'POST', body: '{"password":"pw-123"}'}), env, params: {path: ['login']}});
   cookie = r.headers.get('set-cookie').split(';')[0];
 });
@@ -159,10 +178,11 @@ test('시안, 영상, 통과를 거치고 고치면 다시 만들어야 한다�
   assert.equal((await call('PATCH', '/jobs/' + id, {stage: 'p1', ok: true})).status, 400); // 볼 영상이 없다
   await ask(id, {task: 'clip', stage: 'p1'});
   t = await next();
-  for (const preview of ['http://a.ts.net/x', 'https://evil.com/x.mp4', 'https://evil.com/.ts.net']) assert.equal((await report(t, {result: {preview, seconds: 7}})).status, 400, preview);
-  assert.equal((await report(t, {result: {preview: 'https://pc.example.ts.net/p1.mp4', seconds: 7}})).status, 200);
+  assert.equal((await report(t, {result: {seconds: 7}})).status, 400); // 영상이 아직 없다
+  await film(t);
+  assert.equal((await report(t, {result: {seconds: 7, preview: 'https://evil.com/x.mp4'}})).status, 200); // 보낸 주소는 쓰지 않는다
   s = by(await get(id), 'p1');
-  assert.deepEqual([s.st, s.clip.preview], ['clip', 'https://pc.example.ts.net/p1.mp4']);
+  assert.deepEqual([s.st, s.clip.preview], ['clip', `/api/docu/jobs/${id}/clips/p1?rev=${t.rev}`]);
   s = by(await patch(id, {stage: 'p1', ok: true}), 'p1');
   assert.equal(s.st, 'ok');
   s = by(await patch(id, {stage: 'p1', set: {direction: '글자 크게'}}), 'p1');
@@ -184,21 +204,28 @@ test('모두 통과해야 이어 붙이고, 완성본이 있어야 올린다', a
   await ask(id, {task: 'final'});
   let t = await next();
   assert.equal(t.task, 'final');
-  assert.deepEqual(t.recipe.stages.map((s) => s.clip), ['https://pc.example.ts.net/p1.mp4', 'https://pc.example.ts.net/p2.mp4']);
-  await report(t, {result: {preview: 'https://pc.example.ts.net/final.mp4', seconds: 20}});
+  const at = `https://wood-hub.pages.dev/api/docu/jobs/${id}/`;
+  assert.deepEqual(t.recipe.stages.map((s) => s.clip.replace(/\d+$/, '')), [at + 'clips/p1?rev=', at + 'clips/p2?rev=']);
+  assert.equal((await watch(t.recipe.stages[0].clip, PC)).status, 200); // 방송국 열쇠로도 받는다
+  await film(t);
+  await report(t, {result: {seconds: 20}});
   let j = await get(id);
-  assert.deepEqual([j.final.preview, j.final.dirty], ['https://pc.example.ts.net/final.mp4', false]);
+  assert.deepEqual([j.final.preview, j.final.dirty], [`/api/docu/jobs/${id}/final?rev=${t.rev}`, false]);
   // 단계 하나를 다시 만들면 옛 완성본은 올릴 수 없다
   await clip(id, 'p1');
   await patch(id, {stage: 'p1', ok: true});
   assert.equal((await get(id)).final.dirty, true);
   assert.equal((await call('POST', `/jobs/${id}/tasks`, up)).status, 400);
   await ask(id, {task: 'final'});
-  await report(await next(), {result: {preview: 'https://pc.example.ts.net/final2.mp4', seconds: 20}});
+  t = await next();
+  await film(t);
+  await report(t, {result: {seconds: 20}});
+  const last = t.rev;
   assert.equal((await call('POST', `/jobs/${id}/tasks`, {...up, visibility: 'x'})).status, 400);
   await ask(id, up);
   t = await next();
   assert.deepEqual(t.upload, {title: '제목', visibility: 'unlisted'});
+  assert.equal(t.final, `${at}final?rev=${last}`);
   assert.equal((await report(t, {result: {youtube: 'https://evil.com/a'}})).status, 400);
   assert.equal((await report(t, {result: {youtube: 'https://youtu.be/abc'}})).status, 200);
   j = await get(id);
@@ -458,4 +485,40 @@ test('날짜와 시간을 정하면 그때 나간다. 지난 시간과 30일 넘
     mock.timers.setTime(Date.parse('2027-01-02T05:00:01Z'));
     assert.equal((await next()).task, 'board');
   } finally { mock.timers.reset(); }
+});
+
+test('영상은 방송국만 올리고, 암호 연 기기만 본다. 다시 만들면 앞의 것은 지운다', async () => {
+  const id = await make(), r2 = env.DOCU_VIDEO;
+  await written(id);
+  await board(id, 'p1');
+  await ask(id, {task: 'clip', stage: 'p1'});
+  let t = await next();
+  assert.equal((await film(t, MP4, {authorization: ''})).status, 401);
+  assert.equal((await film({...t, stage: 'p2'})).status, 400); // 만드는 중인 단계가 아니다
+  assert.equal((await film({...t, rev: 99})).status, 409);
+  assert.equal((await film(t, MP4, {'content-type': 'text/html'})).status, 400);
+  assert.equal((await film(t, MP4, {'content-length': ''})).status, 400);
+  assert.equal((await film(t, MP4, {'content-length': String(96 * 1024 * 1024)})).status, 400);
+  assert.equal(r2._m.size, 0);
+  env.DOCU_VIDEO = undefined;
+  assert.equal((await film(t)).status, 503);
+  env.DOCU_VIDEO = r2;
+  await film(t);
+  await report(t, {result: {seconds: 7}});
+  const url = by(await get(id), 'p1').clip.preview;
+  assert.equal((await watch(url, {})).status, 401);
+  let r = await watch(url, {cookie});
+  assert.deepEqual([r.status, r.headers.get('content-type'), r.headers.get('content-length'), r.headers.get('accept-ranges')], [200, 'video/mp4', '10', 'bytes']);
+  for (const [range, want, len] of [['bytes=0-1', 'bytes 0-1/10', 2], ['bytes=4-', 'bytes 4-9/10', 6], ['bytes=-3', 'bytes 7-9/10', 3]]) {
+    r = await watch(url, {cookie, range});
+    assert.deepEqual([r.status, r.headers.get('content-range'), (await r.arrayBuffer()).byteLength], [206, want, len]);
+  }
+  assert.equal((await watch(url, {cookie, range: 'bytes=50-'})).status, 416);
+  await clip(id, 'p1');
+  const now = by(await get(id), 'p1').clip.preview;
+  assert.notEqual(now, url);
+  assert.equal((await watch(url, {cookie})).status, 404);
+  assert.equal((await watch(now, {cookie})).status, 200);
+  await patch(id, {remove: 'p1'});
+  assert.equal(r2._m.size, 0);
 });
