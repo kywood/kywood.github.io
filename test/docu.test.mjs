@@ -191,17 +191,15 @@ test('시안, 영상, 통과를 거치고 고치면 다시 만들어야 한다�
   assert.deepEqual([s.st, s.dirty], ['ok', false]); // 되돌리면 그 영상 그대로다
 });
 
-test('모두 통과해야 이어 붙이고, 완성본이 있어야 올린다', async () => {
+test('단계 영상이 모두 나와야 이어 붙이고, 완성본이 있어야 올린다', async () => {
   const id = await make();
   for (const p of ['p3', 'p4', 'p5', 'p6', 'p7']) await patch(id, {remove: p});
   await written(id);
-  for (const p of ['p1', 'p2']) { await board(id, p); await clip(id, p); }
-  await patch(id, {stage: 'p1', ok: true});
+  await board(id, 'p1'); await clip(id, 'p1');
   assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'final'})).status, 400);
-  await patch(id, {stage: 'p2', ok: true});
+  await board(id, 'p2'); await clip(id, 'p2');
   const up = {task: 'upload', title: '제목', visibility: 'unlisted'};
   assert.equal((await call('POST', `/jobs/${id}/tasks`, up)).status, 400);
-  await ask(id, {task: 'final'});
   let t = await next();
   assert.equal(t.task, 'final');
   const at = `https://wood-hub.pages.dev/api/docu/jobs/${id}/`;
@@ -213,10 +211,8 @@ test('모두 통과해야 이어 붙이고, 완성본이 있어야 올린다', a
   assert.deepEqual([j.final.preview, j.final.dirty], [`/api/docu/jobs/${id}/final?rev=${t.rev}`, false]);
   // 단계 하나를 다시 만들면 옛 완성본은 올릴 수 없다
   await clip(id, 'p1');
-  await patch(id, {stage: 'p1', ok: true});
   assert.equal((await get(id)).final.dirty, true);
   assert.equal((await call('POST', `/jobs/${id}/tasks`, up)).status, 400);
-  await ask(id, {task: 'final'});
   t = await next();
   await film(t);
   await report(t, {result: {seconds: 20}});
@@ -468,6 +464,53 @@ test('전체 시안·전체 영상: 없거나 고친 단계만 만들고, 대본
   j = await get(id);
   assert.deepEqual(j.stages.map((s) => s.st), ['mboard', 'mboard', 'clip']);
   assert.equal(by(j, 'p1').say, 'p1 대본');
+});
+
+test('전체 영상은 시안이 덜 된 단계도 빼지 않고, 시안이 나온 뒤에 그 영상을 만든다', async () => {
+  const id = await make();
+  for (const s of ['p4', 'p5', 'p6', 'p7']) await patch(id, {remove: s});
+  await written(id);
+  await board(id, 'p1');
+  await ask(id, {task: 'board', stage: 'p2'});
+  const b2 = await next(); // p2 시안은 만드는 중, p3은 시안이 없다
+  let j = await ask(id, {task: 'clip'});
+  assert.deepEqual(j.stages.map((s) => [s.st, s.then]), [['mclip', false], ['mboard', true], ['mboard', true]]);
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'clip'})).status, 400); // 이미 다 시켰다
+  assert.deepEqual([(await next({tasks: ['clip']})).stage, (await next({tasks: ['clip']})).job], ['p1', null]); // 시안이 나오기 전에는 안 나간다
+  await ok('PUT', `/jobs/${id}/pics/p2?rev=${b2.rev}`, PNG, PC);
+  await report(b2, {result: {}});
+  let t = await next({tasks: ['clip']});
+  assert.deepEqual([t.task, t.stage], ['clip', 'p2']);
+  t = await next();
+  assert.deepEqual([t.task, t.stage], ['board', 'p3']);
+  await report(t, {error: '그림을 못 그렸어요.'}); // 시안이 실패하면 기다리던 영상도 거둔다
+  j = await get(id);
+  assert.deepEqual([by(j, 'p3').st, by(j, 'p3').error], ['none', '그림을 못 그렸어요.']);
+});
+
+test('단계 영상이 모두 나오면 통과 없이 저절로 이어 붙이고, 다시 만들면 새로 잇는다', async () => {
+  const id = await make();
+  for (const s of ['p3', 'p4', 'p5', 'p6', 'p7']) await patch(id, {remove: s});
+  await written(id);
+  for (const s of ['p1', 'p2']) await board(id, s);
+  await clip(id, 'p1');
+  assert.equal((await get(id)).tasks.final, null);
+  await clip(id, 'p2');
+  let t = await next();
+  assert.equal(t.task, 'final');
+  await clip(id, 'p1'); // 잇는 동안 한 단계를 다시 만들었다
+  await film(t);
+  await report(t, {result: {seconds: 20}});
+  let j = await get(id);
+  assert.deepEqual([j.final.dirty, j.tasks.final.state], [true, 'wait']);
+  t = await next();
+  await film(t);
+  await report(t, {result: {seconds: 20}});
+  j = await get(id);
+  assert.deepEqual([j.final.dirty, j.tasks.final, j.stages.map((s) => s.st).join()], [false, null, 'clip,clip']);
+  await ask(id, {task: 'clip', stage: 'p2'});
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'upload', title: '제목', visibility: 'unlisted'})).status, 400); // 만드는 중에는 안 올린다
+  assert.equal((await get(id)).youtube, null);
 });
 
 test('날짜와 시간을 정하면 그때 나간다. 지난 시간과 30일 넘는 때는 안 받는다', async () => {
