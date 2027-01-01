@@ -92,7 +92,9 @@
   .wv{background:var(--panel);border-top:4px solid var(--yellow);padding:14px 18px;display:grid;grid-template-columns:1.25fr 1fr;gap:10px 26px;align-items:start;scroll-margin-top:12px}.wv[hidden]{display:none}.vtop{grid-column:1/-1}.vplay:empty{display:none}.vplay:empty+.vtext{grid-column:1/-1}.vtext p{margin:0 0 10px}.vtext .judge{justify-content:flex-start}
   .lost{display:grid;place-items:center;aspect-ratio:16/9;margin:0;padding:16px;text-align:center}
   .play.off{border-color:var(--line)}.play.off>:first-child{opacity:.25}.cover{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-weight:800}
-  .judge{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}.dirty{margin:0;color:var(--accent);font-weight:700;font-size:14px}
+  .judge{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}.sync{border:2px solid var(--bad);padding:12px 14px;font-size:15px}.sync h4{margin:0;color:var(--bad);font-size:16px}.sync table{border-collapse:collapse;width:100%;margin:6px 0}.sync th,.sync td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);font-weight:400}.sync thead th{font-size:13px;color:var(--muted)}.sync td+td{color:var(--bad);font-weight:800}.sync .tip{margin-top:8px}
+  .step.miss{border-left-color:var(--bad)}.miss .chip{background:none;border-color:var(--bad);color:var(--bad)}.miss .play{border-color:var(--bad)}.tape .t-miss{border-bottom-color:var(--bad)}
+  .dirty{margin:0;color:var(--accent);font-weight:700;font-size:14px}
   .prog{list-style:none;margin:0;padding:0;font-size:14px;color:var(--muted)}.prog .running{color:var(--ink);font-weight:800}.prog .done::after{content:" 끝";color:var(--ok)}
   .final{display:grid;grid-template-columns:1.25fr 1fr;gap:26px;align-items:start}.final p{margin:0 0 10px}
   #fin{display:grid;gap:24px}.hint{margin-top:6px}.bgs .tip{grid-column:1/-1}
@@ -112,7 +114,7 @@
     .fr{margin-left:0;grid-template-columns:104px 1fr;gap:10px}.fold{grid-template-columns:1fr auto;gap:8px}.fold .chip{justify-self:start}.fold .say{grid-column:1/-1;grid-row:2}
     .io{grid-template-columns:1fr;padding-left:0;gap:18px}.out{position:static;order:-1}main .flow label{grid-template-columns:1fr;gap:0}}
   @media (max-width:600px){h1{font-size:24px}.new{padding:18px 14px}.desk a{padding:6px 9px;font-size:15px}.jobs a{grid-template-columns:1fr auto}.jobs span{grid-column:1/-1;grid-row:2}.yt{grid-template-columns:1fr;gap:12px}
-    .tape button{padding-left:3px}.tape b{font-size:0}.tape b::before{content:attr(data-n);font-size:15px}.tape small{font-size:10px}.judge .btn{flex:1}.act .btn{flex:1 1 auto}.wbg .bgs{grid-template-columns:repeat(3,1fr)}.steps{width:100%}.pick{width:100%;flex-wrap:wrap}main .pick [name=date]{width:100%}.pick>b{width:100%;margin-bottom:-6px}.pick label{flex:1 1 auto;justify-content:center;padding:0 4px}}
+    .tape button{padding-left:3px}.tape b{font-size:0}.tape b::before{content:attr(data-n);font-size:15px}.tape small{font-size:10px}.judge .btn{flex:1 1 auto;white-space:nowrap}.act .btn{flex:1 1 auto}.wbg .bgs{grid-template-columns:repeat(3,1fr)}.steps{width:100%}.pick{width:100%;flex-wrap:wrap}main .pick [name=date]{width:100%}.pick>b{width:100%;margin-bottom:-6px}.pick label{flex:1 1 auto;justify-content:center;padding:0 4px}}
 </style>
 </head>
 <body>
@@ -233,16 +235,25 @@ const video = (url, poster) => `<video controls preload="none" playsinline${post
 const kind = s => s.clip ? "영상" : s.board ? "시안" : "대강 보기";
 const prog = p => p ? `<ul class="prog">${p.map(x => `<li class="${x.state}">${esc(x.label)}</li>`).join("")}</ul>` : "";
 const waitTip = x => x.wait && away() ? "집 PC가 연결되어 있지 않아요. 연결되면 바로 시작해요." : x.wait ? "집 PC에 요청했어요. 차례가 되면 시작해요." : "집 PC가 만들고 있어요. 다 되면 이 자리에 나와요.";
+// 설정과 나온 것이 다른 단계. 통과시킨 것은 알고 넘긴 것이라 뺀다
+const miss = s => (s.st === "clip" || s.st === "board") && s.diff.length > 0;
+const PART = {say: "대본", direction: "영상 지침", bg: "배경", anchor: "앵커", refs: "참고 자료", pics: "참고 그림"};
+function syncHtml(s) {
+  const it = s.clip ? "영상" : "시안";
+  if (!s.diff.length) return s.dirty ? `<p class="dirty">왼쪽에서 고친 내용은 다시 만들어야 들어가요.</p>` : s.clip ? `<p class="tip">${s.checked ? "설정대로 나왔어요. 앵커, 배경, 대본을 확인했어요." : "설정대로 나왔는지 확인한 기록이 없는 영상이에요."}</p>` : "";
+  const say = (k, v) => k === "anchor" ? v ? "나옴" : "안 나옴" : bgName(BG.find(b => b.id === v)) || esc(v);
+  return `<div class="sync"><h4>설정과 ${it}이 안 맞아요</h4><table><thead><tr><th></th><th scope="col">지금 설정</th><th scope="col">이 ${it}</th></tr></thead><tbody>${s.diff.map(x => `<tr><th scope="row">${PART[x.k]}</th>${"now" in x ? `<td>${say(x.k, x.now)}</td><td>${say(x.k, x.made)}</td>` : `<td>지금 내용</td><td>다른 내용</td>`}</tr>`).join("")}</tbody></table><p class="tip">다시 만들면 지금 설정대로 들어가요.</p></div>`;
+}
 const why = s => s.error ? `<p class="bad" role="alert">${esc(s.error)}</p>` : "";
 
 // 단계 오른쪽: 지금까지 나온 결과. 시안 그림이 나왔던 자리에 영상이 나온다
 function outHtml(s) {
   if (making(s)) return `<h3>${name(s)}</h3><div class="play off">${view(s)}<span class="cover">${name(s)}</span></div><p class="tip">${s.later ? `${dawn(s.later)} ${s.st === "mclip" ? "영상을" : "시안을"} 만들어요. 그 전에 고친 내용도 들어가요.` : waitTip(s)}${s.then ? " 시안이 나오면 영상도 이어서 만들어요." : ""}</p>${prog(s.progress)}`;
   if (s.st === "none") return `<h3>대강 보기</h3>${rough(s)}<p class="tip">${s.say.trim() ? "배경과 앵커 자리만 맞춘 그림이에요. 시안을 만들면 영상 지침대로 그려요." : "대본이 있어야 시안을 만들 수 있어요."}</p>${why(s)}<div class="judge"><button class="btn main" data-do="board"${s.say.trim() ? "" : " disabled"}>시안 만들기</button></div>`;
-  const again = s.dirty ? `<p class="dirty">왼쪽에서 고친 내용은 다시 만들어야 들어가요.</p>` : "";
+  const again = syncHtml(s), off = s.diff.length || s.dirty;
   if (s.st === "board") return `<h3>시안</h3><div class="play">${view(s)}</div>${again}${why(s)}<div class="judge"><button class="btn" data-do="board">시안 다시 만들기</button><button class="btn main" data-do="clip">이대로 영상 만들기</button></div>`;
   const ok = s.st === "ok";
-  return `<h3>완성된 영상</h3><div class="play">${video(s.clip.preview, s.board)}</div>${again}${why(s)}<div class="judge"><button class="btn${s.dirty ? " main" : ""}" data-do="clip">다시 만들기</button><button class="btn${s.dirty ? "" : " main"}" data-do="ok"${ok || s.dirty ? " disabled" : ""}>${ok ? "통과함" : "통과"}</button></div>`;
+  return `<h3>완성된 영상</h3><div class="play">${video(s.clip.preview, s.board)}</div>${again}${why(s)}<div class="judge"><button class="btn${off && !ok ? " main" : ""}" data-do="clip">${s.diff.length ? "맞춰서 다시 만들기" : "다시 만들기"}</button><button class="btn${off ? "" : " main"}" data-do="ok"${ok || s.dirty ? " disabled" : ""}>${ok ? "통과함" : "통과"}</button></div>`;
 }
 const hintHtml = s => !s.say.trim() ? "이 단계만 써요. 앞뒤 단계의 대본에 이어지게 써요." :
   `읽는 데 약 ${len(s.say)}초예요.` + (len(s.say) > s.sec ? ` 정한 ${s.sec}초보다 길어요. <button type="button" class="btn" data-do="fit">${len(s.say)}초로 바꾸기</button>` : "");
@@ -250,7 +261,7 @@ const topHtml = (s, i) => `<span class="n">${i + 1}</span><label class="nm">이�
   `<label class="sc">초<input type="number" min="1" max="120" data-k="sec" value="${s.sec}"></label><label class="an"><input type="checkbox" data-k="anchor"${s.anchor ? " checked" : ""}> 앵커</label>` +
   `<span class="mv"><button class="btn" data-do="up"${i ? "" : " disabled"}>위로</button><button class="btn" data-do="del"${J.stages.length > 1 ? "" : " disabled"}>빼기</button></span>`;
 const rowHtml = s => `<button class="thumb" data-do="big" aria-label="${esc(s.name)} ${kind(s)} 크게 보기">${view(s)}<small>${kind(s)}</small></button>` +
-  `<button class="fold" data-do="fold" aria-expanded="${open.has(s.id)}"><span class="chip">${name(s)}</span><span class="say">${esc(said(s)) || "대본이 아직 없어요"}</span><b>${open.has(s.id) ? "접기" : "펼치기"}</b></button>`;
+  `<button class="fold" data-do="fold" aria-expanded="${open.has(s.id)}"><span class="chip">${miss(s) ? "설정과 안 맞음" : name(s)}</span><span class="say">${esc(said(s)) || "대본이 아직 없어요"}</span><b>${open.has(s.id) ? "접기" : "펼치기"}</b></button>`;
 const sayHtml = s => { const w = s.st === "mscript";
   return `<div class="sayh"><label for="say-${s.id}">대본 (읽을 말)</label>${s.old && !w ? `<button class="btn" data-do="undo">쓰기 전으로</button>` : ""}<button class="btn ai" data-do="write"${making(s) && !s.later ? " disabled" : ""}>${w ? s.wait ? "요청 중" : "쓰는 중" : s.say.trim() ? "AI로 다시 쓰기" : "AI로 대본 쓰기"}</button></div>` +
     `<textarea id="say-${s.id}" rows="4" maxlength="1500" data-k="say"${w ? " disabled" : ""} placeholder="${w ? "곧 쓰기 시작해요" : "직접 쓰거나 AI로 대본 쓰기를 누르세요"}">${esc(said(s))}</textarea>`; };
@@ -267,18 +278,18 @@ const refsHtml = s => `참고 자료<textarea rows="1" maxlength="2000" data-k="
 
 function tapeHtml() {
   const sum = J.stages.reduce((a, s) => a + s.sec, 0), over = sum - 120;
-  return `<div class="tape">${J.stages.map((s, i) => `<button class="t-${s.st}" style="flex:${s.sec}" data-to="${s.id}" aria-label="${esc(s.name)}, ${name(s)}"><b data-n="${i + 1}">${esc(s.name)}</b><small>${s.sec}초</small></button>`).join("")}<i style="flex:${Math.max(0, -over)}"></i></div>` +
+  return `<div class="tape">${J.stages.map((s, i) => `<button class="t-${miss(s) ? "miss" : s.st}" style="flex:${s.sec}" data-to="${s.id}" aria-label="${esc(s.name)}, ${miss(s) ? "설정과 안 맞음" : name(s)}"><b data-n="${i + 1}">${esc(s.name)}</b><small>${s.sec}초</small></button>`).join("")}<i style="flex:${Math.max(0, -over)}"></i></div>` +
     `<p>${over > 0 ? `<strong class="over">모두 ${mmss(sum)}예요. 한도 2분보다 ${over}초 길어요.</strong>` : `모두 ${mmss(sum)}예요. 한도 2분까지 ${-over}초 남았어요.`} 통과한 단계는 ${J.stages.length}개 중 ${J.stages.filter(s => s.st === "ok").length}개예요.</p>`;
 }
 // 전체 영상: 단계 영상이 모두 나오면 서버가 저절로 이어 붙인다
 const filmed = s => (s.st === "clip" || s.st === "ok") && !s.dirty;
 function filmHtml() {
-  const S = J.stages, f = J.final, t = J.tasks.final, on = t && t.state !== "fail", left = S.filter(s => !filmed(s)).length, good = f && !f.dirty && !on;
+  const S = J.stages, f = J.final, t = J.tasks.final, on = t && t.state !== "fail", left = S.filter(s => !filmed(s)).length, good = f && !f.dirty && !on, off = S.filter(miss);
   if (!f && !t && !S.some(s => s.clip)) return null;
   return [`<div class="sayh"><h2 class="h">전체 영상</h2>${stepsHtml(good ? 2 : left ? 0 : 1, [`단계 영상 ${S.length - left}/${S.length}`, "이어 붙이기", "완료"])}</div>`,
     f ? `<div class="play">${video(f.preview, S[0].board)}</div>` : "",
     on ? `<p><b>${t.later ? AFTER(t.later) : t.wait ? "이어 붙이기를 요청했어요." : "이어 붙이는 중이에요."}</b></p><p class="tip">${t.later ? dawn(t.later) + " 모두 이어 붙여요." : waitTip(t)}</p>${prog(t.progress)}` :
-    good ? `<p><b>${mmss(Math.round(f.seconds))}, ${S.length}단계를 모두 이어 붙인 영상이에요.</b></p><p>한 단계를 다시 만들면 전체 영상도 새로 이어 붙여요.</p><p class="tip">다 보고 괜찮으면 유튜브에 올리는 화면으로 가요. 올리는 것은 직접 누를 때만 해요.</p><div class="judge"><button class="btn" data-do="join">다시 이어 붙이기</button><button class="btn main" data-do="tofinal">유튜브에 올리기</button></div>` :
+    good ? `<p><b>${mmss(Math.round(f.seconds))}, ${S.length}단계를 모두 이어 붙인 영상이에요.</b></p>${off.length ? `<p class="bad">${off.map(s => esc(s.name)).join(", ")} 단계가 설정과 안 맞아요. 아래 그 단계에서 무엇이 다른지 볼 수 있어요.</p>` : ""}<p>한 단계를 다시 만들면 전체 영상도 새로 이어 붙여요.</p><p class="tip">다 보고 괜찮으면 유튜브에 올리는 화면으로 가요. 올리는 것은 직접 누를 때만 해요.</p><div class="judge"><button class="btn" data-do="join">다시 이어 붙이기</button><button class="btn main" data-do="tofinal">유튜브에 올리기</button></div>` :
     `${f ? `<p class="dirty">단계가 바뀌기 전의 영상이에요.</p>` : ""}${left ? `<p>남은 단계 ${left}개의 영상이 나오면 저절로 이어 붙여요. 통과는 누르지 않아도 돼요.</p>` : `<p>단계 영상이 모두 나왔어요.</p>`}${t?.error ? `<p class="bad" role="alert">${esc(t.error)}</p>` : ""}${left ? "" : `<div class="judge"><button class="btn main" data-do="join">모두 이어 붙이기</button></div>`}`];
 }
 // 전체 대본: 단계의 대본을 이어 보여 준다. 따로 저장하지 않으므로 어느 쪽에서 고쳐도 같다
@@ -301,7 +312,7 @@ function barHtml() {
   const S = J.stages, f = J.tasks.final?.state !== "fail" && J.tasks.final, all = S.every(filmed);
   const wait = [...S, f].filter(x => x?.later), busy = S.some(s => making(s) && !s.later) || f && !f.later, cnt = k => S.filter(s => s.later && s.st === k).length;
   const first = wait.map(x => x.later).sort()[0];
-  const nb = S.filter(needBoard).length, nc = S.filter(s => s.st === "board" || s.st === "clip" && s.dirty || s.say.trim() && (s.st === "none" || s.st === "mboard" && !s.then)).length, writing = S.some(s => s.st === "mscript");
+  const nb = S.filter(needBoard).length, nc = S.filter(s => s.st === "board" || s.st === "clip" && (s.dirty || miss(s)) || s.say.trim() && (s.st === "none" || s.st === "mboard" && !s.then)).length, writing = S.some(s => s.st === "mscript");
   const n1 = n => n && n < S.length ? ` (${n}개)` : "";
   let hot = true; // 노란색은 다음에 누를 버튼 하나만
   const btn = (t, d, on) => { const m = on && hot; if (m) hot = false; return on || !wait.length ? `<button class="btn${m ? " main big" : ""}" data-do="${d}"${on ? "" : " disabled"}>${t}</button>` : ""; };
@@ -342,7 +353,7 @@ function draw() {
     let x = list.querySelector(`[data-id="${s.id}"]`);
     if (!x) x = el(`<section data-id="${s.id}"><div class="top"></div><div class="fr"></div></section>`);
     if (list.children[i] !== x) list.insertBefore(x, list.children[i] || null);
-    x.className = "step s-" + s.st;
+    x.className = "step s-" + s.st + (miss(s) ? " miss" : "");
     for (const k in PARTS) put(x.querySelector("." + k), PARTS[k](s, i));
     let io = x.querySelector(".io");
     if (!open.has(s.id)) return io?.remove();
