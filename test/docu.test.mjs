@@ -740,3 +740,42 @@ test('말 빠르기는 단계마다 정하고, 바꾸면 영상만 다시 만든
   await report(t, {result: {seconds: 6, used: {speed: 1.1}}});
   assert.deepEqual([(await one()).dirty, (await one()).diff], [false, []]);
 });
+
+test('단계 제목 화면 빼기: 전체 지시나 체크로 바꾸면 단계는 두고 완성본만 다시 잇는다', async () => {
+  const id = await make();
+  for (const p of ['p3', 'p4', 'p5', 'p6', 'p7']) await patch(id, {remove: p});
+  await written(id);
+  for (const p of ['p1', 'p2']) { await board(id, p); await clip(id, p); }
+  const join = async () => { const t = await next(); assert.equal(t.task, 'final'); await film(t); await report(t, {result: {seconds: 14}}); return t; };
+  assert.equal((await join()).recipe.hide_cards, false);
+  const line = {stage: null, items: ['단계 제목 화면 빼기'], redo: 'final', set: {hide_cards: true}}, chat = {tasks: ['chat']};
+  await ask(id, {task: 'chat', stage: 'p1', text: '빼'});
+  let t = await next(chat);
+  assert.equal((await report(t, {result: {text: '답', plan: [line]}})).status, 400); // 단계 대화에서는 안 된다
+  await report(t, {error: '못 함'});
+  await ask(id, {task: 'chat', text: '제목 화면 빼 줘'});
+  t = await next(chat);
+  for (const bad of [{...line, redo: 'clip'}, {...line, set: {say: 'x'}}, {...line, set: {hide_cards: 1}}]) assert.equal((await report(t, {result: {text: '답', plan: [bad]}})).status, 400);
+  await report(t, {result: {text: '답', plan: [line, {stage: 'p1', items: ['빠르게'], redo: 'clip', set: {speed: 1.1}}]}});
+  await ok('POST', `/jobs/${id}/apply`, {talk: (await get(id)).talk[''].at(-1).id, stages: [null, 'p1']});
+  let j = await get(id);
+  assert.deepEqual([j.hide_cards, j.tasks.final, by(j, 'p1').st, by(j, 'p2').st], [true, null, 'mclip', 'clip']);
+  t = await next(); await film(t); await report(t, {result: {seconds: 6}});
+  assert.equal((await join()).recipe.hide_cards, true); // 단계까지 나온 뒤 한 번만 잇는다
+  assert.equal((await next()).job, null);
+  assert.equal((await get(id)).final.dirty, false);
+  await patch(id, {hide_cards: false});
+  j = await get(id);
+  assert.deepEqual([j.final.dirty, j.tasks.final], [true, null]); // 체크만으로는 만들지 않는다
+  assert.equal((await call('PATCH', '/jobs/' + id, {hide_cards: 'x'})).status, 400);
+});
+
+test('말 빠르기: 조금 다르거나 한계까지 늦춘 것은 맞는 것으로 본다', async () => {
+  const id = await make(); await written(id); await board(id, 'p1');
+  for (const [want, got, off] of [[1.1, 1.09, 0], [1.1, 1, 1], [0.8, 0.9, 0], [0.9, 1, 1], [0.9, 0.8, 1]]) {
+    await patch(id, {stage: 'p1', set: {speed: want}});
+    await ask(id, {task: 'clip', stage: 'p1'});
+    const t = await next(); await film(t); await report(t, {result: {seconds: 6, used: {speed: got}}});
+    assert.equal(by(await get(id), 'p1').diff.length, off, `${want} ${got}`);
+  }
+});

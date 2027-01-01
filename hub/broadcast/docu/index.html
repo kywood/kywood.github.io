@@ -111,7 +111,7 @@
   .pick label:has(:checked){background:var(--yellow);border-color:var(--yellow);color:var(--navy)}.pick label:has(:focus-visible){outline:3px solid var(--accent)}.pick input[type=radio]{position:absolute;opacity:0;pointer-events:none}main .pick [name=date]{width:auto;min-height:44px;font-size:15px}
   #big .h small{font-size:14px;color:var(--muted)}#big .view{width:min(100%,calc((92vh - 210px)*16/9));margin:12px auto}#big video{width:100%;aspect-ratio:16/9;background:#000}#big .btn{min-height:44px;padding:6px 16px;font-size:15px}
   /* 전체를 한 번에 고치기, 방송국 AI 대화창 */
-  .vplay{grid-row:span 2}.wfix{display:grid;gap:12px}.wfix[hidden]{display:none}.wfix h3,.plan h4{margin:0;font-size:18px}.wans{display:grid;gap:12px}.wans:empty{display:none}
+  .vplay{grid-row:span 3}main .cards{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)}.wfix{display:grid;gap:12px}.wfix[hidden]{display:none}.wfix h3,.plan h4{margin:0;font-size:18px}.wans{display:grid;gap:12px}.wans:empty{display:none}
   .chips{display:flex;gap:8px;flex-wrap:wrap}main .chips .btn{padding:4px 11px;font-size:14px}main .chips .ai{margin-left:auto}
   .plan{border:2px solid var(--yellow);padding:14px 16px;display:grid;gap:10px}.plan ul{list-style:none;margin:0;padding:0}.plan li+li{border-top:1px solid var(--line)}
   main .plan input{margin:1px 0 0}main .plan label{display:grid;grid-template-columns:20px 104px 1fr;gap:10px;align-items:start;padding:10px 0;font-size:16px;font-weight:400;color:var(--ink);cursor:pointer;line-height:1.45}.plan label>b{overflow-wrap:anywhere}.plan .no,.plan .no b{color:var(--muted)}.plan span{display:block}.plan details{margin-left:30px;font-size:15px}.plan details p{margin:0 0 10px;white-space:pre-wrap}.plan.past{border-color:var(--line)}
@@ -309,8 +309,8 @@ function filmHtml() {
     f ? `<div class="play">${video(f.preview, S[0].board)}</div>` : "",
     on ? `<p><b>${t.later ? AFTER(t.later) : t.wait ? "이어 붙이기를 요청했어요." : "이어 붙이는 중이에요."}</b></p><p class="tip">${t.later ? dawn(t.later) + " 모두 이어 붙여요." : waitTip(t)}</p>${prog(t.progress)}` :
     good ? `<p><b>${mmss(Math.round(f.seconds))}, ${S.length}단계를 모두 이어 붙인 영상이에요.</b></p>${off.length ? `<p class="bad">${off.map(s => esc(s.name)).join(", ")} 단계가 설정과 안 맞아요. 아래 그 단계에서 무엇이 다른지 볼 수 있어요.</p>` : ""}<p>한 단계를 다시 만들면 전체 영상도 새로 이어 붙여요.</p><div class="judge"><button class="btn" data-do="join">다시 이어 붙이기</button></div>` :
-    `${f ? `<p class="dirty">단계가 바뀌기 전의 영상이에요.</p>` : ""}${left ? `<p>남은 단계 ${left}개의 영상이 나오면 저절로 이어 붙여요. 통과는 누르지 않아도 돼요.</p>` : `<p>단계 영상이 모두 나왔어요.</p>`}${t?.error ? `<p class="bad" role="alert">${esc(t.error)}</p>` : ""}${left ? "" : `<div class="judge"><button class="btn main" data-do="join">모두 이어 붙이기</button></div>`}`,
-    f ? ytHtml(good) : ""];
+    `${f ? `<p class="dirty">바꾸기 전의 영상이에요.</p>` : ""}${left ? `<p>남은 단계 ${left}개의 영상이 나오면 저절로 이어 붙여요. 통과는 누르지 않아도 돼요.</p>` : `<p>단계 영상이 모두 나왔어요.</p>`}${t?.error ? `<p class="bad" role="alert">${esc(t.error)}</p>` : ""}${left ? "" : `<div class="judge"><button class="btn main" data-do="join">모두 이어 붙이기</button></div>`}`,
+    f ? ytHtml(good) : "", `<label class="cards"><input type="checkbox" name="cards"${J.hide_cards ? "" : " checked"}> 단계 사이 제목 화면 넣기 (예: 5. 인사)</label>`];
 }
 // 유튜브에 올라갈 모습: 보이는 글을 그대로 방송국에 맡긴다
 const AUTO = `<em class="tag">저절로</em>`, BYME = t => `<em class="tag me">${t}</em>`;
@@ -364,7 +364,7 @@ function put(el, html, force) {
   if (last.get(el) === html) return;
   const a = document.activeElement, inside = el.contains(a);
   if (inside && !force && a.matches("textarea,input:not([type=checkbox],[type=radio],[type=file])")) return;
-  const key = inside && (a.dataset.do ? `[data-do="${a.dataset.do}"]` : a.dataset.k ? `[data-k="${a.dataset.k}"]${a.type === "radio" ? ":checked" : ""}` : a.dataset.pick ? `[data-pick="${a.dataset.pick}"]` : a.dataset.to ? `[data-to="${a.dataset.to}"]` : ["when", "wbg"].includes(a.name) ? `[name=${a.name}]:checked` : "");
+  const key = inside && (a.dataset.do ? `[data-do="${a.dataset.do}"]` : a.dataset.k ? `[data-k="${a.dataset.k}"]${a.type === "radio" ? ":checked" : ""}` : a.dataset.pick ? `[data-pick="${a.dataset.pick}"]` : a.dataset.to ? `[data-to="${a.dataset.to}"]` : ["when", "wbg", "cards"].includes(a.name) ? a.name === "cards" ? "[name=cards]" : `[name=${a.name}]:checked` : "");
   el.innerHTML = html; last.set(el, html);
   if (key) el.querySelector(key)?.focus({preventScroll: true});
 }
@@ -376,12 +376,12 @@ function draw() {
   const final = J.youtube;
   if ($("#main").dataset.v !== J.id + !!final) {
     $("#main").dataset.v = J.id + !!final;
-    $("#main").innerHTML = final ? `<div class="jobh"></div><div id="fin"></div>` : `<div class="jobh"></div><div id="tape" class="line"></div><section id="wv" class="wv" aria-label="전체 영상" hidden><div class="vtop"></div><div class="vplay"></div><div class="vtext"></div><div class="wfix"><h3>전체를 한 번에 고치기</h3><textarea rows="2" maxlength="1000" data-say aria-label="전체에 시킬 말" placeholder="예: 기술 이야기 부분은 빼고 말을 조금 빠르게 해 줘"></textarea><div class="chips">${chips(CHIPS.fix)}<button class="btn ai" data-do="send">보내기</button></div><div class="wans"></div></div><div class="vyt"></div></section><section id="whole" class="whole"><div class="wtop"></div><div class="wnote"></div><div class="wflow"></div></section><section class="wbg" aria-label="전체 배경"></section><div><div id="list"></div><div class="add"><button class="btn" data-do="add">단계 추가</button><button class="btn" data-do="base">이 틀을 기본으로 저장</button></div></div><div id="bar" class="act"></div><button id="askb" data-do="talk" aria-label="방송국 AI와 이야기하기"><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19Z" stroke-linejoin="round"/><path d="M9 10h6M9 14h4"/></svg></i><b>방송국 AI</b></button>
+    $("#main").innerHTML = final ? `<div class="jobh"></div><div id="fin"></div>` : `<div class="jobh"></div><div id="tape" class="line"></div><section id="wv" class="wv" aria-label="전체 영상" hidden><div class="vtop"></div><div class="vplay"></div><div class="vtext"></div><div class="vcard"></div><div class="wfix"><h3>전체를 한 번에 고치기</h3><textarea rows="2" maxlength="1000" data-say aria-label="전체에 시킬 말" placeholder="예: 기술 이야기 부분은 빼고 말을 조금 빠르게 해 줘"></textarea><div class="chips">${chips(CHIPS.fix)}<button class="btn ai" data-do="send">보내기</button></div><div class="wans"></div></div><div class="vyt"></div></section><section id="whole" class="whole"><div class="wtop"></div><div class="wnote"></div><div class="wflow"></div></section><section class="wbg" aria-label="전체 배경"></section><div><div id="list"></div><div class="add"><button class="btn" data-do="add">단계 추가</button><button class="btn" data-do="base">이 틀을 기본으로 저장</button></div></div><div id="bar" class="act"></div><button id="askb" data-do="talk" aria-label="방송국 AI와 이야기하기"><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19Z" stroke-linejoin="round"/><path d="M9 10h6M9 14h4"/></svg></i><b>방송국 AI</b></button>
       <aside id="talk" aria-label="방송국 AI" hidden><div class="tkh"></div><div class="log" role="log"></div><div class="tkf"><div class="chips"></div><div class="shot"></div><div><textarea rows="2" maxlength="1000" data-say aria-label="할 말" placeholder="할 말을 적어 주세요. 캡처도 붙여넣을 수 있어요"></textarea><button class="btn ai" data-do="send">보내기</button></div></div></aside>`;
   }
   if (final) return drawDone();
   put($(".jobh"), headHtml("문제 해결형 전개"));
-  put($("#tape"), tapeHtml()); const v = filmHtml(); $("#wv").hidden = !v; if (v) ["vtop", "vplay", "vtext", "vyt"].forEach((k, i) => put($("." + k), v[i])); drawTalk(); const w = wholeHtml(); put($(".wtop"), w[0]); put($(".wnote"), noteHtml()); put($(".wflow"), w[1]); put($(".wbg"), wbgHtml()); put($("#bar"), barHtml());
+  put($("#tape"), tapeHtml()); const v = filmHtml(); $("#wv").hidden = !v; if (v) ["vtop", "vplay", "vtext", "vyt", "vcard"].forEach((k, i) => put($("." + k), v[i])); drawTalk(); const w = wholeHtml(); put($(".wtop"), w[0]); put($(".wnote"), noteHtml()); put($(".wflow"), w[1]); put($(".wbg"), wbgHtml()); put($("#bar"), barHtml());
   const list = $("#list"), ids = J.stages.map(s => s.id);
   for (const x of [...list.children]) if (!ids.includes(x.dataset.id)) x.remove();
   J.stages.forEach((s, i) => {
@@ -399,16 +399,16 @@ function draw() {
 }
 // ---------- 방송국 AI와 이야기하기 ----------
 // 방('')은 방송 전체, 나머지는 단계. 전체 영상 옆 칸은 전체 방의 마지막 답만 보여 준다.
-const CHIPS = {fix: ["말을 조금 빠르게 해 줘", "화면에서 단계 번호와 이름을 빼 줘", "어색한 곳이 있어?"], whole: ["어색한 곳이 있어?", "2분 안에 맞아?", "왜 오래 걸려?"], stage: ["왜 이렇게 만들었어?", "설정과 다른 곳이 있어?", "더 좋게 고칠 곳은?"]};
+const CHIPS = {fix: ["말을 조금 빠르게 해 줘", "단계 제목 화면을 빼 줘", "어색한 곳이 있어?"], whole: ["어색한 곳이 있어?", "2분 안에 맞아?", "왜 오래 걸려?"], stage: ["왜 이렇게 만들었어?", "설정과 다른 곳이 있어?", "더 좋게 고칠 곳은?"]};
 const chips = l => l.map(t => `<button class="btn" data-do="chip">${t}</button>`).join("");
 const title = s => `${J.stages.indexOf(s) + 1}. ${esc(s.name)}`;
-const picked = t => picks[t.id] ||= new Set(t.plan.filter(p => p.pick).map(p => p.stage));
+const WHOLE = {id: ""}, picked = t => picks[t.id] ||= new Set(t.plan.filter(p => p.pick).map(p => p.stage ?? "")); // ""는 방송 전체 줄
 function planHtml(t, live) {
   if (!t.plan.length) return "";
-  const on = picked(t), rows = J.stages.map(s => [s, t.plan.find(p => p.stage === s.id)]).filter(x => x[1]), n = rows.filter(([s]) => on.has(s.id)).length, cut = rows.filter(([s, p]) => on.has(s.id) && p.redo === "remove").length;
+  const on = picked(t), rows = [WHOLE, ...J.stages].map(s => [s, t.plan.find(p => (p.stage ?? "") === s.id)]).filter(x => x[1]), n = rows.filter(([s]) => on.has(s.id)).length, has = k => rows.filter(([s, p]) => on.has(s.id) && p.redo === k).length, cut = has("remove"), all = has("final");
   if (t.done) return `<p class="tip">이대로 시켰어요. 다 되면 전체 영상도 새로 이어 붙여요.</p>`;
-  return `<div class="plan${live ? "" : " past"}"><h4>이렇게 바꿀게요</h4><ul>${rows.map(([s, p]) => `<li><label class="${on.has(s.id) ? "" : "no"}"><input type="checkbox" data-pick="${t.id}:${s.id}"${on.has(s.id) ? " checked" : ""}${live ? "" : " disabled"}><b>${title(s)}</b><span>${on.has(s.id) ? p.items.map(x => `<span>${esc(x)}</span>`).join("") + ("speed" in p.set ? `<span class="tip">말 빠르기 ${p.was.speed}배에서 ${p.set.speed}배로</span>` : "") : "그대로 두기"}</span></label>${"say" in p.set ? `<details><summary>새 대본 보기</summary><p>${esc(p.set.say)}</p></details>` : ""}</li>`).join("")}</ul>` +
-    (live ? `<div class="judge"><button class="btn main" data-do="apply" data-n="${t.id}"${n ? "" : " disabled"}>${!n ? "바꿀 단계를 골라 주세요" : cut === n ? `${n}개 단계 빼기` : cut ? `${n}개 단계 바꾸기` : `${n}개 단계 다시 만들기`}</button></div><p class="tip">누르기 전에는 아무것도 바뀌지 않아요.${mode === "now" ? "" : " 아래에서 고른 제작 시간에 만들어요."}</p>` : "") + `</div>`;
+  return `<div class="plan${live ? "" : " past"}"><h4>이렇게 바꿀게요</h4><ul>${rows.map(([s, p]) => `<li><label class="${on.has(s.id) ? "" : "no"}"><input type="checkbox" data-pick="${t.id}:${s.id}"${on.has(s.id) ? " checked" : ""}${live ? "" : " disabled"}><b>${s === WHOLE ? "전체" : title(s)}</b><span>${on.has(s.id) ? p.items.map(x => `<span>${esc(x)}</span>`).join("") + ("speed" in p.set ? `<span class="tip">말 빠르기 ${p.was.speed}배에서 ${p.set.speed}배로</span>` : "") : "그대로 두기"}</span></label>${"say" in p.set ? `<details><summary>새 대본 보기</summary><p>${esc(p.set.say)}</p></details>` : ""}</li>`).join("")}</ul>` +
+    (live ? `<div class="judge"><button class="btn main" data-do="apply" data-n="${t.id}"${n ? "" : " disabled"}>${!n ? "바꿀 단계를 골라 주세요" : all === n ? "전체 영상 다시 잇기" : cut === n ? `${n}개 단계 빼기` : all ? "이대로 다시 만들기" : cut ? `${n}개 단계 바꾸기` : `${n}개 단계 다시 만들기`}</button></div><p class="tip">누르기 전에는 아무것도 바뀌지 않아요.${mode === "now" ? "" : " 아래에서 고른 제작 시간에 만들어요."}</p>` : "") + `</div>`;
 }
 function waitHtml(r) {
   const c = J.chats[r];
@@ -513,7 +513,7 @@ const DO = {
     if (!text) return t.focus();
     if (await ask({task: "chat", stage: r || null, text, pic: side && shot ? shot.pic : null})) { t.value = ""; if (side) shot = null; } },
   resend: (s, b) => ask({task: "chat", stage: b.dataset.n || null}), hush: (s, b) => act("POST", "/stop", {task: "chat", stage: b.dataset.n}), unshot: () => { shot = null; },
-  apply: (s, b) => { const id = +b.dataset.n, t = Object.values(J.talk).flat().find(x => x.id === id), stages = t.plan.map(p => p.stage).filter(x => picked(t).has(x)), cut = J.stages.filter(x => stages.includes(x.id) && t.plan.find(p => p.stage === x.id).redo === "remove");
+  apply: (s, b) => { const id = +b.dataset.n, t = Object.values(J.talk).flat().find(x => x.id === id), stages = t.plan.map(p => p.stage).filter(x => picked(t).has(x ?? "")), cut = J.stages.filter(x => stages.includes(x.id) && t.plan.find(p => p.stage === x.id).redo === "remove");
     if (!cut.length || confirm(`${cut.map(x => `"${x.name}"`).join(", ")} 단계를 뺄까요? 대본과 만든 것도 함께 지워져요.`)) return produce({talk: id, stages}, x => act("POST", "/apply", x)); },
   ywrite: () => ask({task: "meta"}), ystop: () => act("POST", "/stop", {task: "meta"}), yundo: () => patch({undoYt: true}),
   cadd: () => { setYt("cards", [...J.yt.cards, {at: 0, text: ""}]); draw(); }, cdel: (s, b) => { setYt("cards", J.yt.cards.filter((c, i) => i !== +b.dataset.n)); draw(); }
@@ -532,6 +532,7 @@ document.addEventListener("input", e => {
   if (e.target.dataset.pick) { const [t, s] = e.target.dataset.pick.split(":"); e.target.checked ? picks[t].add(s) : picks[t].delete(s); return draw(); }
   if ("room" in e.target.dataset) { room = e.target.value; shot = null; return draw(); }
   if (e.target.name === "wbg") { J.bg = e.target.value; draw(); return patch({bg: J.bg}); }
+  if (e.target.name === "cards") { J.hide_cards = !e.target.checked; draw(); return patch({hide_cards: J.hide_cards}); }
   if (e.target.name === "when") { mode = e.target.value; date ||= kst(Date.now() + 36e5).slice(0, 14) + "00"; return draw(); }
   if (e.target.name === "date") { date = e.target.value; return; }
   if (J && "note" in e.target.dataset) { J.note = e.target.value; draft.note = {note: J.note}; return later(); }
