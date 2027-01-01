@@ -198,7 +198,7 @@ test('단계 영상이 모두 나와야 이어 붙이고, 완성본이 있어야
   await board(id, 'p1'); await clip(id, 'p1');
   assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'final'})).status, 400);
   await board(id, 'p2'); await clip(id, 'p2');
-  const up = {task: 'upload', title: '제목', visibility: 'unlisted'};
+  const yt = {title: '제목', desc: '설명', comment: '댓글', cards: [{at: 36, text: '지난 영상'}], visibility: 'unlisted'}, up = {task: 'upload', yt};
   assert.equal((await call('POST', `/jobs/${id}/tasks`, up)).status, 400);
   let t = await next();
   assert.equal(t.task, 'final');
@@ -217,14 +217,18 @@ test('단계 영상이 모두 나와야 이어 붙이고, 완성본이 있어야
   await film(t);
   await report(t, {result: {seconds: 20}});
   const last = t.rev;
-  assert.equal((await call('POST', `/jobs/${id}/tasks`, {...up, visibility: 'x'})).status, 400);
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, up)).status, 400); // 집 PC가 올리기를 받겠다고 하기 전
+  await next({tasks: ['upload']});
+  assert.equal((await get(id)).uploader, true);
+  for (const bad of [{visibility: 'x'}, {title: ' '}, {desc: '<b>'}, {desc: '가'.repeat(1700)}, {cards: [{at: -1, text: ''}]}]) assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'upload', yt: {...yt, ...bad}})).status, 400, JSON.stringify(bad).slice(0, 40));
   await ask(id, up);
   t = await next();
-  assert.deepEqual(t.upload, {title: '제목', visibility: 'unlisted'});
+  assert.deepEqual(t.upload, yt);
   assert.equal(t.final, `${at}final?rev=${last}`);
   assert.equal((await report(t, {result: {youtube: 'https://evil.com/a'}})).status, 400);
-  assert.equal((await report(t, {result: {youtube: 'https://youtu.be/abc'}})).status, 200);
+  assert.equal((await report(t, {result: {youtube: 'https://youtu.be/abc', comment_id: 'Ugx.1_a-b'}})).status, 200);
   j = await get(id);
+  assert.equal(j.yt.comment_id, 'Ugx.1_a-b');
   assert.equal(j.youtube, 'https://youtu.be/abc');
   assert.equal((await ok('GET', '/jobs')).jobs[0].turn, 'done');
   assert.equal((await call('PATCH', '/jobs/' + id, {stage: 'p1', set: {sec: 5}})).status, 409); // 끝난 방송
@@ -509,7 +513,7 @@ test('단계 영상이 모두 나오면 통과 없이 저절로 이어 붙이고
   j = await get(id);
   assert.deepEqual([j.final.dirty, j.tasks.final, j.stages.map((s) => s.st).join()], [false, null, 'clip,clip']);
   await ask(id, {task: 'clip', stage: 'p2'});
-  assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'upload', title: '제목', visibility: 'unlisted'})).status, 400); // 만드는 중에는 안 올린다
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'upload', yt: {}})).status, 400); // 만드는 중에는 안 올린다
   assert.equal((await get(id)).youtube, null);
 });
 
@@ -607,4 +611,32 @@ test('영상을 만들며 장면을 다시 짜면 그 단계의 시안 그림도
   await ok('PUT', `/jobs/${id}/pics/p1?rev=${t.rev}`, pic, PC);
   await film(t); await report(t, {result: {seconds: 7}});
   assert.notEqual(by(await get(id), 'p1').board, old);
+});
+
+test('유튜브에 올릴 글: 첫 완성본이 나오면 AI가 쓰고, 직접 고치면 멈추고, 쓰기 전으로 돌린다', async () => {
+  const id = await make();
+  for (const p of ['p3', 'p4', 'p5', 'p6', 'p7']) await patch(id, {remove: p});
+  await written(id);
+  for (const p of ['p1', 'p2']) { await board(id, p); await clip(id, p); }
+  let t = await next(); await film(t); await report(t, {result: {seconds: 20}});
+  let j = await get(id);
+  assert.equal(j.tasks.meta.state, 'wait');
+  assert.deepEqual([j.yt.title, j.yt.desc], ['OpenSpec', '자료\n공식: https://openspec.dev/']);
+  assert.match((await ok('GET', '/jobs')).jobs[0].text, /완성본을 봐/); // 글 쓰기는 기다리게 하지 않는다
+  assert.equal((await next()).job, null); // meta를 모르는 방송국에는 안 나간다
+  t = await next({tasks: ['meta']});
+  assert.deepEqual([t.task, t.sources.length, t.recipe.stages[0].seconds], ['meta', 1, 7]);
+  await patch(id, {yt: {title: '내 제목'}});
+  const wrote = {title: 'AI 제목', desc: 'AI 설명', comment: 'AI 댓글', cards: [{at: 3, text: '재생목록'}]};
+  assert.equal((await report(t, {result: wrote})).status, 409);
+  await ask(id, {task: 'meta'});
+  t = await next({tasks: ['meta']});
+  await patch(id, {yt: {visibility: 'public'}}); // 공개 범위는 쓰기를 멈추지 않는다
+  assert.equal((await report(t, {result: wrote})).status, 200);
+  j = await get(id);
+  assert.deepEqual([j.yt.title, j.yt.visibility, j.yt.old, j.tasks.meta], ['AI 제목', 'public', true, null]);
+  await patch(id, {undoYt: true});
+  j = await get(id);
+  assert.deepEqual([j.yt.title, j.yt.old], ['내 제목', false]);
+  assert.equal((await call('PATCH', '/jobs/' + id, {yt: {title: 5}})).status, 400);
 });
