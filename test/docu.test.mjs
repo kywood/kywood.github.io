@@ -565,3 +565,46 @@ test('영상은 방송국만 올리고, 암호 연 기기만 본다. 다시 만�
   await patch(id, {remove: 'p1'});
   assert.equal(r2._m.size, 0);
 });
+
+test('영상에 실제로 쓴 것(used)이 설정과 다르면 무엇이 다른지 알리고, 전체 영상 만들기에 다시 넣는다', async () => {
+  const id = await make(); await written(id);
+  await patch(id, {stage: 'p1', set: {anchor: true}});
+  await board(id, 'p1');
+  const shot = async (used) => {
+    await ask(id, {task: 'clip', stage: 'p1'});
+    const t = await next();
+    await film(t);
+    return [t, await report(t, {result: {seconds: 7, ...(used && {used})}})];
+  };
+  const one = async () => by(await get(id), 'p1');
+  await shot();
+  let s = await one();
+  assert.deepEqual([s.diff, s.checked], [[], false]); // 기록이 없으면 확인 못 함
+  const [t, r] = await shot({anchor: false, bg: 'bg05', say: 'p1 대본.', pics_seen: []});
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  s = await one();
+  assert.deepEqual([s.diff, s.checked, s.dirty, s.st], [[{k: 'anchor', now: true, made: false}], true, false, 'clip']);
+  assert.deepEqual(s.clip, {preview: `/api/docu/jobs/${id}/clips/p1?rev=${t.rev}`, seconds: 7});
+  // 만든 뒤에 고친 것도 같은 표에 나온다. 부호만 다른 대본은 같은 말이다
+  await patch(id, {stage: 'p1', set: {anchor: false, direction: '크게'}});
+  assert.deepEqual((await one()).diff, [{k: 'direction'}]);
+  await patch(id, {stage: 'p1', set: {anchor: true, direction: ''}});
+  await ask(id, {task: 'clip'});
+  assert.equal(by(await get(id), 'p1').st, 'mclip');
+  const n = await next({tasks: ['clip']});
+  assert.equal((await report(n, {result: {seconds: 7, used: {anchor: '예'}}})).status, 400);
+  await film(n);
+  assert.equal((await report(n, {result: {seconds: 7, used: {anchor: true}}})).status, 200);
+  assert.deepEqual((await one()).diff, []);
+});
+
+test('영상을 만들며 장면을 다시 짜면 그 단계의 시안 그림도 바꾼다', async () => {
+  const id = await make(); await written(id); await board(id, 'p1');
+  const old = by(await get(id), 'p1').board;
+  await ask(id, {task: 'clip', stage: 'p1'});
+  const t = await next(), pic = new Uint8Array([...PNG, 9]);
+  assert.equal((await call('PUT', `/jobs/${id}/pics/p2?rev=${t.rev}`, pic, PC)).status, 400);
+  await ok('PUT', `/jobs/${id}/pics/p1?rev=${t.rev}`, pic, PC);
+  await film(t); await report(t, {result: {seconds: 7}});
+  assert.notEqual(by(await get(id), 'p1').board, old);
+});
