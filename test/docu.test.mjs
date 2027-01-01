@@ -640,3 +640,103 @@ test('유튜브에 올릴 글: 첫 완성본이 나오면 AI가 쓰고, 직접 �
   assert.deepEqual([j.yt.title, j.yt.old], ['내 제목', false]);
   assert.equal((await call('PATCH', '/jobs/' + id, {yt: {title: 5}})).status, 400);
 });
+
+test('AI에게 묻기: 묻고, 답의 바꿀 것에서 고른 단계만 바꿔 다시 만든다', async () => {
+  const id = await make(); await written(id);
+  for (const p of ['p1', 'p2']) { await board(id, p); await clip(id, p); }
+  const chat = {tasks: ['chat']}, q = '기술 이야기는 빼고 말을 조금 빠르게';
+  assert.equal((await get(id)).chatter, false);
+  await next(chat);
+  assert.equal((await get(id)).chatter, true);
+  await ask(id, {task: 'chat', text: q});
+  let j = await get(id);
+  assert.deepEqual([j.talk[''][0].text, j.chats[''].state, by(j, 'p1').st], [q, 'wait', 'clip']);
+  assert.match((await ok('GET', '/jobs')).jobs[0].text, /영상 2개를 봐/); // 묻는 것은 만드는 일이 아니다
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'chat', text: '또'})).status, 409); // 답을 기다리는 중
+  assert.equal((await next()).job, null); // chat을 모르는 방송국에는 안 나간다
+  await ok('POST', `/jobs/${id}/stop`, {}); // 그만 만들기는 대화를 지우지 않는다
+  const t = await next(chat);
+  assert.deepEqual([t.task, t.stage, t.talk.at(-1).text], ['chat', null, q]);
+  assert.equal((await report(t, {partial: '쓰는'})).status, 200);
+  assert.equal((await get(id)).chats[''].live, '쓰는');
+  const plan = [{stage: 'p1', items: ['말을 조금 빠르게'], redo: 'clip', set: {direction: '말을 조금 빠르게'}}, {stage: 'p2', items: ['새 대본'], redo: 'board', set: {say: '새 대본', anchor: false}}];
+  for (const bad of [[{...plan[0], stage: 'p99'}], [plan[0], plan[0]], [{...plan[0], redo: 'final'}], [{...plan[0], set: {name: 'x'}}], [{...plan[0], items: []}]])
+    assert.equal((await report(t, {result: {text: '답', plan: bad}})).status, 400);
+  assert.equal((await report(t, {result: {text: '이렇게 바꿀게요', plan}})).status, 200);
+  j = await get(id);
+  const a = j.talk[''].at(-1);
+  assert.deepEqual([a.who, a.done, j.chats[''], by(j, 'p1').direction], ['ai', false, undefined, '']); // 누르기 전에는 그대로
+  const go = (stages) => call('POST', `/jobs/${id}/apply`, {talk: a.id, stages});
+  assert.equal((await go([])).status, 400);
+  assert.equal((await go(['p2', 'p3'])).status, 400);
+  await patch(id, {stage: 'p2', set: {say: '그 사이 고침'}});
+  assert.equal((await go(['p1', 'p2'])).status, 409); // 답이 나온 뒤 고친 것은 덮지 않는다
+  assert.equal(by(await get(id), 'p1').direction, '');
+  assert.equal((await go(['p1'])).status, 200);
+  assert.equal((await go(['p1'])).status, 409); // 두 번 누르기
+  j = await get(id);
+  assert.deepEqual([by(j, 'p1').direction, by(j, 'p1').st, by(j, 'p2').say, j.talk[''].at(-1).done], ['말을 조금 빠르게', 'mclip', '그 사이 고침', true]);
+  const c = await next();
+  assert.deepEqual([c.task, c.stage, c.fix], ['clip', 'p1', ['말을 조금 빠르게']]);
+  await film(c); await report(c, {result: {seconds: 6, did: '말을 1.1배로 했어요'}});
+  assert.equal((await get(id)).talk[''].at(-1).text, '1. 문제: 말을 1.1배로 했어요');
+});
+
+test('단계에서 물으면 그 단계만 바꾸고, 대본이 바뀌면 시안부터 다시 만든다. 캡처를 붙일 수 있다', async () => {
+  const id = await make(); await written(id); await board(id, 'p2'); await clip(id, 'p2'); await next({tasks: ['chat']});
+  const {pic} = await ok('POST', `/jobs/${id}/refs?talk=1`, PNG);
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, {task: 'chat', stage: 'p2', text: 'x', pic: 'board-p2'})).status, 400);
+  await ask(id, {task: 'chat', stage: 'p2', text: '여기 왜 이래?', pic});
+  let t = await next({tasks: ['chat']});
+  assert.match(t.talk[0].pic, new RegExp('^https://.*/pics/' + pic));
+  assert.equal((await report(t, {error: 'AI가 멈췄어요'})).status, 200);
+  assert.equal((await get(id)).chats.p2.error, 'AI가 멈췄어요');
+  await ask(id, {task: 'chat', stage: 'p2'}); // 같은 말을 다시 보낸다
+  assert.equal((await get(id)).talk.p2.length, 1);
+  t = await next({tasks: ['chat']});
+  const line = {stage: 'p2', items: ['짧게'], redo: 'board', set: {say: '짧은 대본'}};
+  assert.equal((await report(t, {result: {text: '답', plan: [{...line, stage: 'p1'}]}})).status, 400);
+  await report(t, {result: {text: '답', plan: [line]}});
+  await ok('POST', `/jobs/${id}/apply`, {talk: (await get(id)).talk.p2.at(-1).id, stages: ['p2']});
+  let s = by(await get(id), 'p2');
+  assert.deepEqual([s.say, s.st, s.then, s.old.say], ['짧은 대본', 'mboard', true, 'p2 대본']);
+  t = await next();
+  assert.deepEqual([t.task, t.fix], ['board', ['짧게']]);
+  await ok('PUT', `/jobs/${id}/pics/p2?rev=${t.rev}`, PNG, PC); await report(t, {result: {}});
+  assert.equal((await next()).task, 'clip');
+  await ask(id, {task: 'chat', stage: 'p1', text: '하나'}); await ask(id, {task: 'chat', text: '둘'});
+  await ok('POST', `/jobs/${id}/stop`, {task: 'chat', stage: 'p1'});
+  assert.deepEqual(Object.keys((await get(id)).chats), ['']);
+  await patch(id, {remove: 'p2'});
+  assert.equal((await get(id)).talk.p2, undefined);
+});
+
+test('전체 지시로 단계를 빼면 남은 단계를 다시 잇는다', async () => {
+  const id = await make();
+  for (const p of ['p3', 'p4', 'p5', 'p6', 'p7']) await patch(id, {remove: p});
+  await written(id);
+  for (const p of ['p1', 'p2']) { await board(id, p); await clip(id, p); }
+  let t = await next(); await film(t); await report(t, {result: {seconds: 14}});
+  await ask(id, {task: 'chat', text: '이유 단계는 빼 줘'});
+  t = await next({tasks: ['chat']});
+  await report(t, {result: {text: '뺄게요', plan: [{stage: 'p1', items: ['빼기'], redo: 'remove'}, {stage: 'p2', items: ['빼기'], redo: 'remove'}]}});
+  const talk = (await get(id)).talk[''].at(-1).id;
+  assert.equal((await call('POST', `/jobs/${id}/apply`, {talk, stages: ['p1', 'p2']})).status, 400);
+  await ok('POST', `/jobs/${id}/apply`, {talk, stages: ['p2']});
+  const j = await get(id);
+  assert.deepEqual([j.stages.map((s) => s.id), j.tasks.final.state], [['p1'], 'wait']);
+});
+
+test('말 빠르기는 단계마다 정하고, 바꾸면 영상만 다시 만든다. 1배는 전에 만든 영상과 같다', async () => {
+  const id = await make(); await written(id); await board(id, 'p1'); await clip(id, 'p1');
+  const one = async () => by(await get(id), 'p1');
+  assert.deepEqual([(await one()).speed, (await one()).dirty], [1, false]);
+  for (const speed of [2, '1.1', null]) assert.equal((await call('PATCH', '/jobs/' + id, {stage: 'p1', set: {speed}})).status, 400);
+  await patch(id, {stage: 'p1', set: {speed: 1.1}});
+  assert.deepEqual([(await one()).dirty, (await one()).diff], [true, [{k: 'speed', now: 1.1, made: 1}]]);
+  await ask(id, {task: 'clip', stage: 'p1'});
+  const t = await next(); await film(t);
+  assert.equal(t.recipe.stages[0].speed, 1.1);
+  await report(t, {result: {seconds: 6, used: {speed: 1.1}}});
+  assert.deepEqual([(await one()).dirty, (await one()).diff], [false, []]);
+});

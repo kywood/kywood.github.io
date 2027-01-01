@@ -110,7 +110,21 @@
   .pick label{display:flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid var(--line);font-weight:700;cursor:pointer;white-space:nowrap}.pick label+label{margin-left:-12px}
   .pick label:has(:checked){background:var(--yellow);border-color:var(--yellow);color:var(--navy)}.pick label:has(:focus-visible){outline:3px solid var(--accent)}.pick input[type=radio]{position:absolute;opacity:0;pointer-events:none}main .pick [name=date]{width:auto;min-height:44px;font-size:15px}
   #big .h small{font-size:14px;color:var(--muted)}#big .view{width:min(100%,calc((92vh - 210px)*16/9));margin:12px auto}#big video{width:100%;aspect-ratio:16/9;background:#000}#big .btn{min-height:44px;padding:6px 16px;font-size:15px}
-  @media (max-width:900px){.two,.wv{grid-template-columns:1fr}.desk{overflow-x:auto;max-width:100%}.desk a{white-space:nowrap;min-height:44px;display:flex;align-items:center}}
+  /* 전체를 한 번에 고치기, 방송국 AI 대화창 */
+  .vplay{grid-row:span 2}.wfix{display:grid;gap:12px}.wfix[hidden]{display:none}.wfix h3,.plan h4{margin:0;font-size:18px}.wans{display:grid;gap:12px}.wans:empty{display:none}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}main .chips .btn{padding:4px 11px;font-size:14px}main .chips .ai{margin-left:auto}
+  .plan{border:2px solid var(--yellow);padding:14px 16px;display:grid;gap:10px}.plan ul{list-style:none;margin:0;padding:0}.plan li+li{border-top:1px solid var(--line)}
+  main .plan input{margin:1px 0 0}main .plan label{display:grid;grid-template-columns:20px 104px 1fr;gap:10px;align-items:start;padding:10px 0;font-size:16px;font-weight:400;color:var(--ink);cursor:pointer;line-height:1.45}.plan label>b{overflow-wrap:anywhere}.plan .no,.plan .no b{color:var(--muted)}.plan span{display:block}.plan details{margin-left:30px;font-size:15px}.plan details p{margin:0 0 10px;white-space:pre-wrap}.plan.past{border-color:var(--line)}
+  .ans{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+  #talk{position:fixed;z-index:50;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--panel);border-left:4px solid var(--yellow);display:flex;flex-direction:column}#talk[hidden]{display:none}
+  .tkh{padding:12px 16px;border-bottom:1px solid var(--line);display:grid;gap:8px}.tkh label{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px}
+  .log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px;display:flex;flex-direction:column;gap:12px}.log .plan label{grid-template-columns:20px 1fr}.log .plan label>span{grid-column:2}
+  .me,.it{max-width:88%;padding:9px 13px;border-radius:3px}.me{align-self:flex-end;background:light-dark(#e2e2e6,#48484d)}.it{align-self:flex-start;background:var(--bg)}.it small{display:block;font-size:13px;font-weight:700;color:var(--muted)}.me img{display:block;max-width:100%;max-height:160px;margin-top:6px}
+  .tkf{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;gap:10px}.tkf>div:last-child{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.tkf textarea{max-height:160px}
+  .shot:empty{display:none}.shot{display:flex;gap:10px;align-items:center}.shot img{height:60px;border:2px solid var(--line)}
+  #askb{position:fixed;z-index:44;right:14px;bottom:calc(118px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:3px;border:0;padding:0;background:none;cursor:pointer;font:inherit;color:var(--ink)}#askb i{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--yellow);color:#2b2b2e}#askb b{font-size:12px;padding:2px 9px;border-radius:9px;background:var(--panel);border:1px solid var(--yellow)}#askb:focus-visible i{outline:3px solid var(--accent);outline-offset:2px}
+  .spd{margin-top:10px}main .spd{grid-template-columns:auto 130px;align-items:center;justify-content:start;gap:12px}
+  @media (max-width:900px){.two,.wv{grid-template-columns:1fr}.vplay{grid-row:auto}.desk{overflow-x:auto;max-width:100%}.desk a{white-space:nowrap;min-height:44px;display:flex;align-items:center}}
   @media (max-width:760px){.step{padding:12px}.top{grid-template-columns:24px 1fr 70px;gap:8px 10px}.top .gl{grid-column:2/-1;grid-row:2}.top .an{grid-column:2;grid-row:3}.top .mv{grid-column:2/-1;grid-row:3;justify-self:end}
     .fr{margin-left:0;grid-template-columns:104px 1fr;gap:10px}.fold{grid-template-columns:1fr auto;gap:8px}.fold .chip{justify-self:start}.fold .say{grid-column:1/-1;grid-row:2}
     .io{grid-template-columns:1fr;padding-left:0;gap:18px}.out{position:static;order:-1}main .flow label{grid-template-columns:1fr;gap:0}}
@@ -141,7 +155,7 @@ const mmss = n => n < 60 ? `${n}초` : `${Math.floor(n / 60)}분 ${n % 60}초`;
 const when = t => new Date(t).toLocaleString("ko-KR", {month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Seoul"});
 const NAME = {none: "시작 전", mscript: "대본 쓰는 중", mboard: "시안 만드는 중", board: "시안 봐 주세요", mclip: "영상 만드는 중", clip: "영상 봐 주세요", ok: "통과"};
 const ANCHOR = `<svg viewBox="0 0 320 180" aria-hidden="true"><g transform="translate(262 96)"><path d="M-40 84 q0 -42 40 -42 q40 0 40 42Z" fill="#efe6d2"/><rect x="-8" y="26" width="16" height="20" fill="#e6b594"/><ellipse cx="0" cy="12" rx="19" ry="23" fill="#f1c9ab"/><path d="M-22 16 q-4 -34 22 -34 q26 0 22 34 q-6 -20 -22 -20 q-16 0 -22 20Z" fill="#3a2418"/></g></svg>`;
-let J = null, BG = [], open = new Set(), wopen = true, bopen = false, big = null, pcAt = null, mode = "now", date = "";
+let J = null, BG = [], open = new Set(), wopen = true, bopen = false, big = null, pcAt = null, mode = "now", date = "", room = null, shot = null, picks = {};
 
 // ---------- 서버 ----------
 function toast(t) {
@@ -200,14 +214,14 @@ async function act(method, path, body) {
   try { take(await api(method, "/jobs/" + J.id + path, body), n); return true; }
   catch (e) { toast(e.message); tick(0); return false; }
 }
-const patch = b => act("PATCH", "", b), ask = b => act("POST", "/tasks", b), produce = b => {
+const patch = b => act("PATCH", "", b), ask = b => act("POST", "/tasks", b), produce = (b, send = ask) => {
   const at = mode === "date" ? new Date(date + ":00+09:00") : null; // 입력 칸은 늘 한국 시간
   if (at && !(at > Date.now())) { toast("앞으로 올 날짜와 시간을 넣어 주세요."); return false; }
-  return ask({...b, when: at ? at.toISOString() : mode});
+  return send({...b, when: at ? at.toISOString() : mode});
 };
 const kst = t => new Date(t + 324e5).toISOString().slice(0, 16);
 
-// 만드는 중이면 자주(대본은 1초), 아니면 가끔 다시 읽는다
+// 만드는 중이면 자주(대본과 대화는 1.5초), 아니면 가끔 다시 읽는다
 let timer = 0;
 function tick(ms) {
   clearTimeout(timer);
@@ -217,7 +231,7 @@ function tick(ms) {
     const n = asked, id = J?.id;
     try { if (id) take(await api("GET", "/jobs/" + id), n); } catch (e) {}
     if (id && J?.id === id) tick();
-  }, ms ?? (!J ? 3e4 : J.stages.some(s => s.st === "mscript") ? 1000 : t || J.stages.some(s => making(s) && !s.later) ? 3000 : 3e4));
+  }, ms ?? (!J ? 3e4 : J.stages.some(s => s.st === "mscript") || Object.values(J.chats).some(c => c.state !== "fail") ? 1500 : t || J.stages.some(s => making(s) && !s.later) ? 3000 : 3e4));
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && J) tick(0); });
 
@@ -239,23 +253,24 @@ const prog = p => p ? `<ul class="prog">${p.map(x => `<li class="${x.state}">${e
 const waitTip = x => x.wait && away() ? "집 PC가 연결되어 있지 않아요. 연결되면 바로 시작해요." : x.wait ? "집 PC에 요청했어요. 차례가 되면 시작해요." : "집 PC가 만들고 있어요. 다 되면 이 자리에 나와요.";
 // 설정과 나온 것이 다른 단계. 통과시킨 것은 알고 넘긴 것이라 뺀다
 const miss = s => (s.st === "clip" || s.st === "board") && s.diff.length > 0;
-const PART = {say: "대본", direction: "영상 지침", bg: "배경", anchor: "앵커", refs: "참고 자료", pics: "참고 그림"};
+const PART = {say: "대본", direction: "영상 지침", bg: "배경", anchor: "앵커", refs: "참고 자료", pics: "참고 그림", speed: "말 빠르기"};
 function syncHtml(s) {
   const it = s.clip ? "영상" : "시안";
   if (!s.diff.length) return s.dirty ? `<p class="dirty">왼쪽에서 고친 내용은 다시 만들어야 들어가요.</p>` : s.clip ? `<p class="tip">${s.checked ? "설정대로 나왔어요. 앵커, 배경, 대본을 확인했어요." : "설정대로 나왔는지 확인한 기록이 없는 영상이에요."}</p>` : "";
-  const say = (k, v) => k === "anchor" ? v ? "나옴" : "안 나옴" : bgName(BG.find(b => b.id === v)) || esc(v);
+  const say = (k, v) => k === "speed" ? v + "배" : k === "anchor" ? v ? "나옴" : "안 나옴" : bgName(BG.find(b => b.id === v)) || esc(v);
   return `<div class="sync"><h4>설정과 ${it}이 안 맞아요</h4><table><thead><tr><th></th><th scope="col">지금 설정</th><th scope="col">이 ${it}</th></tr></thead><tbody>${s.diff.map(x => `<tr><th scope="row">${PART[x.k]}</th>${"now" in x ? `<td>${say(x.k, x.now)}</td><td>${say(x.k, x.made)}</td>` : `<td>지금 내용</td><td>다른 내용</td>`}</tr>`).join("")}</tbody></table><p class="tip">다시 만들면 지금 설정대로 들어가요.</p></div>`;
 }
 const why = s => s.error ? `<p class="bad" role="alert">${esc(s.error)}</p>` : "";
 
 // 단계 오른쪽: 지금까지 나온 결과. 시안 그림이 나왔던 자리에 영상이 나온다
+const ASKB = `<button class="btn ai" data-do="talk">AI에게 묻기</button>`;
 function outHtml(s) {
-  if (making(s)) return `<h3>${name(s)}</h3><div class="play off">${view(s)}<span class="cover">${name(s)}</span></div><p class="tip">${s.later ? `${dawn(s.later)} ${s.st === "mclip" ? "영상을" : "시안을"} 만들어요. 그 전에 고친 내용도 들어가요.` : waitTip(s)}${s.then ? " 시안이 나오면 영상도 이어서 만들어요." : ""}</p>${prog(s.progress)}`;
-  if (s.st === "none") return `<h3>대강 보기</h3>${rough(s)}<p class="tip">${s.say.trim() ? "배경과 앵커 자리만 맞춘 그림이에요. 시안을 만들면 영상 지침대로 그려요." : "대본이 있어야 시안을 만들 수 있어요."}</p>${why(s)}<div class="judge"><button class="btn main" data-do="board"${s.say.trim() ? "" : " disabled"}>시안 만들기</button></div>`;
+  if (making(s)) return `<h3>${name(s)}</h3><div class="play off">${view(s)}<span class="cover">${name(s)}</span></div><p class="tip">${s.later ? `${dawn(s.later)} ${s.st === "mclip" ? "영상을" : "시안을"} 만들어요. 그 전에 고친 내용도 들어가요.` : waitTip(s)}${s.then ? " 시안이 나오면 영상도 이어서 만들어요." : ""}</p>${prog(s.progress)}<div class="judge">${ASKB}</div>`;
+  if (s.st === "none") return `<h3>대강 보기</h3>${rough(s)}<p class="tip">${s.say.trim() ? "배경과 앵커 자리만 맞춘 그림이에요. 시안을 만들면 영상 지침대로 그려요." : "대본이 있어야 시안을 만들 수 있어요."}</p>${why(s)}<div class="judge">${ASKB}<button class="btn main" data-do="board"${s.say.trim() ? "" : " disabled"}>시안 만들기</button></div>`;
   const again = syncHtml(s), off = s.diff.length || s.dirty;
-  if (s.st === "board") return `<h3>시안</h3><div class="play">${view(s)}</div>${again}${why(s)}<div class="judge"><button class="btn" data-do="board">시안 다시 만들기</button><button class="btn main" data-do="clip">이대로 영상 만들기</button></div>`;
+  if (s.st === "board") return `<h3>시안</h3><div class="play">${view(s)}</div>${again}${why(s)}<div class="judge">${ASKB}<button class="btn" data-do="board">시안 다시 만들기</button><button class="btn main" data-do="clip">이대로 영상 만들기</button></div>`;
   const ok = s.st === "ok";
-  return `<h3>완성된 영상</h3><div class="play">${video(s.clip.preview, s.board)}</div>${again}${why(s)}<div class="judge"><button class="btn${off && !ok ? " main" : ""}" data-do="clip">${s.diff.length ? "맞춰서 다시 만들기" : "다시 만들기"}</button><button class="btn${off ? "" : " main"}" data-do="ok"${ok || s.dirty ? " disabled" : ""}>${ok ? "통과함" : "통과"}</button></div>`;
+  return `<h3>완성된 영상</h3><div class="play">${video(s.clip.preview, s.board)}</div>${again}${why(s)}<div class="judge">${ASKB}<button class="btn${off && !ok ? " main" : ""}" data-do="clip">${s.diff.length ? "맞춰서 다시 만들기" : "다시 만들기"}</button><button class="btn${off ? "" : " main"}" data-do="ok"${ok || s.dirty ? " disabled" : ""}>${ok ? "통과함" : "통과"}</button></div>`;
 }
 const hintHtml = s => !s.say.trim() ? "이 단계만 써요. 앞뒤 단계의 대본에 이어지게 써요." :
   `읽는 데 약 ${len(s.say)}초예요.` + (len(s.say) > s.sec ? ` 정한 ${s.sec}초보다 길어요. <button type="button" class="btn" data-do="fit">${len(s.say)}초로 바꾸기</button>` : "");
@@ -267,6 +282,8 @@ const rowHtml = s => `<button class="thumb" data-do="big" aria-label="${esc(s.na
 const sayHtml = s => { const w = s.st === "mscript";
   return `<div class="sayh"><label for="say-${s.id}">대본 (읽을 말)</label>${s.old && !w ? `<button class="btn" data-do="undo">쓰기 전으로</button>` : ""}<button class="btn ai" data-do="write"${making(s) && !s.later ? " disabled" : ""}>${w ? s.wait ? "요청 중" : "쓰는 중" : s.say.trim() ? "AI로 다시 쓰기" : "AI로 대본 쓰기"}</button></div>` +
     `<textarea id="say-${s.id}" rows="4" maxlength="1500" data-k="say"${w ? " disabled" : ""} placeholder="${w ? "곧 쓰기 시작해요" : "직접 쓰거나 AI로 대본 쓰기를 누르세요"}">${esc(said(s))}</textarea>`; };
+const SPEEDS = [0.9, 0.95, 1, 1.05, 1.1, 1.15];
+const speedHtml = s => `말 빠르기<select data-k="speed">${[...new Set([...SPEEDS, s.speed])].sort((a, b) => a - b).map(v => `<option value="${v}"${v === s.speed ? " selected" : ""}>${v === 1 ? "보통" : v + "배"}</option>`).join("")}</select>`;
 const guideHtml = s => `<label>영상 지침<textarea rows="3" maxlength="1000" data-k="direction" placeholder="예: 왼쪽에 시킨 말, 오른쪽에 바뀌는 야구장. 글자는 크게">${esc(s.direction)}</textarea></label><p class="tip">캡처한 그림은 이 칸에 바로 붙여넣으세요 (Ctrl+V). 끌어다 놓아도 돼요. 그림은 세 장까지예요.</p>`;
 const picsHtml = s => s.pics.map((p, k) => `<span><img src="${esc(p.url)}" alt="그림 ${k + 1}"><b>그림 ${k + 1}</b><button class="btn" data-do="unpic" data-n="${esc(p.id)}">빼기</button></span>`).join("") +
   (s.pics.length < 3 ? `<label class="btn file">참고 그림 넣기<input type="file" accept="image/*" multiple data-pic aria-label="참고 그림 넣기"></label>` : "");
@@ -347,11 +364,11 @@ function put(el, html, force) {
   if (last.get(el) === html) return;
   const a = document.activeElement, inside = el.contains(a);
   if (inside && !force && a.matches("textarea,input:not([type=checkbox],[type=radio],[type=file])")) return;
-  const key = inside && (a.dataset.do ? `[data-do="${a.dataset.do}"]` : a.dataset.k ? `[data-k="${a.dataset.k}"]${a.type === "radio" ? ":checked" : ""}` : a.dataset.to ? `[data-to="${a.dataset.to}"]` : ["when", "wbg"].includes(a.name) ? `[name=${a.name}]:checked` : "");
+  const key = inside && (a.dataset.do ? `[data-do="${a.dataset.do}"]` : a.dataset.k ? `[data-k="${a.dataset.k}"]${a.type === "radio" ? ":checked" : ""}` : a.dataset.pick ? `[data-pick="${a.dataset.pick}"]` : a.dataset.to ? `[data-to="${a.dataset.to}"]` : ["when", "wbg"].includes(a.name) ? `[name=${a.name}]:checked` : "");
   el.innerHTML = html; last.set(el, html);
   if (key) el.querySelector(key)?.focus({preventScroll: true});
 }
-const PARTS = {top: topHtml, fr: rowHtml}, INNER = {sayb: sayHtml, hint: hintHtml, gtext: guideHtml, pics: picsHtml, bgf: bgHtml, refs: refsHtml, out: outHtml};
+const PARTS = {top: topHtml, fr: rowHtml}, INNER = {sayb: sayHtml, hint: hintHtml, spd: speedHtml, gtext: guideHtml, pics: picsHtml, bgf: bgHtml, refs: refsHtml, out: outHtml};
 const el = html => { const t = document.createElement("template"); t.innerHTML = html; return t.content.firstElementChild; };
 function draw() {
   $("#pc").textContent = !pcAt ? "집 PC가 아직 연결되지 않았어요" : away() ? "집 PC 마지막 연결 " + when(pcAt) : "집 PC 연결됨";
@@ -359,11 +376,12 @@ function draw() {
   const final = J.youtube;
   if ($("#main").dataset.v !== J.id + !!final) {
     $("#main").dataset.v = J.id + !!final;
-    $("#main").innerHTML = final ? `<div class="jobh"></div><div id="fin"></div>` : `<div class="jobh"></div><div id="tape" class="line"></div><section id="wv" class="wv" aria-label="전체 영상" hidden><div class="vtop"></div><div class="vplay"></div><div class="vtext"></div><div class="vyt"></div></section><section id="whole" class="whole"><div class="wtop"></div><div class="wnote"></div><div class="wflow"></div></section><section class="wbg" aria-label="전체 배경"></section><div><div id="list"></div><div class="add"><button class="btn" data-do="add">단계 추가</button><button class="btn" data-do="base">이 틀을 기본으로 저장</button></div></div><div id="bar" class="act"></div>`;
+    $("#main").innerHTML = final ? `<div class="jobh"></div><div id="fin"></div>` : `<div class="jobh"></div><div id="tape" class="line"></div><section id="wv" class="wv" aria-label="전체 영상" hidden><div class="vtop"></div><div class="vplay"></div><div class="vtext"></div><div class="wfix"><h3>전체를 한 번에 고치기</h3><textarea rows="2" maxlength="1000" data-say aria-label="전체에 시킬 말" placeholder="예: 기술 이야기 부분은 빼고 말을 조금 빠르게 해 줘"></textarea><div class="chips">${chips(CHIPS.fix)}<button class="btn ai" data-do="send">보내기</button></div><div class="wans"></div></div><div class="vyt"></div></section><section id="whole" class="whole"><div class="wtop"></div><div class="wnote"></div><div class="wflow"></div></section><section class="wbg" aria-label="전체 배경"></section><div><div id="list"></div><div class="add"><button class="btn" data-do="add">단계 추가</button><button class="btn" data-do="base">이 틀을 기본으로 저장</button></div></div><div id="bar" class="act"></div><button id="askb" data-do="talk" aria-label="방송국 AI와 이야기하기"><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19Z" stroke-linejoin="round"/><path d="M9 10h6M9 14h4"/></svg></i><b>방송국 AI</b></button>
+      <aside id="talk" aria-label="방송국 AI" hidden><div class="tkh"></div><div class="log" role="log"></div><div class="tkf"><div class="chips"></div><div class="shot"></div><div><textarea rows="2" maxlength="1000" data-say aria-label="할 말" placeholder="할 말을 적어 주세요. 캡처도 붙여넣을 수 있어요"></textarea><button class="btn ai" data-do="send">보내기</button></div></div></aside>`;
   }
   if (final) return drawDone();
   put($(".jobh"), headHtml("문제 해결형 전개"));
-  put($("#tape"), tapeHtml()); const v = filmHtml(); $("#wv").hidden = !v; if (v) ["vtop", "vplay", "vtext", "vyt"].forEach((k, i) => put($("." + k), v[i])); const w = wholeHtml(); put($(".wtop"), w[0]); put($(".wnote"), noteHtml()); put($(".wflow"), w[1]); put($(".wbg"), wbgHtml()); put($("#bar"), barHtml());
+  put($("#tape"), tapeHtml()); const v = filmHtml(); $("#wv").hidden = !v; if (v) ["vtop", "vplay", "vtext", "vyt"].forEach((k, i) => put($("." + k), v[i])); drawTalk(); const w = wholeHtml(); put($(".wtop"), w[0]); put($(".wnote"), noteHtml()); put($(".wflow"), w[1]); put($(".wbg"), wbgHtml()); put($("#bar"), barHtml());
   const list = $("#list"), ids = J.stages.map(s => s.id);
   for (const x of [...list.children]) if (!ids.includes(x.dataset.id)) x.remove();
   J.stages.forEach((s, i) => {
@@ -374,10 +392,51 @@ function draw() {
     for (const k in PARTS) put(x.querySelector("." + k), PARTS[k](s, i));
     let io = x.querySelector(".io");
     if (!open.has(s.id)) return io?.remove();
-    if (!io) x.append(io = el(`<div class="io"><div class="in"><div><div class="sayb"></div><p class="tip hint"></p></div><div class="guide"><div class="gtext"></div><div class="pics"></div></div><fieldset class="bgf"></fieldset><label class="refs"></label></div><div class="out"></div></div>`));
+    if (!io) x.append(io = el(`<div class="io"><div class="in"><div><div class="sayb"></div><p class="tip hint"></p><label class="spd"></label></div><div class="guide"><div class="gtext"></div><div class="pics"></div></div><fieldset class="bgf"></fieldset><label class="refs"></label></div><div class="out"></div></div>`));
     for (const k in INNER) put(io.querySelector("." + k), INNER[k](s));
   });
   if (big && $("#big").open) show(big);
+}
+// ---------- 방송국 AI와 이야기하기 ----------
+// 방('')은 방송 전체, 나머지는 단계. 전체 영상 옆 칸은 전체 방의 마지막 답만 보여 준다.
+const CHIPS = {fix: ["말을 조금 빠르게 해 줘", "화면에서 단계 번호와 이름을 빼 줘", "어색한 곳이 있어?"], whole: ["어색한 곳이 있어?", "2분 안에 맞아?", "왜 오래 걸려?"], stage: ["왜 이렇게 만들었어?", "설정과 다른 곳이 있어?", "더 좋게 고칠 곳은?"]};
+const chips = l => l.map(t => `<button class="btn" data-do="chip">${t}</button>`).join("");
+const title = s => `${J.stages.indexOf(s) + 1}. ${esc(s.name)}`;
+const picked = t => picks[t.id] ||= new Set(t.plan.filter(p => p.pick).map(p => p.stage));
+function planHtml(t, live) {
+  if (!t.plan.length) return "";
+  const on = picked(t), rows = J.stages.map(s => [s, t.plan.find(p => p.stage === s.id)]).filter(x => x[1]), n = rows.filter(([s]) => on.has(s.id)).length, cut = rows.filter(([s, p]) => on.has(s.id) && p.redo === "remove").length;
+  if (t.done) return `<p class="tip">이대로 시켰어요. 다 되면 전체 영상도 새로 이어 붙여요.</p>`;
+  return `<div class="plan${live ? "" : " past"}"><h4>이렇게 바꿀게요</h4><ul>${rows.map(([s, p]) => `<li><label class="${on.has(s.id) ? "" : "no"}"><input type="checkbox" data-pick="${t.id}:${s.id}"${on.has(s.id) ? " checked" : ""}${live ? "" : " disabled"}><b>${title(s)}</b><span>${on.has(s.id) ? p.items.map(x => `<span>${esc(x)}</span>`).join("") + ("speed" in p.set ? `<span class="tip">말 빠르기 ${p.was.speed}배에서 ${p.set.speed}배로</span>` : "") : "그대로 두기"}</span></label>${"say" in p.set ? `<details><summary>새 대본 보기</summary><p>${esc(p.set.say)}</p></details>` : ""}</li>`).join("")}</ul>` +
+    (live ? `<div class="judge"><button class="btn main" data-do="apply" data-n="${t.id}"${n ? "" : " disabled"}>${!n ? "바꿀 단계를 골라 주세요" : cut === n ? `${n}개 단계 빼기` : cut ? `${n}개 단계 바꾸기` : `${n}개 단계 다시 만들기`}</button></div><p class="tip">누르기 전에는 아무것도 바뀌지 않아요.${mode === "now" ? "" : " 아래에서 고른 제작 시간에 만들어요."}</p>` : "") + `</div>`;
+}
+function waitHtml(r) {
+  const c = J.chats[r];
+  if (!J.chatter) return `<p class="tip">집 PC의 대화 기능이 아직 켜지지 않았어요. 켜지면 물어볼 수 있어요.</p>`;
+  if (!c) return "";
+  if (c.state === "fail") return `<p class="bad" role="alert">${esc(c.error)}</p><div class="judge"><button class="btn" data-do="resend" data-n="${r}">다시 보내기</button></div>`;
+  return `<div class="it"><small>${c.wait ? away() ? "집 PC가 연결되면 답해요" : "답을 기다리는 중" : "방송국 AI가 답을 쓰는 중"}</small><p class="ans">${esc(c.live || "")}</p></div><div class="judge"><button class="btn" data-do="hush" data-n="${r}">그만 묻기</button></div>`;
+}
+const sayOne = (t, live) => t.who === "me" ? `<div class="me"><p class="ans">${esc(t.text)}</p>${t.pic ? `<img src="${esc(t.pic)}" alt="붙인 캡처">` : ""}</div>` : `<div class="it"><small>${t.who === "did" ? "바꾼 것" : "방송국 AI"}</small><p class="ans">${esc(t.text)}</p></div>${planHtml(t, live)}`;
+function drawTalk() {
+  const busy = r => { const c = J.chats[r]; return !J.chatter || c && c.state !== "fail"; };
+  const all = J.talk[""] || [], from = all.findLastIndex(t => t.who === "me"), live = l => l.findLast(t => t.who === "ai")?.id;
+  $(".wfix").hidden = !J.final; $(".wfix [data-do=send]").disabled = busy("");
+  put($(".wans"), all.slice(from).map(t => sayOne(t, t.id === live(all) && !busy(""))).join("") + waitHtml("") + (all.length ? `<div class="judge"><button class="btn" data-do="talk">대화 모두 보기</button></div>` : ""));
+  const box = $("#talk"); if (room && !J.stages.some(s => s.id === room)) room = "";
+  box.hidden = room === null; $("#askb").hidden = !box.hidden;
+  if (box.hidden) return;
+  const l = J.talk[room] || [], log = $(".log"), was = last.get(log);
+  put($(".tkh"), `<div class="sayh"><h2 class="h">방송국 AI</h2><button class="btn" data-do="hang">닫기</button></div><label>이야기할 곳<select data-room><option value="">방송 전체</option>${J.stages.map(s => `<option value="${s.id}"${s.id === room ? " selected" : ""}>${title(s)}</option>`).join("")}</select></label>`);
+  put(log, (l.length ? "" : `<p class="tip">${room ? "이 단계의 대본, 영상 지침, 참고 그림, 완성된 영상과 만든 기록을" : "모든 단계와 이어 붙인 전체 영상을"} AI가 함께 봐요.</p>`) + l.map(t => sayOne(t, t.id === live(l) && !busy(room))).join("") + waitHtml(room));
+  if (last.get(log) !== was && !log.contains(document.activeElement)) log.scrollTop = log.scrollHeight;
+  put($(".tkf .chips"), chips(room ? CHIPS.stage : CHIPS.whole));
+  put($(".shot"), shot ? `<img src="${shot.url}" alt="붙일 캡처"><button class="btn" data-do="unshot">캡처 빼기</button>` : "");
+  $(".tkf [data-do=send]").disabled = busy(room);
+}
+async function addShot(f) {
+  let small; try { small = await shrink(f); } catch (e) { return toast("이 그림은 열 수 없어요."); }
+  try { const {pic} = await api("POST", `/jobs/${J.id}/refs?talk=1`, small); shot = {pic, url: URL.createObjectURL(small)}; drawTalk(); } catch (e) { toast(e.message); }
 }
 function drawDone() {
   put($(".jobh"), headHtml("끝남"));
@@ -416,7 +475,7 @@ async function route() {
   if ($("#big").open) $("#big").close();
   if (!id) { clearTimeout(timer); return home(); }
   if (J?.id === id) { draw(); scrollTo(0, 0); return; }
-  J = null; draft = {}; $("#main").innerHTML = `<p class="msg">불러오는 중</p>`;
+  J = null; draft = {}; room = null; shot = null; picks = {}; $("#main").innerHTML = `<p class="msg">불러오는 중</p>`;
   try {
     const j = await api("GET", "/jobs/" + id);
     if (location.hash.slice(1).split("/")[0] !== id) return;
@@ -448,6 +507,14 @@ const DO = {
   join: async (s, b) => { if (await (b.closest("#bar") ? produce : ask)({task: "final"})) $("#wv")?.scrollIntoView({block: "start"}); },
   upload: () => { const {title, desc, comment, cards, visibility} = J.yt;
     if (visibility !== "public" || confirm(`"${title}" 영상을 누구나 보게 전체 공개로 올릴까요?`)) return ask({task: "upload", yt: {title, desc, comment, cards, visibility}}); },
+  talk: s => { room = s?.id ?? ""; draw(); $("#talk textarea").focus(); }, hang: () => { const r = room; room = null; draw(); ($(`[data-id="${r}"] [data-do=talk]`) || $("#askb")).focus({preventScroll: true}); },
+  chip: (s, b) => { const t = b.closest(".wfix,#talk").querySelector("[data-say]"); t.value = b.textContent; t.focus(); },
+  send: async (s, b) => { const t = b.closest(".wfix,#talk").querySelector("[data-say]"), side = !!b.closest("#talk"), r = side ? room : "", text = t.value.trim();
+    if (!text) return t.focus();
+    if (await ask({task: "chat", stage: r || null, text, pic: side && shot ? shot.pic : null})) { t.value = ""; if (side) shot = null; } },
+  resend: (s, b) => ask({task: "chat", stage: b.dataset.n || null}), hush: (s, b) => act("POST", "/stop", {task: "chat", stage: b.dataset.n}), unshot: () => { shot = null; },
+  apply: (s, b) => { const id = +b.dataset.n, t = Object.values(J.talk).flat().find(x => x.id === id), stages = t.plan.map(p => p.stage).filter(x => picked(t).has(x)), cut = J.stages.filter(x => stages.includes(x.id) && t.plan.find(p => p.stage === x.id).redo === "remove");
+    if (!cut.length || confirm(`${cut.map(x => `"${x.name}"`).join(", ")} 단계를 뺄까요? 대본과 만든 것도 함께 지워져요.`)) return produce({talk: id, stages}, x => act("POST", "/apply", x)); },
   ywrite: () => ask({task: "meta"}), ystop: () => act("POST", "/stop", {task: "meta"}), yundo: () => patch({undoYt: true}),
   cadd: () => { setYt("cards", [...J.yt.cards, {at: 0, text: ""}]); draw(); }, cdel: (s, b) => { setYt("cards", J.yt.cards.filter((c, i) => i !== +b.dataset.n)); draw(); }
 };
@@ -456,12 +523,14 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("button[data-do],button[data-to]");
   if (!b) return;
   if (b.dataset.to) { open.add(b.dataset.to); draw(); return $(`[data-id="${b.dataset.to}"]`).scrollIntoView({block: "start"}); }
-  const quick = ["fold", "wfold", "bfold", "big", "close", "prev", "next", "fit"].includes(b.dataset.do);
+  const quick = ["fold", "wfold", "bfold", "big", "close", "prev", "next", "fit", "talk", "hang", "chip", "unshot"].includes(b.dataset.do);
   if (!quick) b.disabled = true; // 두 번 눌리지 않게
   try { await DO[b.dataset.do](stageAt(b), b); } catch (x) { toast(x.message); }
-  if (!quick && b.isConnected) { b.disabled = false; const p = [...document.querySelectorAll(".top,.fr,.sayb,.hint,.pics,.out,.wtop,.wflow,#bar,#fin")].find(x => x.contains(b)); if (p && J) { last.delete(p); draw(); } }
+  if (!quick && b.isConnected) { b.disabled = false; const p = [...document.querySelectorAll(".top,.fr,.sayb,.hint,.pics,.out,.wtop,.wflow,#bar,#fin")].find(x => x.contains(b)); if (p && J) last.delete(p); if (J) draw(); }
 });
 document.addEventListener("input", e => {
+  if (e.target.dataset.pick) { const [t, s] = e.target.dataset.pick.split(":"); e.target.checked ? picks[t].add(s) : picks[t].delete(s); return draw(); }
+  if ("room" in e.target.dataset) { room = e.target.value; shot = null; return draw(); }
   if (e.target.name === "wbg") { J.bg = e.target.value; draw(); return patch({bg: J.bg}); }
   if (e.target.name === "when") { mode = e.target.value; date ||= kst(Date.now() + 36e5).slice(0, 14) + "00"; return draw(); }
   if (e.target.name === "date") { date = e.target.value; return; }
@@ -475,6 +544,7 @@ document.addEventListener("input", e => {
   if (!k || !J) return;
   const s = w ? J.stages.find(x => x.id === w) : stageAt(t);
   let v = t.type === "checkbox" ? t.checked : t.value;
+  if (k === "speed") v = +v;
   if (k === "sec") { v = Math.round(+v); if (!(v >= 1 && v <= 120)) return; }
   keep(s, k, v); draw();
 });
@@ -503,7 +573,8 @@ async function addPics(s, files) {
 }
 const images = l => [...l].filter(f => f.type.startsWith("image/"));
 document.addEventListener("change", e => { if ("pic" in e.target.dataset) addPics(stageAt(e.target), [...e.target.files]); });
-document.addEventListener("paste", e => { const g = e.target.closest?.(".guide"), f = g && images(e.clipboardData.files); if (f?.length) { e.preventDefault(); addPics(stageAt(g), f); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && room !== null && !$("#big").open) DO.hang(); });
+document.addEventListener("paste", e => { const t = e.target.closest?.("#talk"), i = t && images(e.clipboardData.files)[0]; if (i) { e.preventDefault(); return addShot(i); } const g = e.target.closest?.(".guide"), f = g && images(e.clipboardData.files); if (f?.length) { e.preventDefault(); addPics(stageAt(g), f); } });
 document.addEventListener("dragover", e => { if (e.target.closest?.(".guide")) e.preventDefault(); });
 document.addEventListener("drop", e => { const g = e.target.closest?.(".guide"), f = g && [...e.dataTransfer.files]; if (f?.length) { e.preventDefault(); addPics(stageAt(g), f); } });
 addEventListener("beforeunload", e => { if (Object.keys(draft).length || Object.keys(sending).length) { flush(); e.preventDefault(); } });
