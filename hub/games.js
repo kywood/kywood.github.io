@@ -1,7 +1,7 @@
 /* 상단 메뉴의 "게임 스튜디오". 방송국 링크 뒤에 버튼을 넣고, 누르면 게임별 개발 페이지 링크를 펼친다.
  * 게임 더하기: GAMES에 한 줄. 개발 페이지 주소가 나오면 url만 채운다(비어 있으면 "준비 중"). */
 var GAMES = [
-  {name: '스피너 대장간', url: ''},
+  {name: '스피너 대장간', url: 'https://claude.ai/artifact/7d87ANtUS6NjyWS57QBXCp'},
   {name: '야구', url: ''}
 ];
 
