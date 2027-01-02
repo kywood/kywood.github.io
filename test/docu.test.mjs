@@ -231,7 +231,45 @@ test('단계 영상이 모두 나와야 이어 붙이고, 완성본이 있어야
   assert.equal(j.yt.comment_id, 'Ugx.1_a-b');
   assert.equal(j.youtube, 'https://youtu.be/abc');
   assert.equal((await ok('GET', '/jobs')).jobs[0].turn, 'done');
-  assert.equal((await call('PATCH', '/jobs/' + id, {stage: 'p1', set: {sec: 5}})).status, 409); // 끝난 방송
+  assert.equal((await call('PATCH', '/jobs/' + id, {stage: 'p1', set: {sec: 5}})).status, 409); // 닫힌 방송
+  // 다시 열면 고칠 수 있고, 올렸던 글과 시각은 그대로 남는다
+  const {sent} = j;
+  assert.deepEqual([sent.yt, sent.changed, j.open], [yt, false, false]);
+  await patch(id, {reopen: true});
+  await patch(id, {yt: {title: '새 제목'}});
+  j = await get(id);
+  assert.deepEqual([j.open, j.yt.title, j.youtube, j.sent], [true, '새 제목', 'https://youtu.be/abc', sent]);
+  assert.deepEqual((await ok('GET', '/jobs')).jobs.map((x) => [x.turn, x.text]), [['me', '다시 열어서 고치는 중']]);
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, up)).status, 400); // 올린 영상과 같다
+  // 고쳐서 새 완성본이 나오면 새 주소로 올리고, 다시 닫힌다
+  await ask(id, {task: 'clip', stage: 'p1'});
+  assert.equal((await call('PATCH', '/jobs/' + id, {reopen: false})).status, 409); // 만드는 중
+  t = await next();
+  await film(t);
+  await report(t, {result: {seconds: 9}});
+  t = await next();
+  await film(t);
+  await report(t, {result: {seconds: 19}});
+  assert.equal((await get(id)).sent.changed, true);
+  await patch(id, {reopen: false});
+  assert.equal((await call('POST', `/jobs/${id}/tasks`, up)).status, 409); // 닫으면 못 올린다
+  await patch(id, {reopen: true});
+  await ask(id, {task: 'upload', yt: {...yt, title: '새 제목'}});
+  t = await next();
+  assert.equal(t.task, 'upload');
+  assert.equal((await report(t, {result: {youtube: 'https://youtu.be/new'}})).status, 200);
+  j = await get(id);
+  assert.deepEqual([j.youtube, j.open, j.sent.yt.title, j.sent.changed, j.yt.comment_id], ['https://youtu.be/new', false, '새 제목', false, null]);
+});
+
+test('올린 때를 적기 전에 올린 방송도 다시 열 수 있다', async () => {
+  const id = await make();
+  assert.equal((await call('PATCH', '/jobs/' + id, {reopen: true})).status, 400); // 올린 적 없음
+  env.DB._sql.prepare("UPDATE docu_job SET youtube = 'https://youtu.be/old', updated = '2027-01-02T01:03:30.000Z' WHERE id = ?").run(id);
+  await patch(id, {reopen: true});
+  await patch(id, {yt: {title: '고침'}});
+  const {sent} = await get(id);
+  assert.deepEqual([sent.at, sent.yt.title], ['2027-01-02T01:03:30.000Z', 'OpenSpec']);
 });
 
 test('할 일은 대본부터 하나씩 나가고, 같은 일이 두 번 나가지 않는다', async () => {
