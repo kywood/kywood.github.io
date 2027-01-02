@@ -99,6 +99,7 @@
   #fin{display:grid;gap:24px}.hint{margin-top:6px}.bgs .tip{grid-column:1/-1}
   .vyt{grid-column:1/-1;border-top:2px solid var(--line);padding-top:14px;display:grid;gap:10px}.vyt:empty{display:none}.yl{display:grid;gap:14px;align-content:start}.yl span{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
   .tag{font-style:normal;font-size:12px;font-weight:800;padding:1px 8px;border:2px solid var(--ok);color:var(--ok)}.tag.me{border-color:var(--accent);color:var(--accent)}.yc{display:grid;gap:8px;font-size:14px;font-weight:700;color:var(--muted);justify-items:start}.yc span{width:100%}.yc div{display:grid;grid-template-columns:76px 1fr auto;gap:8px;width:100%}.yc input,.yc .btn{color:var(--ink);font-weight:500}.yc [aria-invalid]{border-color:var(--bad)}
+  .again{border:2px solid var(--yellow);padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:16px}.again:empty{display:none}.again p{margin:0}.again>div:first-child{flex:1 1 300px}
   .todo{grid-column:1/-1;border:2px solid var(--yellow);padding:16px 18px;display:grid;gap:14px}.todo h3,.todo p{margin:0}.todo div{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}@media(max-width:600px){.todo div{grid-template-columns:1fr}}
   /* 오른쪽 아래는 묻기 봇 자리라 비워 둔다 */
   .act{position:sticky;bottom:0;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;background:var(--bg);border-top:3px solid var(--line);padding:12px 84px calc(12px + env(safe-area-inset-bottom)) 0}
@@ -316,7 +317,7 @@ function filmHtml() {
 const AUTO = `<em class="tag">저절로</em>`, BYME = t => `<em class="tag me">${t}</em>`;
 const clock = n => Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
 function ytHtml(good) {
-  const y = J.yt, m = J.tasks.meta, u = J.tasks.upload, w = m && m.state !== "fail", up = u && u.state !== "fail", dis = up ? " disabled" : "";
+  const y = J.yt, m = J.tasks.meta, u = J.tasks.upload, w = m && m.state !== "fail", up = u && u.state !== "fail", sent = J.sent, dis = up ? " disabled" : "";
   return `<div class="sayh"><h2 class="h">유튜브에 올라갈 모습</h2>${y.old && !w && !up ? `<button class="btn" data-do="yundo">쓰기 전으로</button>` : ""}${up ? "" : w ? `<button class="btn" data-do="ystop">${m.wait ? "요청 취소" : "그만 쓰기"}</button>` : `<button class="btn ai" data-do="ywrite">AI로 ${y.comment || y.cards.length ? "다시 " : ""}쓰기</button>`}</div>
 <p class="tip">${w ? (m.wait ? "집 PC에 쓰기를 요청했어요." : "집 PC의 AI가 쓰고 있어요.") + " 직접 고치면 AI 쓰기는 멈춰요." : "여기 보이는 그대로 방송국이 올려요. 고치고 싶은 곳은 바로 고치면 돼요."}</p>${m?.error ? `<p class="bad" role="alert">${esc(m.error)}</p>` : ""}
 <div class="two"><div class="yl"><label><span>제목 ${AUTO}</span><input data-y="title" maxlength="100" value="${esc(y.title)}"${dis}></label><label><span>더보기 ${AUTO}</span><textarea data-y="desc" rows="8" maxlength="5000"${dis}>${esc(y.desc)}</textarea></label></div>
@@ -324,7 +325,8 @@ function ytHtml(good) {
 <div class="yc"><span>카드 ${BYME("올린 뒤 직접")}</span>${y.cards.map((c, i) => `<div><input data-c="${i}" data-f="at" aria-label="카드 ${i + 1} 시각" value="${clock(c.at)}" placeholder="0:30"${dis}><input data-c="${i}" data-f="text" aria-label="카드 ${i + 1} 내용" maxlength="100" value="${esc(c.text)}" placeholder="예: 지난 영상 제목"${dis}><button class="btn" data-do="cdel" data-n="${i}"${dis}>빼기</button></div>`).join("")}${y.cards.length < 5 ? `<button class="btn" data-do="cadd"${dis}>카드 더하기</button>` : ""}</div>
 <label><span>공개 범위 ${AUTO}</span><select data-y="visibility"${dis}>${[["unlisted", "일부 공개"], ["public", "전체 공개"]].map(([v, t]) => `<option value="${v}"${v === y.visibility ? " selected" : ""}>${t}</option>`).join("")}</select></label>
 ${up ? `<p class="tip">${u.wait ? waitTip(u) : "유튜브에 올리는 중이에요."}</p>${prog(u.progress)}` : ""}${u?.error ? `<p class="bad" role="alert">${esc(u.error)}</p>` : ""}${J.uploader ? "" : `<p class="tip">집 PC의 올리기 기능이 아직 꺼져 있어요. 켜지면 누를 수 있어요.</p>`}
-<div class="judge"><button class="btn main big" data-do="upload"${good && J.uploader && !up ? "" : " disabled"}>${up ? "올리는 중" : "이대로 유튜브에 올리기"}</button></div></div></div>`;
+${sent && !up ? `<p class="tip">${sent.changed ? "" : "올린 영상과 같아요. 영상을 고치면 누를 수 있어요. "}다시 올리면 주소가 새로 생기고, 먼저 올린 영상은 유튜브에 그대로 남아요.</p>` : ""}
+<div class="judge"><button class="btn main big" data-do="upload"${good && J.uploader && !up && (!sent || sent.changed) ? "" : " disabled"}>${up ? "올리는 중" : sent ? "새 영상으로 다시 올리기" : "이대로 유튜브에 올리기"}</button></div></div></div>`;
 }
 // 전체 대본: 단계의 대본을 이어 보여 준다. 따로 저장하지 않으므로 어느 쪽에서 고쳐도 같다
 function wholeHtml() {
@@ -373,14 +375,15 @@ const el = html => { const t = document.createElement("template"); t.innerHTML =
 function draw() {
   $("#pc").textContent = !pcAt ? "집 PC가 아직 연결되지 않았어요" : away() ? "집 PC 마지막 연결 " + when(pcAt) : "집 PC 연결됨";
   if (!J) return;
-  const final = J.youtube;
+  const final = J.youtube && !J.open;
   if ($("#main").dataset.v !== J.id + !!final) {
     $("#main").dataset.v = J.id + !!final;
-    $("#main").innerHTML = final ? `<div class="jobh"></div><div id="fin"></div>` : `<div class="jobh"></div><div id="tape" class="line"></div><section id="wv" class="wv" aria-label="전체 영상" hidden><div class="vtop"></div><div class="vplay"></div><div class="vtext"></div><div class="vcard"></div><div class="wfix"><h3>전체를 한 번에 고치기</h3><textarea rows="2" maxlength="1000" data-say aria-label="전체에 시킬 말" placeholder="예: 기술 이야기 부분은 빼고 말을 조금 빠르게 해 줘"></textarea><div class="chips">${chips(CHIPS.fix)}<button class="btn ai" data-do="send">보내기</button></div><div class="wans"></div></div><div class="vyt"></div></section><section id="whole" class="whole"><div class="wtop"></div><div class="wnote"></div><div class="wflow"></div></section><section class="wbg" aria-label="전체 배경"></section><div><div id="list"></div><div class="add"><button class="btn" data-do="add">단계 추가</button><button class="btn" data-do="base">이 틀을 기본으로 저장</button></div></div><div id="bar" class="act"></div><button id="askb" data-do="talk" aria-label="방송국 AI와 이야기하기"><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19Z" stroke-linejoin="round"/><path d="M9 10h6M9 14h4"/></svg></i><b>방송국 AI</b></button>
+    $("#main").innerHTML = final ? `<div class="jobh"></div><div id="fin"></div>` : `<div class="jobh"></div><div class="again"></div><div id="tape" class="line"></div><section id="wv" class="wv" aria-label="전체 영상" hidden><div class="vtop"></div><div class="vplay"></div><div class="vtext"></div><div class="vcard"></div><div class="wfix"><h3>전체를 한 번에 고치기</h3><textarea rows="2" maxlength="1000" data-say aria-label="전체에 시킬 말" placeholder="예: 기술 이야기 부분은 빼고 말을 조금 빠르게 해 줘"></textarea><div class="chips">${chips(CHIPS.fix)}<button class="btn ai" data-do="send">보내기</button></div><div class="wans"></div></div><div class="vyt"></div></section><section id="whole" class="whole"><div class="wtop"></div><div class="wnote"></div><div class="wflow"></div></section><section class="wbg" aria-label="전체 배경"></section><div><div id="list"></div><div class="add"><button class="btn" data-do="add">단계 추가</button><button class="btn" data-do="base">이 틀을 기본으로 저장</button></div></div><div id="bar" class="act"></div><button id="askb" data-do="talk" aria-label="방송국 AI와 이야기하기"><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19Z" stroke-linejoin="round"/><path d="M9 10h6M9 14h4"/></svg></i><b>방송국 AI</b></button>
       <aside id="talk" aria-label="방송국 AI" hidden><div class="tkh"></div><div class="log" role="log"></div><div class="tkf"><div class="chips"></div><div class="shot"></div><div><textarea rows="2" maxlength="1000" data-say aria-label="할 말" placeholder="할 말을 적어 주세요. 캡처도 붙여넣을 수 있어요"></textarea><button class="btn ai" data-do="send">보내기</button></div></div></aside>`;
   }
   if (final) return drawDone();
   put($(".jobh"), headHtml("문제 해결형 전개"));
+  put($(".again"), J.open ? `<div><p><b>${when(J.sent.at)}에 유튜브에 올린 방송을 다시 열었어요.</b></p><p class="tip">여기서 고쳐도 올린 영상은 그대로예요. 다 고친 뒤 새 영상으로 다시 올릴 수 있어요.</p></div><div class="judge"><a class="btn" href="${esc(J.youtube)}" target="_blank" rel="noopener noreferrer">유튜브에서 보기</a><button class="btn" data-do="shut">닫기</button></div>` : "");
   put($("#tape"), tapeHtml()); const v = filmHtml(); $("#wv").hidden = !v; if (v) ["vtop", "vplay", "vtext", "vyt", "vcard"].forEach((k, i) => put($("." + k), v[i])); drawTalk(); const w = wholeHtml(); put($(".wtop"), w[0]); put($(".wnote"), noteHtml()); put($(".wflow"), w[1]); put($(".wbg"), wbgHtml()); put($("#bar"), barHtml());
   const list = $("#list"), ids = J.stages.map(s => s.id);
   for (const x of [...list.children]) if (!ids.includes(x.dataset.id)) x.remove();
@@ -439,11 +442,11 @@ async function addShot(f) {
   try { const {pic} = await api("POST", `/jobs/${J.id}/refs?talk=1`, small); shot = {pic, url: URL.createObjectURL(small)}; drawTalk(); } catch (e) { toast(e.message); }
 }
 function drawDone() {
-  put($(".jobh"), headHtml("끝남"));
-  const y = J.yt, u = new URL(J.youtube), id = u.searchParams.get("v") || u.pathname.split("/").pop(), a = (href, t, c = "main") => `<a class="btn ${c}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${t}</a>`;
+  put($(".jobh"), headHtml("유튜브에 올림"));
+  const y = {...J.sent.yt, comment_id: J.yt.comment_id}, u = new URL(J.youtube), id = u.searchParams.get("v") || u.pathname.split("/").pop(), a = (href, t, c = "main") => `<a class="btn ${c}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${t}</a>`;
   const todo = [y.comment && (y.comment_id ? `<div><p><b>댓글 고정</b><br>맨 위에 보이는 내 댓글의 점 세 개를 누르고 "고정"을 눌러요.</p>${a(`https://www.youtube.com/watch?v=${id}&lc=${y.comment_id}`, "댓글로 가기")}</div>` : `<div><p><b>댓글 달고 고정</b><br>댓글은 저절로 달지 못했어요. 이 글을 달고 고정해 주세요: ${esc(y.comment)}</p>${a(J.youtube, "유튜브 열기")}</div>`),
     y.cards.length && `<div><p><b>카드 ${y.cards.length}개</b><br>${y.cards.map(c => clock(c.at) + " " + esc(c.text)).join("<br>")}</p>${a(`https://studio.youtube.com/video/${id}/editor`, "카드 넣는 화면 열기")}</div>`].filter(Boolean);
-  put($("#fin"), `<section class="wv"><div class="vtop sayh"><h2 class="h">유튜브에 올렸어요</h2>${a(J.youtube, "유튜브에서 보기", "")}</div><div class="vplay">${J.final ? `<div class="play">${video(J.final.preview, J.stages[0].board)}</div>` : ""}</div><div class="vtext"><p><b>${esc(y.title)}</b></p><p>영상, 제목, 더보기, 공개 범위${y.comment_id ? ", 댓글" : ""}까지 올렸어요.</p><p class="tip">${when(J.updated)}</p></div>${todo.length ? `<div class="todo"><h3>직접 눌러 주세요</h3>${todo.join("")}<p class="tip">유튜브가 프로그램이 대신 하게 열어 두지 않은 일이에요.</p></div>` : ""}</section>`);
+  put($("#fin"), `<section class="wv"><div class="vtop sayh"><h2 class="h">유튜브에 올렸어요</h2>${a(J.youtube, "유튜브에서 보기", "")}</div><div class="vplay">${J.final && !J.final.dirty && !J.sent.changed ? `<div class="play">${video(J.final.preview, J.stages[0].board)}</div>` : ""}</div><div class="vtext"><p><b>${esc(y.title)}</b></p><p>영상, 제목, 더보기, 공개 범위${y.comment_id ? ", 댓글" : ""}까지 올렸어요.</p><p class="tip">${when(J.sent.at)}</p><div class="judge"><button class="btn main big" data-do="reopen">다시 열어서 고치기</button></div><p class="tip">${J.final && !J.final.dirty && !J.sent.changed ? "" : "올린 뒤에 고친 내용이 있어요. "}대본, 시안, 영상, 대화가 그대로 열려요. 유튜브에 올린 영상은 바뀌지 않아요.</p></div>${todo.length ? `<div class="todo"><h3>직접 눌러 주세요</h3>${todo.join("")}<p class="tip">유튜브가 프로그램이 대신 하게 열어 두지 않은 일이에요.</p></div>` : ""}</section>`);
 }
 function show(id) {
   big = id;
@@ -467,7 +470,7 @@ async function home() {
   const group = (turn, title) => { const a = l.jobs.filter(x => x.turn === turn);
     return a.length ? `<section><h2 class="h">${title}</h2><ul class="jobs ${turn}">${a.map(x => `<li><a href="#${esc(x.id)}"><b>${esc(x.topic)}</b><span>${esc(x.text)}</span><small>${when(x.updated)}</small></a></li>`).join("")}</ul></section>` : ""; };
   $("#main").innerHTML = `<section class="new"><h1>새 방송 만들기</h1><form><div class="two"><label>주제<input name="topic" required maxlength="80" placeholder="예: OpenSpec"></label><label>전체 지침 (안 적어도 돼요)<textarea name="note" rows="1" maxlength="1000" placeholder="예: 쉬운 말로, 야구 게임을 만들다가 자꾸 어긋난 이야기로 이어 줘"></textarea></label></div><div class="save"><p class="tip">단계로 나뉜 기본 틀이 열려요.</p><button class="btn main big">시작하기</button></div></form></section>` +
-    group("me", "내가 볼 차례") + group("pc", "집 PC가 만드는 중") + group("done", "끝난 방송");
+    group("me", "내가 볼 차례") + group("pc", "집 PC가 만드는 중") + group("done", "유튜브에 올린 방송");
 }
 async function route() {
   const id = location.hash.slice(1).split("/")[0];
@@ -505,6 +508,7 @@ const DO = {
   wstop: () => act("POST", "/stop", {task: "script"}),
   stop: () => act("POST", "/stop", {}), seefilm: () => $("#wv").scrollIntoView({block: "start"}),
   join: async (s, b) => { if (await (b.closest("#bar") ? produce : ask)({task: "final"})) $("#wv")?.scrollIntoView({block: "start"}); },
+  reopen: () => patch({reopen: true}), shut: () => patch({reopen: false}),
   upload: () => { const {title, desc, comment, cards, visibility} = J.yt;
     if (visibility !== "public" || confirm(`"${title}" 영상을 누구나 보게 전체 공개로 올릴까요?`)) return ask({task: "upload", yt: {title, desc, comment, cards, visibility}}); },
   talk: s => { room = s?.id ?? ""; draw(); $("#talk textarea").focus(); }, hang: () => { const r = room; room = null; draw(); ($(`[data-id="${r}"] [data-do=talk]`) || $("#askb")).focus({preventScroll: true}); },
